@@ -8,7 +8,7 @@ def slug(s):
 
 DROP = {'Hauteur médiane', 'Hauteur maximale', 'Nombre de niveaux (fichiers fonciers, sinon estimé)'}   # doublons des valeurs chiffrées
 
-def run(site, base='https://hubbokobza-lab.github.io/paris-graphie/'):
+def run(site, base='https://paris-graphie.bouchaudarchitectes.com/'):
     from playwright.sync_api import sync_playwright
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
@@ -74,6 +74,10 @@ API : https://paris-graphie-api.hub-bokobza.workers.dev/ · Code source : https:
 - Ouvrir {B}?adresses=12 rue de Rivoli|3 boulevard Haussmann (adresses séparées par |) : le tableau s'affiche et s'exporte en CSV.
 - Ou, dans la page : await window.parisGraphie.analyse(["12 rue de Rivoli", "3 boulevard Haussmann"]) renvoie un tableau d'objets.
 - Un bâtiment précis : {B}?b=<longitude>,<latitude>
+
+## Pages par immeuble
+
+Une page HTML par immeuble de bureaux ou mixte : {B}immeubles/ (index par arrondissement, plan du site {B}sitemap-immeubles.xml).
 
 ## Sources
 

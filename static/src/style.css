@@ -288,6 +288,8 @@ body.tumap #panel{transform:translateY(110%)!important;transition:transform .35s
 #acc .accw b{display:block;height:100%;width:0;background:#C1CED7;transition:width .2s}
 
 body:has(#acc:not([hidden])) #load{visibility:hidden}
+/* pendant le chargement, l'accueil est opaque : rien de l'interface en construction ne transparaît ; la carte apparaît en fondu une fois prête */
+#acc{transition:opacity .35s,background-color .6s,backdrop-filter .6s}#acc.wait{background:rgb(9,17,25);backdrop-filter:none;-webkit-backdrop-filter:none}
 
 /* logo de l'agence (source : static/logo-bouchaud-source.svg, calque « couleur ») */
 .blogo{display:block;height:100%;width:auto}.blogo .l1{fill:var(--lg1,#004e82)}.blogo .l2{fill:var(--lg2,#878787)}

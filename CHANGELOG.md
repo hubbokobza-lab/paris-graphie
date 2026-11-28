@@ -6,6 +6,15 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
+## 2026-11-28
+
+### Ajouté
+- Une page par immeuble de bureaux ou mixte (environ 10 000 pages, dossier `immeubles/`, index par arrondissement et plan du site dédié) : caractéristiques publiques de l'immeuble, lien vers la carte centrée dessus. Sans propriétaires, indices de vacance ni données de marché. Sélection décrite dans les méthodes de calcul.
+
+### Modifié
+- Écran d'accueil opaque pendant le chargement : l'interface en construction ne transparaît plus.
+- Tutoriel sur ordinateur : l'aperçu s'affiche dès l'ouverture de l'étape ; aperçus du plan et de la coupe refaits avec le nouveau dessin.
+
 ## 2026-11-27
 
 ### Modifié
