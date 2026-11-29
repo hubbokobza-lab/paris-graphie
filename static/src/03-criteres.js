@@ -100,7 +100,9 @@ if(ESSAI){const ramp=(st,n)=>Array.from({length:n},(_,i)=>{const t=n<2?0:i/(n-1)
  const AGE=['#8a6a3e','#b8925c','#dcc39a','#ece4d3','#c4d3df','#86a7c2','#4f7ca3'];
  SPEC.splice(0,SPEC.length,...ramp(AGE,SPEC.length));
  const fix=(A,stops)=>{const n=A.length-(A[A.length-1]===GRAY?1:0);A.splice(0,n,...ramp(stops,n));};
- fix(HT_COL,['#2e4559','#4f7193','#86a7c2','#c4d3df','#f4f7f9']);fix(REH_COL,['#c4d3df','#86a7c2','#4f7ca3','#2f5f8a']);fix(SUR_COL,['#c4d3df','#86a7c2','#4f7ca3','#2f5f8a']);}
+ fix(HT_COL,['#2e4559','#4f7193','#86a7c2','#c4d3df','#f4f7f9']);fix(REH_COL,['#c4d3df','#86a7c2','#4f7ca3','#2f5f8a']);fix(SUR_COL,['#c4d3df','#86a7c2','#4f7ca3','#2f5f8a']);
+ /* l'échelle continue des années (carte) doit suivre la nouvelle palette, comme la légende */
+ for(let y=0;y<2100;y++)YEAR32[y]=pack(yearColor(y));}
 const CRIT=[
  {id:'neu',g:'Plan',name:'Plan neutre (aucun calque)',lab:['Bâtiment'],col:['#8b98a4'],cls:s=>0},
  {id:'hm',g:'Volume',name:'Hauteur médiane',lab:HT_LAB,col:HT_COL,cls:heightCls(HM)},

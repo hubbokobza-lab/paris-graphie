@@ -13,6 +13,9 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 - Fiche PDF : secteur du marché des bureaux (pôle Paris Centre Ouest, 3-4-10-11, 5-6-7, 12-13, 14-15 ou 18-19-20) et appartenance au quartier central des affaires (QCA, d'après la couche du SDRIF-E tracée sur le QCA de l'Apur ; mention « en limite du QCA » à moins de 90 m du périmètre) ; triangle d'or en appellation d'usage, sur un périmètre indicatif. Repris en couverture et dans la phrase de synthèse.
 - Fiche PDF, page des cartes historiques : les intitulés sans année (« Paris mérovingien », « Paris gallo-romain ») passent sur deux lignes dans la largeur de la vignette au lieu de déborder ; titre de la page calé sur les cartes affichées (« De l'Antiquité à 1700 »).
 
+### Corrigé
+- Calque « Année de construction » : la carte reprend enfin les couleurs de la légende (brun, beige, bleu) ; elle gardait l'ancienne échelle rouge, jaune, vert.
+
 ### Modifié
 - Appel à l'action de la fiche et du PDF : « Demandez-nous une étude ».
 - Aperçu de la fiche dans le tutoriel refait d'après le nouveau PDF.
