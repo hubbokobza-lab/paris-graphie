@@ -474,11 +474,13 @@ async function cutShow(A,B,opt={}){await loadLbl();
   const stp=Math.max(1,Math.ceil(idx.length/max));for(let j=0;j<idx.length;j+=stp){const i=idx[j],ad=Math.abs(P.d[i]),near=ad<=.25,al=near?1:Math.max(.05,.5*(1-(ad-.25)/Math.max(.01,LDg-.25))),q=Math.round(al*20)/20,key=q+'|'+P.c[i];let a=G_.get(key);if(!a)G_.set(key,a=[]);const w=near?1:.75;a.push(vN(X(P.t[i]*k)-w/2)+' '+vN(Y(P.z[i])-w/2)+' '+w+' '+w+' re');}
   let o='';for(const key of [...G_.keys()].sort((a,b)=>parseFloat(a)-parseFloat(b))){const [q,c]=key.split('|'),col=vCol((LCL[c]||[0,'#9aa3ad'])[1]);o+='q '+vRGB(col)+' rg '+doc.a(+q)+'\n'+G_.get(key).join('\n')+'\nf Q\n';}return o;};
  const vecCut=(doc,box,max)=>svg2pdf(svgOn(),doc,box,{lidar:lidarVec(max)});
- const pdfCut=async()=>{const doc=new VPdf(),PW_=1190.55,PH_=841.89,M=28,p=doc.page(PW_,PH_),r=vecCut(doc,[M,M+26,PW_-2*M,PH_-2*M-60]);p.o.push(r.ops);
+ const pdfCut=async()=>{await pdfAssets();const doc=new VPdf(),PW_=1190.55,PH_=841.89,M=28,p=doc.page(PW_,PH_),r=vecCut(doc,[M,M+112,PW_-2*M,PH_-2*M-112-64]);p.o.push(r.ops);
   const den=Math.round(2834.65/(sc*r.s)/10)*10;
-  p.o.push(vText(doc,M,PH_-M-14,'Coupe A-B · '+Math.round(L)+' m · Paris-graphie, '+new Date().toLocaleDateString('fr-FR'),14,'#1a486a',{b:1}));
-  p.o.push(vText(doc,M,PH_-M-30,'Échelle 1/'+den+' en A3 paysage (verticale égale à l\'horizontale) · profondeur visible '+(LDg<1?Math.round(LDg*100)+' cm':fr(LDg,LDg<10?1:0)+' m')+' derrière le plan · on regarde vers la gauche du trait A-B',9,'#55606b'));
-  p.o.push(vText(doc,M,M+8,'Bouchaud Architectes · Paris-graphie. Terrain : '+D.tsrc+' ; bâti : Apur ; PLU bioclimatique : Ville de Paris (déc. 2025) ; arbres : Ville de Paris ; LiDAR HD : IGN (Licence Ouverte). Estimation sans valeur réglementaire.',6.5,'#7a8794'));
+  vFrame(doc,p,PW_,PH_,{M,kick:'Paris·graphie · coupe',title:'Coupe A-B · '+Math.round(L)+' m · '+new Date().toLocaleDateString('fr-FR'),sub:'Échelle 1/'+den+' en A3 paysage (verticale égale à l\'horizontale) · profondeur visible '+(LDg<1?Math.round(LDg*100)+' cm':fr(LDg,LDg<10?1:0)+' m')+' derrière le plan · on regarde vers la gauche du trait A-B',foot:'Coupe',
+   src:'Sources : terrain '+D.tsrc+' ; bâti Apur ; PLU bioclimatique, Ville de Paris ; arbres, Ville de Paris ; LiDAR HD, IGN (Licence Ouverte). Gabarits indicatifs, sans valeur réglementaire.'});
+  /* légende : les calques affichés dans la fenêtre de coupe, avec leur couleur */
+  const act=on(),G=CG.map(([g,ks])=>[g,ks.filter(k=>act.has(k)&&k!=='plan'&&k!=='grille').map(k=>[/gradient/.test(CCOL[k])?((CCOL[k].match(/#[0-9a-f]{6}|rgba?\([^)]*\)/i)||['#888888'])[0]):CCOL[k],CN[k],/gabarits|plafond|b15|hmc|courbes|voies|cotes/.test(k)?'line':''])]).filter(g=>g[1].length);
+  if(G.length)vLegend(doc,p,M,M+92,PW_-2*M,G,{cw:180,maxRows:6});
   return doc.blob();};
  box.querySelector('#cutd').onclick=()=>dl(mkDxf(on()),'application/dxf','.dxf');
  box.querySelector('#cuts').onclick=async()=>{const b=box.querySelector('#cuts');b.textContent='…';try{const bl=await pdfCut();const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=nm+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);}catch(e){alert('Échec du PDF : '+e.message);}b.textContent='PDF';};

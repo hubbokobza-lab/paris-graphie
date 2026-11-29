@@ -16,12 +16,25 @@ def winansi(code):
     try: return bytes([code]).decode('cp1252')
     except UnicodeDecodeError: return None
 
+RENAME = {'two.sups': 'twosuperior', 'three.sups': 'threesuperior', 'one.sups': 'onesuperior', 'uni00B5': 'mu'}
+
+def rename(f):
+    """Noms de glyphes standard (twosuperior, mu…) : les lecteurs PDF retrouvent les caractères d'une police
+    simple par le nom du glyphe ; sans eux, « m² » s'affiche avec un carré vide."""
+    import re
+    buf = io.StringIO(); f.saveXML(buf); x = buf.getvalue()
+    for a, b in RENAME.items():
+        x = re.sub(r'(?<=["\s=])' + re.escape(a) + r'(?=["\s,])', b, x)
+    g = TTFont(); g.importXML(io.StringIO(x)); out = io.BytesIO(); g.save(out); out.seek(0)
+    return TTFont(out)
+
 def build(path):
     f = TTFont(path)
     chars = {c: winansi(c) for c in range(32, 256)}
     uni = sorted({ord(ch) for ch in chars.values() if ch} | {0x2019, 0x2026, 0x2013, 0x2014, 0x00A0, 0x202F, 0x2192, 0x2197, 0x00B7})
     opt = subset.Options(); opt.layout_features = ['kern', 'liga']; opt.name_IDs = ['*']; opt.notdef_outline = True; opt.desubroutinize = True
     s = subset.Subsetter(opt); s.populate(unicodes=uni); s.subset(f)
+    f = rename(f)
     cmap = f.getBestCmap(); hmtx = f['hmtx'].metrics; upm = f['head'].unitsPerEm
     W = []
     for c in range(32, 256):

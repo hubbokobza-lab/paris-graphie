@@ -19,6 +19,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ### Modifié
 - Appel à l'action de la fiche et du PDF : « Demandez-nous une étude ».
 - Aperçu de la fiche dans le tutoriel refait d'après le nouveau PDF.
+- Exports PDF du plan et de la coupe dans la charte de la fiche (fond clair, Inter, logo, pied de page) avec une légende complète : sur le plan, le critère affiché et chaque calque superposé actif ; sur la coupe, les calques allumés avec leur couleur.
 - Hébergement : le site est servi par Cloudflare Pages, à la même adresse. Le code reste public sur GitHub ; la mise à jour hebdomadaire des données publie directement chez Cloudflare.
 - API et serveur MCP : lecture des données sur paris-graphie.bouchaudarchitectes.com.
 

@@ -191,11 +191,6 @@ function secteurBureaux(lo,la){
  return {qca:iq&&dq>=90?'in':dq<90?'bord':'out',tri:it};}
 function poleMarche(a){a=+a;return [1,2,8,9,16,17].includes(a)?'Paris Centre Ouest':[3,4,10,11].includes(a)?'Paris 3-4-10-11':[5,6,7].includes(a)?'Paris 5-6-7':[12,13].includes(a)?'Paris 12-13':[14,15].includes(a)?'Paris 14-15':[18,19,20].includes(a)?'Paris 18-19-20':'';}
 /* ---------- fiche PDF au format présentation (16:9) : présentation projetable, puis dossier détaillé avec un lien par source ---------- */
-let PDFA=null;
-async function pdfAssets(){if(PDFA)return PDFA;const A={F:null,logo:null};
- try{A.F=await getJson('pdf-fonts.json');}catch(e){A.F=null;}
- try{const b=new Uint8Array(await getBin('pdf-logo.jpg'));let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));A.logo={bin:s,w:720,h:200};}catch(e){A.logo=null;}
- return PDFA=A;}
 async function makePdf(M_,IMG,HIST,COUP){
  const VGS={gs:new Set([100]),a(al){const k=Math.max(0,Math.min(100,Math.round(al*100)));this.gs.add(k);return '/G'+k+' gs ';}};
  const PW=960,PH=540,MX=60,pages=[];let cur;

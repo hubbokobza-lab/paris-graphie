@@ -1,15 +1,24 @@
 /* ---------- PDF vectoriel : plan aux vraies couleurs, coupe (LiDAR compris) ---------- */
+/* polices et logos des PDF (fiche, plan, coupe), chargés à la première exportation */
+let PDFA=null;
+async function pdfAssets(){if(PDFA)return PDFA;const A={F:null,logo:null,logoC:null};
+ try{A.F=await getJson('pdf-fonts.json');}catch(e){A.F=null;}
+ const jpg=async(u,w,h)=>{try{const b=new Uint8Array(await getBin(u));let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return {bin:s,w,h};}catch(e){return null;}};
+ A.logo=await jpg('pdf-logo.jpg',720,200);A.logoC=await jpg('pdf-logo-clair.jpg',720,200);
+ return PDFA=A;}
 const VCPX={'€':'\x80','…':'\x85','‘':'\x91','’':'\x92','“':'\x93','”':'\x94','•':'\x95','●':'\x95','–':'\x96','—':'\x97','œ':'\x9c','Œ':'\x8c','≈':'~','→':'->','·':'\xb7','−':'-','⊥':'perp.','⟂':'perp.','²':'\xb2','×':'\xd7','¼':'\xbc','½':'\xbd','✕':'x','‑':'-'};
 const vEnc=t=>String(t).replace(/[\r\n\t]+/g,' ').replace(/[   ]/g,' ').replace(/[\s\S]/g,c=>{const k=c.charCodeAt(0);if(k<128)return (c==='\\'||c==='('||c===')')?'\\'+c:c;if(k<256)return c;return VCPX[c]||'?';});
 const VGX=document.createElement('canvas').getContext('2d');
-const vWid=(t,sz,b)=>{VGX.font=(b?'bold ':'')+sz+'px Helvetica, Arial, sans-serif';return VGX.measureText(String(t)).width;};
+/* chasses : celles des polices Inter incorporées (charte des PDF) quand elles sont chargées, sinon Helvetica mesurée */
+const vWid=(t,sz,b)=>{const F=typeof PDFA!=='undefined'&&PDFA&&PDFA.F;if(F){const W=F[b?'B':'R'].w,e=vEnc(t).replace(/\\([\\()])/g,'$1');let w=0;for(let i=0;i<e.length;i++){const k=e.charCodeAt(i);w+=k>=32&&k<256?W[k-32]:500;}return w*sz/1000;}VGX.font=(b?'bold ':'')+sz+'px Helvetica, Arial, sans-serif';return VGX.measureText(String(t)).width;};
 const vN=v=>{const r=Math.round(v*100)/100;return Object.is(r,-0)?'0':String(r);};
 function vCol(c){if(!c||c==='none'||c==='transparent')return null;c=String(c).trim();let m;
  if(c[0]==='#'){if(c.length===4)c='#'+c[1]+c[1]+c[2]+c[2]+c[3]+c[3];const v=parseInt(c.slice(1,7),16);return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255,1];}
  if((m=c.match(/rgba?\(([^)]+)\)/))){const p=m[1].split(/[,\s/]+/).filter(Boolean).map(Number);return [p[0]/255,p[1]/255,p[2]/255,p.length>3?p[3]:1];}
  return c==='white'?[1,1,1,1]:[0,0,0,1];}
 const vRGB=c=>c.slice(0,3).map(v=>v.toFixed(3)).join(' ');
-class VPdf{constructor(){this.pages=[];this.gs=new Set([100]);}
+class VPdf{constructor(){this.pages=[];this.gs=new Set([100]);this.xo={};}
+ img(nm,o){if(o)this.xo[nm]=o;}
  page(w,h){const p={w,h,o:[]};this.pages.push(p);return p;}
  a(al){const k=Math.max(0,Math.min(100,Math.round(al*100)));this.gs.add(k);return '/G'+k+' gs ';}
  async blob(){const enc=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u;};
@@ -17,16 +26,42 @@ class VPdf{constructor(){this.pages=[];this.gs=new Set([100]);}
   const parts=[],offs=[];let len=0;const push=x=>{const u=typeof x==='string'?enc(x):x;parts.push(u);len+=u.length;};
   const objs=[];const add=v=>{objs.push(v);return objs.length;};
   add('<< /Type /Catalog /Pages 2 0 R >>');add(null);
-  add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const F=typeof PDFA!=='undefined'&&PDFA&&PDFA.F;
+  if(F){/* objets 3 et 4 réservés aux polices : Inter (F1) et Inter SemiBold (F2), comme la fiche PDF */
+   add(null);add(null);const font=(k,slot)=>{const f=F[k],bin=atob(f.data),ff=add({head:'<< /Subtype /OpenType /Length '+bin.length+' >>\nstream\n',body:enc(bin)});
+    const fd=add('<< /Type /FontDescriptor /FontName /'+f.name+' /Flags 32 /FontBBox ['+f.bbox.join(' ')+'] /ItalicAngle 0 /Ascent '+f.asc+' /Descent '+f.desc+' /CapHeight '+f.cap+' /StemV '+(k==='B'?120:80)+' /FontFile3 '+ff+' 0 R >>');
+    objs[slot-1]='<< /Type /Font /Subtype /Type1 /BaseFont /'+f.name+' /FirstChar 32 /LastChar 255 /Widths ['+f.w.join(' ')+'] /Encoding /WinAnsiEncoding /FontDescriptor '+fd+' 0 R >>';};font('R',3);font('B',4);}
+  else{add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');}
+  const XN={};for(const nm in this.xo){const o=this.xo[nm];XN[nm]=add({head:'<< /Type /XObject /Subtype /Image /Width '+o.w+' /Height '+o.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+o.bin.length+' >>\nstream\n',body:enc(o.bin)});}
+  const xres=Object.keys(XN).length?' /XObject << '+Object.keys(XN).map(k=>'/'+k+' '+XN[k]+' 0 R').join(' ')+' >>':'';
   const gs='/ExtGState << '+[...this.gs].map(k=>'/G'+k+' << /ca '+(k/100)+' /CA '+(k/100)+' >>').join(' ')+' >>',kids=[];
   for(const p of this.pages){const c=await zip(p.o.join('\n'));const so=add({head:'<< /Length '+c.u.length+(c.z?' /Filter /FlateDecode':'')+' >>\nstream\n',body:c.u});
-   kids.push(add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+vN(p.w)+' '+vN(p.h)+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> '+gs+' >> /Contents '+so+' 0 R >>'));}
+   kids.push(add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+vN(p.w)+' '+vN(p.h)+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> '+gs+xres+' >> /Contents '+so+' 0 R'+(p.ln&&p.ln.length?' /Annots ['+p.ln.map(l=>add('<< /Type /Annot /Subtype /Link /Rect ['+l.slice(0,4).map(vN).join(' ')+'] /Border [0 0 0] /A << /S /URI /URI ('+vEnc(l[4])+') >> >>')+' 0 R').join(' ')+']':'')+' >>'));}
   objs[1]='<< /Type /Pages /Kids ['+kids.map(k=>k+' 0 R').join(' ')+'] /Count '+kids.length+' >>';
-  push('%PDF-1.5\n%\xe2\xe3\xcf\xd3\n');
+  push('%PDF-1.6\n%\xe2\xe3\xcf\xd3\n');
   objs.forEach((o,i)=>{offs.push(len);push((i+1)+' 0 obj\n');if(typeof o==='string')push(o);else{push(o.head);push(o.body);push('\nendstream');}push('\nendobj\n');});
   const xr=len;push('xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n'+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join(''));
   push('trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R /Info << /Producer (Paris-graphie, Bouchaud Architectes) >> >>\nstartxref\n'+xr+'\n%%EOF');
   return new Blob(parts,{type:'application/pdf'});}}
+/* habillage commun des PDF de plan et de coupe, dans la charte de la fiche PDF : fond clair, surtitre espacé, titre, logo, pied de page avec la mention de document généré automatiquement */
+const VC={nuit:'#0d1722',bleu:'#1a486a',bleu2:'#52758e',trait:'#dbe3e9',fond:'#f9fafb',src:'#6f8aa0'};
+function vFrame(doc,p,W,H,o){const M=o.M||28,pre=[];pre.push('q '+vRGB(vCol(VC.fond))+' rg 0 0 '+vN(W)+' '+vN(H)+' re f Q');p.o.unshift(...pre);
+ const tr=(t,x,y,sz,col)=>{let out='',xx=x;for(const ch of t){out+=vText(doc,xx,y,ch,sz,col,{b:1})+'\n';xx+=vWid(ch,sz,1)+sz*.22;}return out;};
+ p.o.push(tr((o.kick||'PARIS·GRAPHIE').toUpperCase(),M,H-M-8,7,VC.bleu2));
+ p.o.push(vText(doc,M,H-M-28,o.title,17,VC.bleu,{b:1}));if(o.sub)p.o.push(vText(doc,M,H-M-44,o.sub,9,VC.bleu2));
+ const lg=typeof PDFA!=='undefined'&&PDFA&&PDFA.logoC;if(lg){doc.img('Lc',lg);const lw=118,lh=lw*lg.h/lg.w;p.o.push('q '+vN(lw)+' 0 0 '+vN(lh)+' '+vN(W-M-lw+8)+' '+vN(H-M-lh+10)+' cm /Lc Do Q');(p.ln=p.ln||[]).push([W-M-lw+8,H-M-lh+10,W-M+8,H-M+10,'https://www.bouchaudarchitectes.com/']);}
+ p.o.push('q '+vRGB(vCol(VC.trait))+' RG 0.6 w '+vN(M)+' '+vN(M+14)+' m '+vN(W-M)+' '+vN(M+14)+' l S Q');
+ p.o.push(tr('PARIS-GRAPHIE',M,M+4,6.5,VC.bleu));p.o.push(vText(doc,M+78,M+4,o.foot||'',7,VC.bleu2));
+ p.o.push(vText(doc,W-M,M+4,'Document généré automatiquement à partir de données ouvertes, non relu par un architecte',6.5,VC.bleu2,{an:'end'}));
+ if(o.src)p.o.push(vText(doc,M,M+20,o.src,6.5,VC.src));}
+/* légende en colonnes : groupes [titre, [[couleur, libellé, forme]]] ; renvoie la hauteur utilisée */
+function vLegend(doc,p,x,yTop,w,groups,o={}){const cw=o.cw||170,lh=10.5,cols=Math.max(1,Math.floor(w/cw));let col=0,y=yTop,maxY=yTop;const rows=[];
+ for(const [g,its] of groups){if(!its.length)continue;rows.push({h:g});for(const it of its)rows.push({it});}
+ const per=Math.min(o.maxRows||7,Math.max(1,Math.ceil(rows.length/cols)));if(rows.length>per*cols){rows.length=per*cols-1;rows.push({it:['#ffffff','… autres calques non détaillés']});}
+ rows.forEach((r,i)=>{const c=Math.floor(i/per),xx=x+c*cw,yy=yTop-(i%per)*lh-(r.h?0:0);
+  if(r.h)p.o.push(vText(doc,xx,yy,String(r.h).toUpperCase().slice(0,34),6,VC.bleu2,{b:1}));
+  else{const [cl,lab,shape]=r.it,k=vCol(cl)||[.5,.5,.5,1];p.o.push(shape==='line'?'q '+vRGB(k)+' RG 1.6 w '+vN(xx)+' '+vN(yy+2)+' m '+vN(xx+9)+' '+vN(yy+2)+' l S Q':'q '+vRGB(k)+' rg '+vN(xx)+' '+vN(yy-1)+' 9 7 re f Q');p.o.push(vText(doc,xx+13,yy,String(lab).slice(0,38),7,'#1d2a36'));}
+  maxY=Math.min(maxY,yy);});return yTop-maxY+lh;}
 // texte (Helvetica), avec halo éventuel ; x, y en points, ancrage start | middle | end, rotation en degrés
 function vText(doc,x,y,t,sz,col,o={}){const b=!!o.b,w=vWid(t,sz,b),an=o.an||'start',r=(o.rot||0)*Math.PI/180,c=Math.cos(r),s=Math.sin(r),dx=an==='middle'?-w/2:an==='end'?-w:0,dy=o.mid?-sz*.35:0;
  const X=x+c*dx-s*dy,Y=y+s*dx+c*dy,tm=[c,s,-s,c,X,Y].map(vN).join(' ')+' Tm',str='('+vEnc(t)+') Tj';let out='';
@@ -82,8 +117,8 @@ function svg2pdf(svgStr,doc,box,opt={}){
  walk(root,{fill:'#000',stroke:null,sw:1,op:1,fo:1,so:1,dash:null,fs:10,fw:'400',ta:'start',fr:'nonzero',po:''});
  O.push('Q');return {ops:O.join('\n'),s,ox,oy,vb};}
 // plan vectoriel aux couleurs de la carte (rectangle R en coordonnées de la carte, mètres)
-async function geoPdf(R){if(showLbl)await loadLbl();
- const [X0,Y0,X1,Y1]=R,wm=X1-X0,hm=Y1-Y0,land=wm>=hm*1.05,PW_=land?1190.55:841.89,PH_=land?841.89:1190.55,M=28,top=46,bot=96;
+async function geoPdf(R){if(showLbl)await loadLbl();await pdfAssets();
+ const [X0,Y0,X1,Y1]=R,wm=X1-X0,hm=Y1-Y0,land=wm>=hm*1.05,PW_=land?1190.55:841.89,PH_=land?841.89:1190.55,M=28,top=66,bot=118;
  const aw=PW_-2*M,ah=PH_-2*M-top-bot,s=Math.min(aw/wm,ah/hm),mx=M+(aw-wm*s)/2,my=M+bot+(ah-hm*s)/2,doc=new VPdf(),p=doc.page(PW_,PH_),O=p.o;
  const TX=x=>mx+(x-X0)*s,TY=y=>my+(y-Y0)*s,T=(x,y)=>vN(TX(x))+' '+vN(TY(y));
  const ringA=(a,close)=>{let o=T(a[0],a[1])+' m';for(let i=2;i<a.length;i+=2)o+=' '+T(a[i],a[i+1])+' l';return o+(close?' h':'');};
@@ -123,16 +158,16 @@ async function geoPdf(R){if(showLbl)await loadLbl();
   if(s>=.18){const fs=Math.min(9,Math.max(5.5,3+s*2));for(const l of LBL.s||[]){const [x,y,ang,nm0,len]=l;if(x<X0||x>X1||y<Y0||y>Y1)continue;let nm=nm0;if(vWid(nm,fs,1)>len*s*1.05)nm=shortName(nm);if(vWid(nm,fs,1)>len*s*1.05)continue;
    let a=ang||0;a=((a%360)+540)%360-180;if(a>90)a-=180;if(a<-90)a+=180;O.push(vText(doc,TX(x),TY(y),nm,fs,'#d7e4ee',{an:'middle',mid:1,b:1,rot:a,halo:'rgba(15,26,36,.95)',hw:1.8}));}}}
  O.push('Q');
- // cadre, titre, échelle, nord, légende, sources
- O.push('q 0.10 0.16 0.22 RG 0.8 w '+vN(mx)+' '+vN(my)+' '+vN(fw)+' '+vN(fh)+' re S Q');
+ // cadre, échelle, nord, légende des calques affichés, dans la charte de la fiche PDF
+ O.push('q 0.10 0.16 0.22 RG 0.6 w '+vN(mx)+' '+vN(my)+' '+vN(fw)+' '+vN(fh)+' re S Q');
  const c=st.crit,neu=c.id==='neu',nice=[5,10,20,25,50,100,200,250,500,1000,2000],sb=nice.find(v=>v*s>=70)||nice[nice.length-1],now=new Date();
- O.push(vText(doc,M,PH_-M-14,'Paris-graphie · plan du '+now.toLocaleDateString('fr-FR'),14,'#1a486a',{b:1}));
- O.push(vText(doc,M,PH_-M-30,'Calque : '+(neu?'plan neutre':c.name)+' · zone de '+Math.round(wm)+' × '+Math.round(hm)+' m · échelle 1/'+Math.round(den/10)*10+' en '+(land?'A3 paysage':'A3 portrait'),9,'#55606b'));
- const by=M+bot-30;O.push('q 0.10 0.16 0.22 rg '+vN(M)+' '+vN(by)+' '+vN(sb*s/2)+' 4 re f 1 1 1 rg '+vN(M+sb*s/2)+' '+vN(by)+' '+vN(sb*s/2)+' 4 re f 0.10 0.16 0.22 RG 0.6 w '+vN(M)+' '+vN(by)+' '+vN(sb*s)+' 4 re S Q');
+ vFrame(doc,p,PW_,PH_,{M,kick:'Paris·graphie · plan',title:'Plan du '+now.toLocaleDateString('fr-FR')+(neu?'':' · '+c.name),sub:'Zone de '+Math.round(wm)+' × '+Math.round(hm)+' m · échelle 1/'+Math.round(den/10)*10+' en '+(land?'A3 paysage':'A3 portrait')+' · plan non géoréférencé, à usage indicatif ; pour un plan en Lambert 93, utiliser l\'export DXF',foot:'Plan',
+  src:'Sources : Apur (emprises, hauteurs), Ville de Paris (PLU, voirie, arbres), Base Adresse Nationale, IGN, DGFiP, CSTB. Données ouvertes (ODbL, Licence Ouverte).'});
+ const by=M+bot-26;O.push('q 0.10 0.16 0.22 rg '+vN(M)+' '+vN(by)+' '+vN(sb*s/2)+' 4 re f 1 1 1 rg '+vN(M+sb*s/2)+' '+vN(by)+' '+vN(sb*s/2)+' 4 re f 0.10 0.16 0.22 RG 0.6 w '+vN(M)+' '+vN(by)+' '+vN(sb*s)+' 4 re S Q');
  O.push(vText(doc,M,by+8,'0',7,'#1d2a36'));O.push(vText(doc,M+sb*s,by+8,sb+' m',7,'#1d2a36',{an:'middle'}));
  {const nx=mx+fw-20,ny=my+fh-26;O.push('q 1 1 1 rg 0.10 0.16 0.22 RG 0.6 w '+vN(nx-10)+' '+vN(ny-12)+' 20 30 re B 0.10 0.16 0.22 rg '+vN(nx)+' '+vN(ny+12)+' m '+vN(nx-5)+' '+vN(ny-6)+' l '+vN(nx)+' '+vN(ny-2)+' l '+vN(nx+5)+' '+vN(ny-6)+' l h f Q');O.push(vText(doc,nx,ny+12.5,'N',7,'#1d2a36',{an:'middle',b:1}));}
- if(!neu){const it=c.lab.map((l,i)=>[l,c.grad&&i===0?'#e6a23c':(c.col[i]||'#8b98a4'),c.cnt?c.cnt[i]:1]).filter(e=>e[2]>0).slice(0,18),cw=Math.max(110,Math.min(200,(PW_-2*M-180)/Math.ceil(it.length/3)));
-  it.forEach((e,i)=>{const x=M+180+Math.floor(i/3)*cw,y=M+bot-22-(i%3)*12,k=vCol(e[1]);O.push('q '+vRGB(k)+' rg '+vN(x)+' '+vN(y-1)+' 8 7 re f Q');O.push(vText(doc,x+12,y,String(e[0]).slice(0,40),7,'#1d2a36'));});}
- O.push(vText(doc,M,M+14,'Bouchaud Architectes · Paris-graphie (https://www.bouchaudarchitectes.com/hors-piste/paris-graphie). Plan non géoréférencé, à usage indicatif ; pour un plan en Lambert 93, utiliser l\'export DXF.',6.5,'#7a8794'));
- O.push(vText(doc,M,M+5,'Sources : Apur (emprises, hauteurs), Ville de Paris (PLU, voirie, arbres), Base Adresse Nationale, IGN, DGFiP, CSTB. Données ouvertes (ODbL, Licence Ouverte).',6.5,'#7a8794'));
+ const G=[];
+ if(!neu){const it=c.grad?[1750,1882,1953,1995,2015].map(y=>[yearColor(y),(y===1750?'avant ':y===2015?'après ':'')+y]).concat((c.cnt&&c.cnt.slice(1).some(n=>n>0))?c.lab.slice(1).map((l,i)=>[c.col[i+1]||'#8b98a4',l]):[]):c.lab.map((l,i)=>[c.col[i]||'#8b98a4',l,c.cnt?c.cnt[i]:1]).filter(e=>e[2]>0).map(e=>[e[0],e[1]]);G.push([c.name,it.slice(0,18)]);}
+ for(const o of OVO){if(!o.on)continue;const L=(o.lab&&o.lab.length?o.lab:[o.n]).map((l,i)=>[o.cols[Math.min(i,o.cols.length-1)],l,o.k==='line'?'line':'']);G.push([o.n.replace(/\s*\(.*\)\s*$/,''),L.slice(0,8)]);}
+ if(G.length)vLegend(doc,p,M+150,M+bot-14,PW_-2*M-150,G,{cw:Math.max(150,Math.min(210,(PW_-2*M-150)/Math.max(1,Math.ceil(G.reduce((n,g)=>n+g[1].length+1,0)/7))))});
  return {blob:await doc.blob(),nb,no,den};}
