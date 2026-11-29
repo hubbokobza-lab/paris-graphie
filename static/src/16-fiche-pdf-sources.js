@@ -177,6 +177,19 @@ async function facadeCuts(s_){await loadLbl();
 async function svgJpeg(svg){const vb=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/),w=+vb[1],h=+vb[2],img=new Image(),u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
  await new Promise((r,j)=>{img.onload=r;img.onerror=()=>j(new Error('rendu de la coupe'));img.src=u;});const k=Math.min(2.2,2600/w),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);return {url:c.toDataURL('image/jpeg',.86),w:c.width,h:c.height};}
+/* secteurs du marché des bureaux, pour la fiche PDF seulement :
+   QCA d'après la couche « Quartiers d'affaires internationaux » du SDRIF-E (Institut Paris Region, tracée d'après le QCA de l'Apur, précision de l'ordre de 100 m) ;
+   pôles de marché selon le découpage usuel des études de bureaux, par arrondissement ; triangle d'or : appellation d'usage, périmètre indicatif tracé par Paris-graphie */
+const QCA_P=[[2.31027,48.86861],[2.31155,48.86988],[2.3223,48.86687],[2.34082,48.86096],[2.34418,48.86698],[2.34262,48.87013],[2.34279,48.87049],[2.34342,48.87209],[2.34296,48.8735],[2.34099,48.87494],[2.34019,48.8759],[2.33918,48.8769],[2.33704,48.87657],[2.33561,48.87687],[2.33284,48.87682],[2.33225,48.87635],[2.32394,48.8753],[2.32108,48.88239],[2.30086,48.87866],[2.2994,48.87975],[2.29973,48.88044],[2.29517,48.88389],[2.28337,48.87723],[2.28702,48.86312],[2.29169,48.86063],[2.29416,48.86248],[2.29668,48.86334],[2.30092,48.86411],[2.30189,48.86466],[2.31025,48.86488]];
+const TRI_P=[[2.30160,48.86440],[2.30060,48.87160],[2.30960,48.86925]];
+const QCA_SRC=['Institut Paris Region, SDRIF-E, « Quartiers d\'affaires internationaux » (d\'après le QCA de l\'Apur, Licence Ouverte)','https://www.data.gouv.fr/datasets/687889608cb9dd397034b430'];
+function secteurBureaux(lo,la){
+ const kx=111320*Math.cos(la*Math.PI/180),ky=110574,P=R=>R.map(c=>[(c[0]-lo)*kx,(c[1]-la)*ky]);
+ const inP=R=>{let c=false;for(let i=0,j=R.length-1;i<R.length;j=i++){const [xi,yi]=R[i],[xj,yj]=R[j];if((yi>0)!==(yj>0)&&0<(xj-xi)*(0-yi)/(yj-yi)+xi)c=!c;}return c;};
+ const dist=R=>{let m=1e9;for(let i=0,j=R.length-1;i<R.length;j=i++){const [x1,y1]=R[j],[x2,y2]=R[i],dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/(dx*dx+dy*dy||1)));m=Math.min(m,Math.hypot(x1+t*dx,y1+t*dy));}return m;};
+ const q=P(QCA_P),t=P(TRI_P),iq=inP(q),dq=dist(q),it=inP(t)||dist(t)<35;
+ return {qca:iq&&dq>=90?'in':dq<90?'bord':'out',tri:it};}
+function poleMarche(a){a=+a;return [1,2,8,9,16,17].includes(a)?'Paris Centre Ouest':[3,4,10,11].includes(a)?'Paris 3-4-10-11':[5,6,7].includes(a)?'Paris 5-6-7':[12,13].includes(a)?'Paris 12-13':[14,15].includes(a)?'Paris 14-15':[18,19,20].includes(a)?'Paris 18-19-20':'';}
 /* ---------- fiche PDF au format présentation (16:9) : présentation projetable, puis dossier détaillé avec un lien par source ---------- */
 let PDFA=null;
 async function pdfAssets(){if(PDFA)return PDFA;const A={F:null,logo:null};
@@ -218,6 +231,9 @@ async function makePdf(M_,IMG,HIST,COUP){
  const dOf=s=>{const m=s&&s.match(/extraites le (\d\d\/\d\d\/\d{4})/);return m?m[1]:'';};
  const SITE='https://paris-graphie.bouchaudarchitectes.com/';
  const sIdx=PCTX&&PCTX.s,ll=sIdx!=null?bldLonLat(sIdx):null,SITEB=ll?SITE+'?b='+ll[0].toFixed(6)+','+ll[1].toFixed(6):SITE;
+ const SB=ll?secteurBureaux(ll[0],ll[1]):null,ARRN=sIdx!=null&&ARR[sIdx]?ARR[sIdx]:null,POLE=ARRN?poleMarche(ARRN):'';
+ const SECT=!SB?'':SB.tri?'Triangle d\'or, QCA':SB.qca==='in'?'QCA':SB.qca==='bord'?'En limite du QCA':'';
+ const SECTL=[POLE,SB&&SB.tri?'Quartier central des affaires (QCA), dans le triangle d\'or (appellation d\'usage, périmètre indicatif)':SB&&SB.qca==='in'?'Quartier central des affaires (QCA)':SB&&SB.qca==='bord'?'En limite du quartier central des affaires (QCA) : le périmètre publié est précis à une centaine de mètres':POLE==='Paris Centre Ouest'?'Hors QCA':''].filter(Boolean).join(' · ');
  /* images (XObjects) : nom -> {bin,w,h} */
  const XO={};const img=(nm,o)=>{if(!o)return;if(!XO[nm])XO[nm]=o;};
  const b64=u=>atob(u.split(',')[1]);
@@ -244,7 +260,7 @@ async function makePdf(M_,IMG,HIST,COUP){
  let yy=190;if(NUM){text(MX-4,yy,NUM,'L',88,'#ffffff');yy+=46;}
  const vl=wrap(VOIE.charAt(0).toUpperCase()+VOIE.slice(1),'R',28,360);vl.forEach((l,i)=>text(MX,yy+i*32,l,'R',28,'#ffffff'));yy+=vl.length*32;
  const QU=kv('Quartier administratif');
- text(MX,yy+6,M_.sub.replace(/^Paris (\d+)e/,'Paris $1e')+(QU?' · '+QU.v.replace(/\s*\(.*$/,''):''),'R',10.5,C.clair);
+ text(MX,yy+6,M_.sub.replace(/^Paris (\d+)e/,'Paris $1e')+(QU?' · '+QU.v.replace(/\s*\(.*$/,''):'')+(SECT&&SECT!=='En limite du QCA'?' · '+SECT:''),'R',10.5,C.clair);
  rect(MX,yy+24,34,1.6,C.cuivre);
  if(LOGO){const lw=128;cur.ops.push('q '+lw+' 0 0 '+(lw*LOGO.h/LOGO.w).toFixed(2)+' '+(MX-14)+' '+Y(PH-106+lw*LOGO.h/LOGO.w).toFixed(2)+' cm /Lg Do Q');link(MX,PH-106,lw-20,30,'https://www.bouchaudarchitectes.com/');}
  text(MX,PH-56,'Fiche immeuble établie le '+dexp+' à partir des données ouvertes','R',7.5,'#8ea6b8');
@@ -257,7 +273,8 @@ async function makePdf(M_,IMG,HIST,COUP){
  const typ=!usg?'':/tertiaire|bureau/.test(usg)?'tertiaire':/résiden|logement/.test(usg)?'de logements':/mixte/.test(usg)?'mixte':'';
  kick(MX,62,'L\'immeuble en bref');
  text(MX,96,'Un immeuble'+(typ?' '+typ:'')+(yr?',':''),'B',24,C.bleu);
- if(yr)text(MX,124,'construit vers '+yr+', '+M_.sub.split(' · ')[0],'R',24,C.bleu2);
+ const LOC=SB&&SB.tri?'dans le triangle d\'or':SB&&SB.qca==='in'?'dans le QCA':M_.sub.split(' · ')[0];
+ if(yr)text(MX,124,'construit vers '+yr+', '+LOC,'R',24,C.bleu2);else if(LOC!==M_.sub.split(' · ')[0])text(MX,124,LOC.charAt(0).toUpperCase()+LOC.slice(1),'R',24,C.bleu2);
  const T=[];const tile=(v,l,o)=>{if(v)T.push({v,l,u:o&&o.u,s:o&&o.s});};
  if(yr)tile(yr,'Construction (date approchée)',AN);
  if(NV){const n=(NV.v.match(/^\d+/)||[])[0];if(n)tile(n,'Niveaux',NV);}
@@ -331,10 +348,11 @@ async function makePdf(M_,IMG,HIST,COUP){
     cur.ops.push(coupeOps(c,[bx+8,Y(by+292),bw-16,284]));para(bx,by+316,c.cap,'R',7.5,C.txt,bw,10,{max:3});});
    para(MX,PH-66,COUP.note.replace(/ Estimation sans valeur réglementaire\./,'')+' Gabarits indicatifs, sans valeur réglementaire.','R',7,C.bleu2,PW-2*MX,9,{max:3});foot(pn);}}
  const dSec=(h)=>{if(dy+95>DBOT){if(dcol===0){dcol=1;dy=DTOP;}else dPage(dHead[0],dHead[1],true);}const x=DX0+dcol*(DCW+40);if(dy>DTOP)dy+=14;text(x,dy+12,h.toUpperCase(),'B',7.5,C.bleu,{tr:1.2});dy+=20;};
+ if(SECTL&&M_.sec.length){const S0=M_.sec[0];S0.items.splice(Math.min(3,S0.items.length),0,{t:'Secteur du marché des bureaux : '+SECTL,s:(SB&&SB.qca!=='out'?QCA_SRC[0]+', ':'')+'découpage usuel des études de marché de bureaux',u:SB&&SB.qca!=='out'?QCA_SRC[1]:''});}
  let fam_=-1;for(const S_ of M_.sec){if(S_.id==='src')continue;const f=S_.f||0;if(f!==fam_){fam_=f;dHead=[f?FAM[f]:'Situation','Dossier détaillé'];dPage(dHead[0],'');}dSec(S_.h);for(const i of S_.items)dRow(i);}
  /* sources complètes */
  dHead=['Toutes les sources, avec leur date d\'extraction',''];dPage(dHead[0],'Sources');
- for(const [l,u] of srcList())dRow({t:l,u,s:'',nolab:1});
+ for(const [l,u] of srcList().concat(SB&&SB.qca!=='out'?[QCA_SRC]:[]))dRow({t:l,u,s:'',nolab:1});
 
  /* ===== fin : nous contacter ===== */
  newPage(C.nuit);pn++;

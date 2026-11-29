@@ -74,5 +74,9 @@
  {
   "indicateur": "Potentiel de surélévation (fiche PDF)",
   "methode": "Pour chaque coupe sur rue de la fiche PDF : point le plus haut du bâtiment sur l'emprise coupée (faîtage), lu dans les points classés « bâtiment » du LiDAR HD de l'IGN entre le plan de coupe et 1,5 m derrière, ou à défaut la hauteur maximale Apur ; comparé à l'enveloppe du PLU bioclimatique au même endroit, c'est-à-dire la plus basse des contraintes calculées par l'outil Coupe (gabarit-enveloppe sur voie, plafond des hauteurs, hauteur maximale constructible), prise à son point le plus favorable sur l'emprise. La marge est exprimée en mètres et en niveaux de 3 m. Indicatif, sans valeur réglementaire : ne tient compte ni des prospects sur cour, ni des règles de volumétrie, ni de la structure. Si l'immeuble est protégé (monument historique, immeuble protégé, protection du PLU, périmètre de protection), la fiche le signale en tête."
+ },
+ {
+  "indicateur": "Secteur du marché des bureaux (fiche PDF)",
+  "methode": "Pôle de marché attribué selon l'arrondissement, d'après le découpage usuel des études de marché de bureaux : Paris Centre Ouest (1er, 2e, 8e, 9e, 16e, 17e), Paris 3-4-10-11, Paris 5-6-7, Paris 12-13, Paris 14-15, Paris 18-19-20. Quartier central des affaires (QCA) : centre du bâtiment situé dans le périmètre « Quartiers d'affaires internationaux » du SDRIF-E (Institut Paris Region), lui-même tracé d'après le QCA de l'Apur (2007, sans valeur légale) ; ce tracé étant généralisé, un bâtiment à moins de 90 m du périmètre est dit « en limite du QCA ». Triangle d'or : appellation d'usage, sans périmètre officiel ; Paris-graphie retient le triangle formé par l'avenue Montaigne, l'avenue George-V et les Champs-Élysées, élargi de 35 m."
  }
 ]
