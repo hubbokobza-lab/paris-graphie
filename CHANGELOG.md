@@ -6,20 +6,23 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
-## 2026-11-28
+## 2026-11-29
 
 ### Ajouté
-- Fiche PDF refaite au format présentation 16:9, projetable telle quelle : couverture avec l'adresse et la carte, l'immeuble en bref, cadre réglementaire et coupe, cartes historiques en frise, registres, explication des sources ; puis un dossier détaillé qui reprend toutes les rubriques avec un lien cliquable vers chaque source, et la liste complète des sources. Polices Inter incorporées (pipeline/pdf_assets.py), logo de l'agence, appel « Demandez-nous une étude ».
-- Script de pages par immeuble (pipeline/step_immeubles.py), non publié pour l'instant.
+- Fiche PDF refaite au format présentation 16:9, projetable telle quelle : couverture avec l'adresse et la carte, l'immeuble en bref, cadre réglementaire et coupe, cartes historiques en frise, ce que disent les registres, explication des sources ; puis un dossier détaillé qui reprend toutes les rubriques avec un lien cliquable vers chaque source, et la liste complète des sources avec leurs dates d'extraction. Mention en pied de chaque page : document généré automatiquement à partir de données ouvertes, non relu par un architecte.
 
-### Hébergement
-- Site servi par Cloudflare Pages (paris-graphie.pages.dev, domaine paris-graphie.bouchaudarchitectes.com) depuis la suspension temporaire du compte GitHub du 28/11.
-- Les données ne sont plus gardées dans Git : la mise à jour hebdomadaire (GitHub Actions) repart du site en ligne, calcule, puis publie directement chez Cloudflare, qui n'envoie que les fichiers modifiés (pipeline/site_publie.py). Une modification du code ne republie plus que la page, sans recalculer l'accès pour les IA.
+### Modifié
+- Appel à l'action de la fiche et du PDF : « Demandez-nous une étude ».
+- Aperçu de la fiche dans le tutoriel refait d'après le nouveau PDF.
+- Hébergement : le site est servi par Cloudflare Pages, à la même adresse. Le code reste public sur GitHub ; la mise à jour hebdomadaire des données publie directement chez Cloudflare.
+- API et serveur MCP : lecture des données sur paris-graphie.bouchaudarchitectes.com.
+
+## 2026-11-28
 
 ### Modifié
 - Écran d'accueil opaque pendant le chargement : l'interface en construction ne transparaît plus.
-- Tutoriel sur ordinateur : l'aperçu s'affiche dès l'ouverture de l'étape ; aperçus du plan, de la coupe et de la fiche refaits avec le nouveau dessin.
-- Appel à l'action de la fiche : « Demandez-nous une étude ».
+- Tutoriel sur ordinateur : l'aperçu s'affiche dès l'ouverture de l'étape ; aperçus du plan et de la coupe refaits avec le nouveau dessin.
+- Interruption du service le 28/11 au soir (environ deux heures), le temps de changer d'hébergeur.
 
 ## 2026-11-27
 
