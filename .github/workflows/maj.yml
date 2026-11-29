@@ -6,7 +6,7 @@ on:
     - cron: '43 2 3 1,4,7,10 *'   # le 3 janvier, avril, juillet, octobre : reconstruction complète
   push:                           # interface modifiée : nouvelle page seulement, données inchangées
     branches: [main]
-    paths: ['static/**', 'pipeline/step_site.py', 'pipeline/methodes.py']
+    paths: ['static/**', 'pipeline/step_site.py', 'pipeline/methodes.py', 'pipeline/site_publie.py']
   workflow_dispatch:
     inputs:
       mode:
@@ -16,7 +16,7 @@ on:
         default: weekly
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: maj-donnees
@@ -29,19 +29,17 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Récupérer le site actuellement publié
-        run: |
-          if git ls-remote --exit-code --heads origin gh-pages; then
-            git fetch --depth 1 origin gh-pages
-            git worktree add ../site_actuel FETCH_HEAD
-          else
-            echo "Pas encore de branche gh-pages : première reconstruction complète."
-          fi
-
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
           cache: pip
+
+      - name: Récupérer le site actuellement publié (Cloudflare Pages)
+        run: |
+          python pipeline/site_publie.py recuperer ../site_actuel || {
+            echo "::warning title=Site en ligne non récupéré::reprise depuis l'ancienne branche gh-pages"
+            rm -rf ../site_actuel
+            if git ls-remote --exit-code --heads origin gh-pages; then git fetch --depth 1 origin gh-pages && git worktree add ../site_actuel FETCH_HEAD; fi; }
 
       - run: pip install -r requirements.txt
 
@@ -64,14 +62,26 @@ jobs:
       - name: Accès pour les IA (api/ et llms.txt)
         continue-on-error: true
         run: |
-          python pipeline/step_api.py ../site_neuf || { echo "::warning title=Accès IA non mis à jour::reprise de la version précédente"; [ -d ../site_actuel/api ] && cp -r ../site_actuel/api ../site_neuf/ && cp ../site_actuel/llms.txt ../site_neuf/ || true; }
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.inputs.mode }}" = "site" ]; then
+            cp -r ../site_actuel/api ../site_neuf/ && cp ../site_actuel/llms.txt ../site_neuf/
+          else
+            python pipeline/step_api.py ../site_neuf || { echo "::warning title=Accès IA non mis à jour::reprise de la version précédente"; [ -d ../site_actuel/api ] && cp -r ../site_actuel/api ../site_neuf/ && cp ../site_actuel/llms.txt ../site_neuf/ || true; }
+          fi
 
-      - name: Publication sur la branche gh-pages
+      - name: Publication sur Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 89b1320409893cbaacd86188f3f4c2dd
         run: |
           cd ../site_neuf
-          git init -q -b gh-pages
-          git config user.name "paris-graphie-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -qm "Données du $(date -u +%F)"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages
+          rm -f CNAME .nojekyll
+          python - <<'PY'
+          import glob
+          for f in glob.glob('api/**/*.json', recursive=True) + ['llms.txt']:
+              t = open(f, encoding='utf-8').read()
+              if 'hubbokobza-lab.github.io/paris-graphie/' in t:
+                  open(f, 'w', encoding='utf-8').write(t.replace('https://hubbokobza-lab.github.io/paris-graphie/', 'https://paris-graphie.bouchaudarchitectes.com/'))
+          PY
+          printf '/*\n  Access-Control-Allow-Origin: *\n' > _headers
+          python "$GITHUB_WORKSPACE/pipeline/site_publie.py" inventaire .
+          npx --yes wrangler@4 pages deploy . --project-name paris-graphie --branch main --commit-message "Données du $(date -u +%F)" --commit-dirty=true

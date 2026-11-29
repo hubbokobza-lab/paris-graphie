@@ -14,6 +14,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ### Hébergement
 - Site servi par Cloudflare Pages (paris-graphie.pages.dev, domaine paris-graphie.bouchaudarchitectes.com) depuis la suspension temporaire du compte GitHub du 28/11.
+- Les données ne sont plus gardées dans Git : la mise à jour hebdomadaire (GitHub Actions) repart du site en ligne, calcule, puis publie directement chez Cloudflare, qui n'envoie que les fichiers modifiés (pipeline/site_publie.py). Une modification du code ne republie plus que la page, sans recalculer l'accès pour les IA.
 
 ### Modifié
 - Écran d'accueil opaque pendant le chargement : l'interface en construction ne transparaît plus.
