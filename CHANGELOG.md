@@ -9,11 +9,16 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ## 2026-11-28
 
 ### Ajouté
-- Une page par immeuble de bureaux ou mixte (environ 10 000 pages, dossier `immeubles/`, index par arrondissement et plan du site dédié) : caractéristiques publiques de l'immeuble, lien vers la carte centrée dessus. Sans propriétaires, indices de vacance ni données de marché. Sélection décrite dans les méthodes de calcul.
+- Fiche PDF refaite au format présentation 16:9, projetable telle quelle : couverture avec l'adresse et la carte, l'immeuble en bref, cadre réglementaire et coupe, cartes historiques en frise, registres, explication des sources ; puis un dossier détaillé qui reprend toutes les rubriques avec un lien cliquable vers chaque source, et la liste complète des sources. Polices Inter incorporées (pipeline/pdf_assets.py), logo de l'agence, appel « Demandez-nous une étude ».
+- Script de pages par immeuble (pipeline/step_immeubles.py), non publié pour l'instant.
+
+### Hébergement
+- Site servi par Cloudflare Pages (paris-graphie.pages.dev, domaine paris-graphie.bouchaudarchitectes.com) depuis la suspension temporaire du compte GitHub du 28/11.
 
 ### Modifié
 - Écran d'accueil opaque pendant le chargement : l'interface en construction ne transparaît plus.
-- Tutoriel sur ordinateur : l'aperçu s'affiche dès l'ouverture de l'étape ; aperçus du plan et de la coupe refaits avec le nouveau dessin.
+- Tutoriel sur ordinateur : l'aperçu s'affiche dès l'ouverture de l'étape ; aperçus du plan, de la coupe et de la fiche refaits avec le nouveau dessin.
+- Appel à l'action de la fiche : « Demandez-nous une étude ».
 
 ## 2026-11-27
 

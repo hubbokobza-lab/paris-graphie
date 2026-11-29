@@ -75,10 +75,6 @@ API : https://paris-graphie-api.hub-bokobza.workers.dev/ · Code source : https:
 - Ou, dans la page : await window.parisGraphie.analyse(["12 rue de Rivoli", "3 boulevard Haussmann"]) renvoie un tableau d'objets.
 - Un bâtiment précis : {B}?b=<longitude>,<latitude>
 
-## Pages par immeuble
-
-Une page HTML par immeuble de bureaux ou mixte : {B}immeubles/ (index par arrondissement, plan du site {B}sitemap-immeubles.xml).
-
 ## Sources
 
 Toutes les sources (producteur, jeu de données, date d'extraction, lien) : {B}api/sources.json

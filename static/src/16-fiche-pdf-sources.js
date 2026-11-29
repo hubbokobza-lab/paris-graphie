@@ -177,84 +177,197 @@ async function facadeCuts(s_){await loadLbl();
 async function svgJpeg(svg){const vb=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/),w=+vb[1],h=+vb[2],img=new Image(),u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
  await new Promise((r,j)=>{img.onload=r;img.onerror=()=>j(new Error('rendu de la coupe'));img.src=u;});const k=Math.min(2.2,2600/w),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);return {url:c.toDataURL('image/jpeg',.86),w:c.width,h:c.height};}
-function makePdf(M_,IMG,HIST,COUP){
+/* ---------- fiche PDF au format présentation (16:9) : présentation projetable, puis dossier détaillé avec un lien par source ---------- */
+let PDFA=null;
+async function pdfAssets(){if(PDFA)return PDFA;const A={F:null,logo:null};
+ try{A.F=await getJson('pdf-fonts.json');}catch(e){A.F=null;}
+ try{const b=new Uint8Array(await getBin('pdf-logo.jpg'));let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));A.logo={bin:s,w:720,h:200};}catch(e){A.logo=null;}
+ return PDFA=A;}
+async function makePdf(M_,IMG,HIST,COUP){
  const VGS={gs:new Set([100]),a(al){const k=Math.max(0,Math.min(100,Math.round(al*100)));this.gs.add(k);return '/G'+k+' gs ';}};
- const PW=595.28,PH=841.89,MG=56,LW=PW-2*MG,pages=[];let cur,y;
+ const PW=960,PH=540,MX=60,pages=[];let cur;
+ const FA=(PDFA&&PDFA.F)||null,LOGO=PDFA&&PDFA.logo;
+ const CP={'€':'\x80','…':'\x85','‘':'\x91','’':'\x92','“':'\x93','”':'\x94','•':'\x95','–':'\x96','—':'\x97','œ':'\x9c','Œ':'\x8c','≈':'~','→':'\xbb','↗':'\xbb','·':'\xb7','₂':'2','≥':'>','≤':'<'};
+ const enc1=t=>String(t).replace(/[\r\n\t]+/g,' ').replace(/[   ]/g,' ').replace(/[\s\S]/g,c=>{const k=c.charCodeAt(0);if(k<128)return c;if(k<256)return c;return CP[c]||'?';});
+ const esc=t=>t.replace(/[\\()]/g,c=>'\\'+c);
  const g=document.createElement('canvas').getContext('2d');
- const wid=(t,sz,b)=>{g.font=(b?'bold ':'')+sz+'px Arial, Helvetica, sans-serif';return g.measureText(t).width;};
- const CP={'€':'\x80','…':'\x85','‘':'\x91','’':'\x92','“':'\x93','”':'\x94','•':'\x95','–':'\x96','—':'\x97','œ':'\x9c','Œ':'\x8c','≈':'~','→':'-','·':'\xb7'};
- const enc=t=>String(t).replace(/[\r\n\t]+/g,' ').replace(/[   ]/g,' ').replace(/[\s\S]/g,c=>{const k=c.charCodeAt(0);if(k<128)return (c==='\\'||c==='('||c===')')?'\\'+c:c;if(k<256)return c;return CP[c]||'?';});
- const newPage=()=>{cur={ops:[],ln:[]};pages.push(cur);y=PH-MG;};
- function wrap(t,sz,b,w){const out=[];let l='';for(const word of String(t).split(/\s+/)){if(!word)continue;let c=l?l+' '+word:word;if(wid(c,sz,b)<=w){l=c;continue;}if(l)out.push(l);if(wid(word,sz,b)>w){let p='';for(const ch of word){if(wid(p+ch,sz,b)>w){out.push(p);p=ch;}else p+=ch;}l=p;}else l=word;}if(l)out.push(l);return out;}
- function put(t,sz,b,col,ind,url,gap,lead){
-  const lines=wrap(t,sz,b,LW-ind),ld=sz*(lead||1.45);
-  for(const l of lines){if(y-ld<MG+20)newPage();y-=ld;cur.ops.push('BT /F'+(b?2:1)+' '+sz+' Tf '+col+' rg '+(MG+ind).toFixed(2)+' '+y.toFixed(2)+' Td ('+enc(l)+') Tj ET');if(url)cur.ln.push([MG+ind,y-2,MG+ind+wid(l,sz,b),y+sz,url]);}
-  y-=gap||0;
- }
- newPage();
- put(M_.title,24,true,'0.10 0.28 0.41',0,null,4,1.25);
- put(M_.sub,12,false,'0.32 0.46 0.56',0,null,8);
- put('Fiche exportée le '+new Date().toLocaleDateString('fr-FR')+' à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' avec Paris-graphie (Bouchaud Architectes, https://www.bouchaudarchitectes.com/hors-piste/paris-graphie ; API : https://paris-graphie-api.hub-bokobza.workers.dev/)'+(SRCD._maj?' (données mises à jour le '+fd10(SRCD._maj)+', date d\'extraction de chaque source en fin de document)':'')+'. Données ouvertes ; rattachements '+(PUB?'des dossiers':'des dossiers, ventes et établissements')+' au bâtiment par adresse ou localisation, donc approximatifs.',8.5,false,'0.45 0.45 0.45',0,null,18);
- let imgH=0;
- if(IMG){const w=LW,h=w*IMG.h/IMG.w;if(y-h<MG+40)newPage();y-=h;cur.ops.push('q '+w.toFixed(2)+' 0 0 '+h.toFixed(2)+' '+MG+' '+y.toFixed(2)+' cm /Im1 Do Q');
-  y-=14;put('Capture de la carte Paris-graphie, largeur d\'environ '+Math.round(IMG.wm/10)*10+' m. Bâtiment sélectionné entouré de blanc'+(IMG.layer?', couleurs selon le calque « '+IMG.layer+' »':', plan neutre (aucun calque thématique)')+'. Fond : emprise bâtie Apur ; Seine et arrondissements : Ville de Paris ; numéros : Base Adresse Nationale.',7.5,false,'0.45 0.45 0.45',0,null,8);
-  if(IMG.leg){const hx=h=>{const v=parseInt(h.slice(1),16);return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255].map(x=>x.toFixed(3)).join(' ');};
-   put('Légende du calque « '+IMG.leg.name+' » (classe du bâtiment en gras)',9,true,'0.10 0.28 0.41',0,null,4);
-   const it=IMG.leg.items,cols=it.length>6?2:1,cw=LW/cols,rows=Math.ceil(it.length/cols),rh=13;
-   if(y-rows*rh<MG+20)newPage();const y0=y;
-   it.forEach((e,i)=>{const cx=MG+Math.floor(i/rows)*cw,cy=y0-(i%rows+1)*rh;cur.ops.push(hx(e[0])+' rg '+cx.toFixed(2)+' '+(cy-1).toFixed(2)+' 9 9 re f'+(e[2]?' 0.10 0.28 0.41 RG 1.4 w '+(cx-1.5).toFixed(2)+' '+(cy-2.5).toFixed(2)+' 12 12 re S':''));cur.ops.push('BT /F'+(e[2]?2:1)+' 8.5 Tf '+(e[2]?'0.10 0.28 0.41':'0.30 0.30 0.30')+' rg '+(cx+15).toFixed(2)+' '+(cy+0.5).toFixed(2)+' Td ('+enc(e[1])+') Tj ET');});
-   y=y0-rows*rh-10;}
- }
- /* appel à l'action de l'agence, en bas de la première page (ou à la suite si la page est pleine) */
- {const bh=50,P0=pages[0],url=CTA_URL+'&utm_medium=pdf';let pg_=P0,by=MG+8;if(!(pages.length===1&&y-bh-16>MG+8)){if(y-bh-16<MG+20)newPage();pg_=cur;by=y-bh-12;y=by-8;}
-  pg_.ops.push('0.10 0.28 0.41 rg '+MG+' '+by.toFixed(2)+' '+LW.toFixed(2)+' '+bh+' re f');
-  pg_.ops.push('BT /F2 12 Tf 1 1 1 rg '+(MG+16).toFixed(2)+' '+(by+28).toFixed(2)+' Td ('+enc(CTA_TXT)+') Tj ET');
-  pg_.ops.push('BT /F1 8.5 Tf 0.76 0.81 0.84 rg '+(MG+16).toFixed(2)+' '+(by+12).toFixed(2)+' Td ('+enc(CTA_SUB)+') Tj ET');
-  pg_.ln.push([MG,by,MG+LW,by+bh,url]);}
- if(COUP&&COUP.length){newPage();put('COUPES SUR RUE',13,true,'0.10 0.28 0.41',0,null,0,1.2);y-=4;cur.ops.push('0.75 0.81 0.85 RG 0.7 w '+MG+' '+y.toFixed(2)+' m '+(PW-MG)+' '+y.toFixed(2)+' l S');y-=12;
-  put(COUP.note,8,false,'0.45 0.45 0.45',0,null,10);
-  if(COUP.elev){y-=4;put('Potentiel de surélévation (indicatif)',10,true,'0.10 0.28 0.41',0,null,6);
-   if(COUP.elev.prot)put('Attention : '+COUP.elev.prot+'. Une surélévation y est très encadrée, voire exclue ; l\'avis de l\'architecte des Bâtiments de France ou de la Ville (Commission du Vieux Paris) est à prévoir avant toute étude.',8.5,true,'0.70 0.19 0.25',0,null,8);
-   for(const l of COUP.elev.lines)put(l,8.5,false,'0.15 0.15 0.15',0,null,6);put(COUP.elev.note,7.5,false,'0.45 0.45 0.45',0,null,12);}
-  COUP.forEach((c,i)=>{let w=LW,h=w*c.vb[1]/c.vb[0];const hm=PH-2*MG-70;if(h>hm){h=hm;w=h*c.vb[0]/c.vb[1];}if(y-h-30<MG+20)newPage();y-=h;cur.ops.push(c.vec(VGS,[MG+(LW-w)/2,y,w,h]).ops);y-=6;put(c.cap,8,false,'0.25 0.25 0.25',0,null,14);});}
- const hist=()=>{if(!(HIST&&HIST.length))return;
-  y-=10;put('Extraits des plans de Michel Huard (paris-atlas-historique.fr), calés automatiquement sur le plan actuel : l\'immeuble est cerclé et entouré de rouge. Précision indicative, de l\'ordre de 5 à 15 m. Chaque titre renvoie à la page de la carte.',8,false,'0.45 0.45 0.45',0,null,8);
-  if(HIST.empty)put('Rien de dessiné autour de l\'immeuble sur : '+HIST.empty.join(', ')+' (site encore hors de la ville ou non renseigné).',8,false,'0.45 0.45 0.45',0,null,8);
-  const gw=(LW-12)/2,gh=gw*HIST[0].h/HIST[0].w;
-  HIST.forEach((im,i)=>{const col=i%2;if(col===0){if(y-gh-22<MG+20)newPage();}const x=MG+col*(gw+12),yt=y;
-   cur.ops.push('q '+gw.toFixed(2)+' 0 0 '+gh.toFixed(2)+' '+x.toFixed(2)+' '+(yt-gh).toFixed(2)+' cm /Ih'+i+' Do Q');
-   const ty=yt-gh-11;cur.ops.push('BT /F2 8.5 Tf 0.10 0.28 0.41 rg '+x.toFixed(2)+' '+ty.toFixed(2)+' Td ('+enc(im.cap)+') Tj ET');if(im.u)cur.ln.push([x,ty-2,x+wid(im.cap,8.5,true),ty+9,im.u]);
-   if(col===1||i===HIST.length-1)y=yt-gh-24;});};
- let fam0=0;for(const S_ of M_.sec){
-  newPage();
-  if(S_.f&&S_.f!==fam0){fam0=S_.f;put(FAM[S_.f],9,true,'0.45 0.45 0.45',0,null,0,1.2);y-=4;}
-  put(S_.h.toUpperCase(),13,true,'0.10 0.28 0.41',0,null,0,1.2);
-  y-=4;cur.ops.push('0.75 0.81 0.85 RG 0.7 w '+MG+' '+y.toFixed(2)+' m '+(PW-MG)+' '+y.toFixed(2)+' l S');y-=12;
-  if(S_.id==='hist')hist();
-  for(const i of S_.items){
-   put(i.t,9.5,false,i.s?'0.1 0.1 0.1':(i.u?'0.10 0.28 0.41':'0.1 0.1 0.1'),0,(!i.s&&i.u)?i.u:null,0,1.5);
-   if(i.s){y-=2;put('Source : '+i.s+(i.u?' - '+i.u:''),7.5,false,'0.35 0.5 0.62',10,i.u||null,9,1.4);}else y-=9;
-  }
- }
- const dexp=new Date().toLocaleDateString('fr-FR')+' à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
- pages.forEach((p,i)=>{p.ops.push('BT /F1 7.5 Tf 0.5 0.5 0.5 rg '+(PW-MG-44).toFixed(2)+' 26 Td (Page '+(i+1)+' / '+pages.length+') Tj ET');p.ops.push('BT /F1 7.5 Tf 0.5 0.5 0.5 rg '+MG+' 26 Td ('+enc('Paris-graphie · fiche exportée le '+dexp+' · '+M_.title)+') Tj ET');});
+ /* polices : L = Inter Display Light, R = Inter, B = Inter SemiBold ; repli Helvetica si le fichier des polices manque */
+ const FN={L:FA?'/FL':'/F1',R:FA?'/FR':'/F1',B:FA?'/FB':'/F2'};
+ const SUP={'²':'2','³':'3','¹':'1'};
+ const wid=(t,f,sz)=>{const e=enc1(t);if(FA){const W=FA[f].w;let w=0;for(let i=0;i<e.length;i++){const ch=e[i],sp=SUP[ch],k=(sp||ch).charCodeAt(0);w+=(k>=32&&k<256?W[k-32]:500)*(sp?.62:1);}return w*sz/1000;}g.font=(f==='B'?'bold ':'')+sz+'px Arial, Helvetica, sans-serif';return g.measureText(e).width;};
+ const rgb=h=>{const v=parseInt(h.slice(1),16);return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255].map(x=>x.toFixed(3)).join(' ');};
+ const C={nuit:'#0d1722',bleu:'#1a486a',bleu2:'#52758e',gris:'#c1ced7',fond:'#f9fafb',cuivre:'#c08b52',trait:'#dbe3e9',clair:'#9fb6c8',note:'#eef3f6',txt:'#33536b',src:'#6f8aa0'};
+ const Y=yt=>PH-yt;
+ const newPage=bg=>{cur={ops:[],ln:[],bg};pages.push(cur);cur.ops.push(rgb(bg||C.fond)+' rg 0 0 '+PW+' '+PH+' re f');return cur;};
+ const rect=(x,yt,w,h,col,al)=>cur.ops.push('q '+rgb(col)+' rg '+(al!=null?VGS.a(al):'')+x.toFixed(2)+' '+Y(yt+h).toFixed(2)+' '+w.toFixed(2)+' '+h.toFixed(2)+' re f Q');
+ const hline=(x,yt,w,col,lw)=>cur.ops.push('q '+rgb(col)+' RG '+(lw||.6)+' w '+x.toFixed(2)+' '+Y(yt).toFixed(2)+' m '+(x+w).toFixed(2)+' '+Y(yt).toFixed(2)+' l S Q');
+ const link=(x,yt,w,h,u)=>{if(u)cur.ln.push([x,Y(yt+h),x+w,Y(yt),u]);};
+ /* texte : yt = ligne de base mesurée depuis le haut ; tr = interlettrage en points */
+ const text=(x,yt,t,f,sz,col,o={})=>{const e=enc1(t);let w=wid(t,f,sz)+(o.tr?o.tr*e.length:0),xx=o.al==='r'?x-w:o.al==='c'?x-w/2:x;
+  const segs=FA?e.split(/([²³¹])/):[e.replace(/[²³¹]/g,c=>c)];let tj='';for(const sg of segs){if(!sg)continue;if(FA&&SUP[sg])tj+=FN[f]+' '+(sz*.62).toFixed(2)+' Tf '+(sz*.36).toFixed(2)+' Ts ('+SUP[sg]+') Tj '+FN[f]+' '+sz+' Tf 0 Ts ';else tj+='('+esc(sg)+') Tj ';}
+  cur.ops.push('BT '+FN[f]+' '+sz+' Tf '+(o.tr||0)+' Tc 0 Ts '+rgb(col)+' rg '+xx.toFixed(2)+' '+Y(yt).toFixed(2)+' Td '+tj+'ET');if(o.u)link(xx,yt-sz*.8,w,sz*1.05,o.u);return w;};
+ function wrap(t,f,sz,w){const out=[];let l='';for(const word of String(t).split(/\s+/)){if(!word)continue;const c=l?l+' '+word:word;if(wid(c,f,sz)<=w){l=c;continue;}if(l)out.push(l);if(wid(word,f,sz)>w){let p='';for(const ch of word){if(wid(p+ch,f,sz)>w){out.push(p);p=ch;}else p+=ch;}l=p;}else l=word;}if(l)out.push(l);return out;}
+ const para=(x,yt,t,f,sz,col,w,ld,o={})=>{let L=wrap(t,f,sz,w);if(o.max&&L.length>o.max){L=L.slice(0,o.max);L[o.max-1]=L[o.max-1].replace(/\s*\S*$/,'')+'…';}L.forEach((l,i)=>text(x,yt+i*ld,l,f,sz,col,{u:o.u}));return L.length*ld;};
+ const kick=(x,yt,t,col)=>text(x,yt,t.toUpperCase(),'B',7,col||C.bleu2,{tr:1.6});
+ const ADR=M_.title,dexp=new Date().toLocaleDateString('fr-FR');
+ const foot=(n)=>{hline(MX,PH-34,PW-2*MX,C.trait);const fw=text(MX,PH-20,'PARIS-GRAPHIE','B',6.5,C.bleu,{tr:1.4});text(MX+fw+10,PH-20,ADR,'R',7.5,C.bleu2);text(PW-MX,PH-20,String(n),'R',7.5,C.bleu2,{al:'r'});};
+ /* lecture des rubriques de la fiche : « Libellé : valeur » */
+ const items=[].concat(...M_.sec.map(S_=>S_.items.map(i=>Object.assign({sec:S_.id},i))));
+ const kv=pre=>{const i=items.find(i=>i.t.startsWith(pre+' : '));return i?{v:i.t.slice(pre.length+3),u:i.u,s:i.s}:null;};
+ const prod=s=>{if(!s)return '';const m=s.match(/^([^,«(]+)/);return (m?m[1]:s).trim().replace(/\s+$/,'');};
+ const dOf=s=>{const m=s&&s.match(/extraites le (\d\d\/\d\d\/\d{4})/);return m?m[1]:'';};
+ const SITE='https://paris-graphie.bouchaudarchitectes.com/';
+ const sIdx=PCTX&&PCTX.s,ll=sIdx!=null?bldLonLat(sIdx):null,SITEB=ll?SITE+'?b='+ll[0].toFixed(6)+','+ll[1].toFixed(6):SITE;
+ /* images (XObjects) : nom -> {bin,w,h} */
+ const XO={};const img=(nm,o)=>{if(!o)return;if(!XO[nm])XO[nm]=o;};
+ const b64=u=>atob(u.split(',')[1]);
+ if(IMG)img('Im1',{bin:b64(IMG.url),w:IMG.w,h:IMG.h});if(LOGO)img('Lg',LOGO);(HIST||[]).forEach((h,i)=>img('Ih'+i,{bin:b64(h.url),w:h.w,h:h.h}));
+ /* image recadrée pour couvrir un cadre */
+ const cover=(nm,x,yt,w,h,fx,fy)=>{const o=XO[nm];if(!o)return;const k=Math.max(w/o.w,h/o.h),iw=o.w*k,ih=o.h*k,ix=x-(iw-w)*(fx??.5),iy=yt-(ih-h)*(fy??.5);
+  cur.ops.push('q '+x.toFixed(2)+' '+Y(yt+h).toFixed(2)+' '+w.toFixed(2)+' '+h.toFixed(2)+' re W n '+iw.toFixed(2)+' 0 0 '+ih.toFixed(2)+' '+ix.toFixed(2)+' '+Y(iy+ih).toFixed(2)+' cm /'+nm+' Do Q');};
+ const pill=(x,yt,w,h,col)=>{const r=h/2,k=.5523*r,x0=x,x1=x+w,y0=Y(yt+h),y1=Y(yt),cy=(y0+y1)/2;
+  cur.ops.push('q '+rgb(col)+' RG 0.9 w '+[x0+r,y0,'m',x1-r,y0,'l',x1-r+k,y0,x1,cy-k,x1,cy,'c',x1,cy+k,x1-r+k,y1,x1-r,y1,'c',x0+r,y1,'l',x0+r-k,y1,x0,cy+k,x0,cy,'c',x0,cy-k,x0+r-k,y0,x0+r,y0,'c','S Q'].map(v=>typeof v==='number'?v.toFixed(2):v).join(' '));};
+ /* coupes : les beiges clairs (sol, profondeur visible) passent au gris-bleu de la charte */
+ const coupeOps=(c,box)=>c.vec(VGS,box).ops.replace(/(\d?\.\d+|1|0) (\d?\.\d+|1|0) (\d?\.\d+|1|0) (rg|RG)/g,(m,a,b,c_,op)=>{a=+a;b=+b;c_=+c_;return (a>=.88&&c_>=.7&&a-c_>.04&&a>=b&&b>=c_)?(op==='rg'?'0.875 0.902 0.922 rg':'0.760 0.808 0.843 RG'):m;});
+ /* image de carte recadrée et fondue dans le bleu nuit (dégradé calculé dans l'image : pas de bandes à l'écran) */
+ const fade=async(url,w,h,side)=>{const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=url;});const k=2,cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);const c=cv.getContext('2d');
+  const sc=Math.max(cv.width/im.width,cv.height/im.height),iw=im.width*sc,ih=im.height*sc;c.drawImage(im,(cv.width-iw)/2,(cv.height-ih)/2,iw,ih);
+  const gr=c.createLinearGradient(0,0,cv.width,0),N='13,23,34';if(side==='l'){gr.addColorStop(0,'rgba('+N+',.96)');gr.addColorStop(.18,'rgba('+N+',.6)');gr.addColorStop(.45,'rgba('+N+',0)');}else{gr.addColorStop(0,'rgba('+N+',.95)');gr.addColorStop(.6,'rgba('+N+',.35)');gr.addColorStop(1,'rgba('+N+',.3)');}
+  c.fillStyle=gr;c.fillRect(0,0,cv.width,cv.height);const u=cv.toDataURL('image/jpeg',.88);return {bin:atob(u.split(',')[1]),w:cv.width,h:cv.height};};
+ if(IMG){try{XO.Cv=await fade(IMG.url,PW-430,PH,'l');XO.Ce=await fade(IMG.url,300,PH,'r');}catch(e){}}
+
+ /* ===== 1. couverture ===== */
+ newPage(C.nuit);
+ if(XO.Cv)cover('Cv',430,0,PW-430,PH);else if(IMG)cover('Im1',430,0,PW-430,PH);
+ const mA=ADR.match(/^(\d+\s?(?:bis|ter|quater|[A-Z])?)\s+(.*)$/i),NUM=mA?mA[1]:'',VOIE=mA?mA[2]:ADR;
+ text(MX,72,'PARIS·GRAPHIE','B',8,'#cfdbe5',{tr:3.2});
+ let yy=190;if(NUM){text(MX-4,yy,NUM,'L',88,'#ffffff');yy+=46;}
+ const vl=wrap(VOIE.charAt(0).toUpperCase()+VOIE.slice(1),'R',28,360);vl.forEach((l,i)=>text(MX,yy+i*32,l,'R',28,'#ffffff'));yy+=vl.length*32;
+ const QU=kv('Quartier administratif');
+ text(MX,yy+6,M_.sub.replace(/^Paris (\d+)e/,'Paris $1e')+(QU?' · '+QU.v.replace(/\s*\(.*$/,''):''),'R',10.5,C.clair);
+ rect(MX,yy+24,34,1.6,C.cuivre);
+ if(LOGO){const lw=128;cur.ops.push('q '+lw+' 0 0 '+(lw*LOGO.h/LOGO.w).toFixed(2)+' '+(MX-14)+' '+Y(PH-106+lw*LOGO.h/LOGO.w).toFixed(2)+' cm /Lg Do Q');link(MX,PH-106,lw-20,30,'https://www.bouchaudarchitectes.com/');}
+ text(MX,PH-56,'Fiche immeuble établie le '+dexp+' à partir des données ouvertes','R',7.5,'#8ea6b8');
+ text(MX,PH-44,'paris-graphie.bouchaudarchitectes.com','R',7.5,'#8ea6b8',{u:SITEB});
+
+ /* ===== 2. l'immeuble en bref ===== */
+ newPage();let pn=2;
+ const AN=kv('Année de construction'),NV=kv('Niveaux'),HM=kv('Hauteur médiane / maximale'),EM=kv('Emprise au sol'),ZO=kv('Zone du PLU'),PE=kv('Périmètres'),US=kv('Usage principal');
+ const yr=AN&&(AN.v.match(/\d{4}/)||[])[0],usg=US&&US.v.toLowerCase();
+ const typ=!usg?'':/tertiaire|bureau/.test(usg)?'tertiaire':/résiden|logement/.test(usg)?'de logements':/mixte/.test(usg)?'mixte':'';
+ kick(MX,62,'L\'immeuble en bref');
+ text(MX,96,'Un immeuble'+(typ?' '+typ:'')+(yr?',':''),'B',24,C.bleu);
+ if(yr)text(MX,124,'construit vers '+yr+', '+M_.sub.split(' · ')[0],'R',24,C.bleu2);
+ const T=[];const tile=(v,l,o)=>{if(v)T.push({v,l,u:o&&o.u,s:o&&o.s});};
+ if(yr)tile(yr,'Construction (date approchée)',AN);
+ if(NV){const n=(NV.v.match(/^\d+/)||[])[0];if(n)tile(n,'Niveaux',NV);}
+ if(HM){const h=HM.v.split('/');tile((h[1]||h[0]).trim(),'Hauteur maximale'+(h[1]?' (médiane '+h[0].trim()+')':''),HM);}
+ if(ZO)tile(ZO.v.split(/\s|,/)[0],'Zone du PLU',ZO);
+ if(EM)tile(EM.v.replace(/\s*\(.*$/,''),'Emprise au sol',EM);
+ if(NV){const m=NV.v.match(/surface de plancher estimée : ([\d\s]+ à [\d\s]+ m²|[\d\s]+ m²)/);if(m)tile(m[1].replace(' à ','–').trim(),'Surface de plancher estimée',{u:SITE,s:'Calcul Paris-graphie'});}
+ if(sIdx!=null&&typeof SNE!=='undefined'&&SNE[sIdx]>0)tile(nf.format(SNE[sIdx]),'Établissements actifs (Sirene)',{u:SRC.sir&&SRC.sir[1],s:'Insee Sirene'});
+ {const pp=PE?PE.v.split(';').map(x=>x.trim()):[],pm=pp.find(x=>/monument/i.test(x))||pp.find(x=>/site/i.test(x))||pp[0];tile(PE?'Protégé':'Aucune',PE?pm:'Protection patrimoniale',PE||{});}
+ const tw=(PW-2*MX)/4;T.slice(0,8).forEach((t,i)=>{const x=MX+(i%4)*tw,yt=168+Math.floor(i/4)*150;hline(x,yt,tw-22,C.trait);
+  const big=t.v.length>9?20:34;text(x,yt+18+big*.85,t.v,'L',big,C.bleu);para(x,yt+18+big*.85+20,t.l,'R',8.5,C.bleu2,tw-30,11,{max:2});
+  if(t.s)text(x,yt+18+big*.85+50,prod(t.s)+' ↗','R',6.5,C.src,{u:t.u});});
+ text(PW-MX,PH-46,'Détail et liens vers chaque source dans le dossier détaillé','R',7,C.bleu2,{al:'r'});foot(pn);
+
+ /* ===== 3. cadre réglementaire, avec la coupe ===== */
+ newPage();pn++;
+ kick(MX,62,'Cadre réglementaire');text(MX,96,'Ce que disent','B',24,C.bleu);text(MX,124,'les documents d\'urbanisme','R',24,C.bleu2);
+ const RG=[['Zone du PLU',ZO],['Protection',PE],['Secteur de risque',kv('Secteur de risque')],['Fouilles',kv('Fouille')]].filter(r=>r[1]);
+ let ry=162;for(const [l,o] of RG){text(MX,ry+14,l,'R',8.5,C.bleu2);const h=para(MX+110,ry+14,o.v,'B',8.5,C.bleu,220,11,{max:3});ry+=Math.max(14,h)+10;hline(MX,ry,330,C.trait);}
+ rect(MX,ry+16,330,68,C.note);rect(MX,ry+16,2,68,C.cuivre);para(MX+14,ry+34,'Ces éléments sont donnés à titre indicatif. Ce qu\'un projet peut réellement faire ici ne se lit qu\'avec le règlement complet, l\'immeuble lui-même et les services instructeurs.','R',8.5,C.txt,300,12);
+ if(COUP&&COUP.length){const bx=430,by=60,bw=PW-MX-bx,bh=390;rect(bx,by,bw,bh,'#ffffff');cur.ops.push('q '+rgb(C.trait)+' RG .6 w '+bx+' '+Y(by+bh)+' '+bw+' '+bh+' re S Q');
+  cur.ops.push(coupeOps(COUP[0],[bx+12,Y(by+bh-30),bw-24,bh-44]));para(bx+12,by+bh-14,COUP[0].cap,'R',7,C.bleu2,bw-24,9,{max:2});}
+ else if(IMG)cover('Im1',430,60,PW-MX-430,390);
+ foot(pn);
+
+ /* ===== 4. histoire ===== */
+ if(HIST&&HIST.length){newPage();pn++;
+  const yrs=HIST.map(h=>(h.cap.match(/\d{3,4}/)||[''])[0]);const y0=yrs.find(Boolean),y1=[...yrs].reverse().find(Boolean);
+  kick(MX,62,'Histoire de la parcelle');text(MX,96,y0&&y1&&y0!==y1?'Des cartes de '+y0+' à '+y1:'Cartes anciennes','B',24,C.bleu);text(MX,124,'au même endroit, à la même échelle','R',24,C.bleu2);
+  const n=Math.min(8,HIST.length),gap=10,sw=(PW-2*MX-gap*(n-1))/n;hline(MX,186,PW-2*MX,C.bleu2);
+  HIST.slice(0,n).forEach((h,i)=>{const x=MX+i*(sw+gap);cover('Ih'+i,x,200,sw,sw);cur.ops.push('q '+rgb(C.trait)+' RG .5 w '+x.toFixed(2)+' '+Y(200+sw).toFixed(2)+' '+sw.toFixed(2)+' '+sw.toFixed(2)+' re S Q');link(x,200,sw,sw,h.u);
+   text(x,200+sw+22,yrs[i]||h.cap,'L',17,C.bleu,{u:h.u});text(x,200+sw+36,'Atlas historique','R',7,C.bleu2);});
+  para(MX,200+sw+70,'Extraits de l\'Atlas historique de Paris de Michel Huard, calés automatiquement sur le plan actuel (précision de 5 à 15 m). Le cercle rouge marque l\'immeuble ; chaque vignette renvoie à la carte. Photographies et plans anciens : voir le dossier détaillé.','R',8.5,C.txt,560,12);
+  foot(pn);}
+
+ /* ===== 5. ce que disent les registres ===== */
+ newPage();pn++;kick(MX,62,'Usages, autorisations, sous-sol');text(MX,96,'Ce que disent les registres','B',24,C.bleu);
+ const colI=ids=>items.filter(i=>ids.includes(i.sec)&&i.s).slice(0,5);
+ const CO=[['Occupation',colI(['usage','sir'])],['Urbanisme',colI(['aut'])],['Sol et énergie',colI(['sol','ener'])]].filter(c=>c[1].length);
+ const cw=(PW-2*MX-2*30)/3;CO.forEach(([h,L],k)=>{const x=MX+k*(cw+30);kick(x,160,h,C.bleu);let yv=172;
+  for(const i of L){hline(x,yv,cw,C.trait);const hh=para(x,yv+14,i.t,'R',8,C.bleu,cw,10.5,{max:4});text(x,yv+14+hh+1,prod(i.s)+' ↗','R',6.5,C.src,{u:i.u});yv+=hh+24;}});
+ rect(MX,PH-104,PW-2*MX,40,C.note);rect(MX,PH-104,2,40,C.cuivre);para(MX+14,PH-88,'Ces informations sont extraites de registres publics et données à titre indicatif. Elles ne remplacent ni une note de renseignements d\'urbanisme, ni un certificat d\'urbanisme, ni l\'étude d\'un architecte.','R',8.5,C.txt,PW-2*MX-30,12);
+ foot(pn);
+
+ /* ===== 6. d'où viennent ces informations ===== */
+ newPage();pn++;kick(MX,62,'D\'où viennent ces informations');text(MX,96,'Uniquement des données publiques,','B',24,C.bleu);text(MX,124,'citées par leur producteur','R',24,C.bleu2);
+ const EXP={apur:'Emprise, hauteurs, niveaux, date de construction du bâti',lidar:'Relevé 3D des toitures, altitude du sol, coupes',calc:'Surface de plancher et carbone estimés, méthode publiée en ligne',plu:'Zonage, plafonds de hauteur, risques du sous-sol',pat:'Monuments historiques, périmètres et immeubles protégés',bdnb:'Usage, logements, diagnostics de performance énergétique',sir:'Nombre d\'établissements et activité, jamais les noms',urb:'Permis de construire et déclarations préalables',cad:'Parcelles cadastrales',atl:'Cartes historiques calées sur le plan actuel',ban:'Adresses'};
+ const used=new Set(items.map(i=>i.s).filter(Boolean));const SR_=Object.keys(EXP).filter(k=>SRC[k]&&[...used].some(s=>s.startsWith(SRC[k][0].slice(0,24)))||k==='calc');
+ let ty=170;text(MX,ty,'PRODUCTEUR','B',6.5,C.bleu2,{tr:1.2});text(MX+300,ty,'CE QU\'ON EN TIRE','B',6.5,C.bleu2,{tr:1.2});text(PW-MX,ty,'EXTRACTION','B',6.5,C.bleu2,{tr:1.2,al:'r'});ty+=8;hline(MX,ty,PW-2*MX,C.bleu,.8);
+ for(const k of SR_.slice(0,10)){ty+=22;text(MX,ty-7,SRC[k][0].replace(/\s*\(.*$/,'').slice(0,62),'B',8.5,C.bleu,{u:SRC[k][1]||SITE});text(MX+300,ty-7,EXP[k],'R',8.5,C.txt);text(PW-MX,ty-7,SRCD[k]?fd10(SRCD[k]):'',' R'.trim(),8,C.bleu2,{al:'r'});hline(MX,ty,PW-2*MX,C.trait);}
+ para(MX,ty+22,'Licence Ouverte ou ODbL selon les jeux. Rattachements par adresse ou localisation, donc approximatifs. Liens complets et méthodes de calcul en fin de dossier. Valeurs indicatives, à vérifier avant toute décision.','R',7.5,C.bleu2,PW-2*MX,10);
+ foot(pn);
+
+ /* ===== 7. intercalaire ===== */
+ newPage(C.nuit);pn++;kick(MX,62,'Paris-graphie',C.clair);text(MX,280,'Dossier détaillé','L',40,'#ffffff');para(MX,312,'Toutes les données de la fiche, rubrique par rubrique, avec un lien vers chaque source.','R',11,C.clair,420,15);
+
+ /* ===== 8. dossier détaillé : deux colonnes de lignes « libellé / valeur / source » ===== */
+ const DX0=MX,DCW=(PW-2*MX-40)/2,DTOP=150,DBOT=PH-56;let dcol=0,dy=DTOP,dHead=null;
+ const dPage=(h,f,suite)=>{newPage();pn++;kick(MX,62,'Dossier détaillé');text(MX,100,h+(suite?' (suite)':''),'B',22,C.bleu);foot(pn);dcol=0;dy=DTOP;};
+ const dRow=(i)=>{const p=i.nolab?-1:i.t.indexOf(' : '),lab=p>0&&p<60?i.t.slice(0,p):'',val=p>0&&p<60?i.t.slice(p+3):i.t,lw=lab?120:0,vw=DCW-lw-6;
+  const vl=wrap(val,lab?'B':'R',8.5,vw).slice(0,9),ll=lab?wrap(lab,'R',8,lw-8).slice(0,3):[],h=Math.max(vl.length,ll.length)*11+(i.s?11:0)+12;
+  if(dy+h>DBOT){if(dcol===0){dcol=1;dy=DTOP;}else dPage(dHead[0],dHead[1],true);}
+  const x=DX0+dcol*(DCW+40);hline(x,dy,DCW,C.trait);ll.forEach((l,k)=>text(x,dy+13+k*11,l,'R',8,C.bleu2));
+  vl.forEach((l,k)=>text(x+lw,dy+13+k*11,l,lab?'B':'R',8.5,(!i.s&&i.u)?C.bleu:C.bleu,{u:(!i.s&&i.u)?i.u:null}));
+  if(!i.s&&i.u)text(x+lw+wid(vl[vl.length-1],lab?'B':'R',8.5)+3,dy+13+(vl.length-1)*11,'↗','R',7,C.src);
+  if(i.s){const d_=dOf(i.s);text(x+lw,dy+13+vl.length*11,prod(i.s)+(d_?' · '+d_:'')+' ↗','R',6.5,C.src,{u:i.u});}
+  dy+=h;};
+ /* coupes : une page, deux coupes côte à côte */
+ if(COUP&&COUP.length){for(let k=0;k<COUP.length;k+=2){newPage();pn++;kick(MX,62,'Dossier détaillé · Coupes sur rue');text(MX,100,'Coupes perpendiculaires aux façades','B',22,C.bleu);
+   COUP.slice(k,k+2).forEach((c,j)=>{const bw=(PW-2*MX-30)/2,bx=MX+j*(bw+30),by=126;rect(bx,by,bw,300,'#ffffff');cur.ops.push('q '+rgb(C.trait)+' RG .6 w '+bx.toFixed(2)+' '+Y(by+300).toFixed(2)+' '+bw.toFixed(2)+' 300 re S Q');
+    cur.ops.push(coupeOps(c,[bx+8,Y(by+292),bw-16,284]));para(bx,by+316,c.cap,'R',7.5,C.txt,bw,10,{max:3});});
+   para(MX,PH-66,COUP.note.replace(/ Estimation sans valeur réglementaire\./,'')+' Gabarits indicatifs, sans valeur réglementaire.','R',7,C.bleu2,PW-2*MX,9,{max:3});foot(pn);}}
+ const dSec=(h)=>{if(dy+95>DBOT){if(dcol===0){dcol=1;dy=DTOP;}else dPage(dHead[0],dHead[1],true);}const x=DX0+dcol*(DCW+40);if(dy>DTOP)dy+=14;text(x,dy+12,h.toUpperCase(),'B',7.5,C.bleu,{tr:1.2});dy+=20;};
+ let fam_=-1;for(const S_ of M_.sec){if(S_.id==='src')continue;const f=S_.f||0;if(f!==fam_){fam_=f;dHead=[f?FAM[f]:'Situation','Dossier détaillé'];dPage(dHead[0],'');}dSec(S_.h);for(const i of S_.items)dRow(i);}
+ /* sources complètes */
+ dHead=['Toutes les sources, avec leur date d\'extraction',''];dPage(dHead[0],'Sources');
+ for(const [l,u] of srcList())dRow({t:l,u,s:'',nolab:1});
+
+ /* ===== fin : nous contacter ===== */
+ newPage(C.nuit);pn++;
+ if(XO.Ce)cover('Ce',PW-300,0,300,PH);
+ kick(MX,62,'Bouchaud Architectes',C.clair);text(MX,230,'Un projet sur cet immeuble ?','R',30,'#ffffff');text(MX,266,'Parlons-en.','R',30,'#ffffff');
+ para(MX,300,'Réhabilitation, restructuration, changement d\'usage : nos architectes regardent avec vous ce que cet immeuble peut devenir.','R',11,'#d8e3eb',430,16);
+ const bt='Demandez-nous une étude  →',bw_=wid(bt,'R',10.5)+44;pill(MX,350,bw_,34,'#ffffff');text(MX+22,371,bt,'R',10.5,'#ffffff');link(MX,350,bw_,34,CTA_URL+'&utm_medium=pdf');
+ if(LOGO){const lw=128;cur.ops.push('q '+lw+' 0 0 '+(lw*LOGO.h/LOGO.w).toFixed(2)+' '+(MX-14)+' '+Y(PH-70+lw*LOGO.h/LOGO.w).toFixed(2)+' cm /Lg Do Q');}
+ text(MX+140,PH-60,'bouchaudarchitectes.com','R',8,'#c9d6e0',{u:'https://www.bouchaudarchitectes.com/'});text(MX+140,PH-48,'Agence d\'architecture fondée en 2007, Paris','R',8,'#c9d6e0');
+
+ /* mention en pied de chaque page */
+ {const NT='Document généré automatiquement à partir de données ouvertes, non relu par un architecte';for(const p of pages){cur=p;if(p.bg)text(MX,PH-20,NT,'R',6.5,'#7d93a6');else text(PW/2,PH-20,NT,'R',6.5,C.bleu2,{al:'c'});}}
+ /* ===== écriture du fichier ===== */
  const objs=[];const add=s=>{objs.push(s);return objs.length;};
  add('<< /Type /Catalog /Pages 2 0 R >>');add('');add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
- let imObj=0;
- const hObj=(HIST||[]).map(im=>{const bin=atob(im.url.split(',')[1]);return add('<< /Type /XObject /Subtype /Image /Width '+im.w+' /Height '+im.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bin.length+' >>\nstream\n'+bin+'\nendstream');});
- const cObj=[];
- if(IMG){const bin=atob(IMG.url.split(',')[1]);imObj=add('<< /Type /XObject /Subtype /Image /Width '+IMG.w+' /Height '+IMG.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bin.length+' >>\nstream\n'+bin+'\nendstream');}
+ const FO={};if(FA)for(const k of ['L','R','B']){const f=FA[k],bin=atob(f.data);
+  const ff=add('<< /Subtype /OpenType /Length '+bin.length+' >>\nstream\n'+bin+'\nendstream');
+  const fd=add('<< /Type /FontDescriptor /FontName /'+f.name+' /Flags 32 /FontBBox ['+f.bbox.join(' ')+'] /ItalicAngle 0 /Ascent '+f.asc+' /Descent '+f.desc+' /CapHeight '+f.cap+' /StemV '+(k==='B'?120:k==='L'?50:80)+' /FontFile3 '+ff+' 0 R >>');
+  FO[k]=add('<< /Type /Font /Subtype /Type1 /BaseFont /'+f.name+' /FirstChar 32 /LastChar 255 /Widths ['+f.w.join(' ')+'] /Encoding /WinAnsiEncoding /FontDescriptor '+fd+' 0 R >>');}
+ const XN={};for(const nm in XO){const o=XO[nm];XN[nm]=add('<< /Type /XObject /Subtype /Image /Width '+o.w+' /Height '+o.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+o.bin.length+' >>\nstream\n'+o.bin+'\nendstream');}
+ const fontRes='/F1 3 0 R /F2 4 0 R'+(FA?' /FL '+FO.L+' 0 R /FR '+FO.R+' 0 R /FB '+FO.B+' 0 R':''),xRes=Object.keys(XN).length?' /XObject << '+Object.keys(XN).map(k=>'/'+k+' '+XN[k]+' 0 R').join(' ')+' >>':'';
  const kids=[];
  for(const p of pages){
   const cs=p.ops.join('\n'),cn=add('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
-  const an=p.ln.map(l=>add('<< /Type /Annot /Subtype /Link /Rect ['+l.slice(0,4).map(v=>v.toFixed(2)).join(' ')+'] /Border [0 0 0] /A << /S /URI /URI ('+enc(l[4])+') >> >>'));
-  const pn=add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /ExtGState << '+[...VGS.gs].map(k=>'/G'+k+' << /ca '+(k/100)+' /CA '+(k/100)+' >>').join(' ')+' >>'+((imObj||hObj.length||cObj.length)?' /XObject << '+(imObj?'/Im1 '+imObj+' 0 R ':'')+hObj.map((h,i)=>'/Ih'+i+' '+h+' 0 R ').join('')+cObj.map((h,i)=>'/Ic'+i+' '+h+' 0 R ').join('')+'>>':'')+' >> /Contents '+cn+' 0 R'+(an.length?' /Annots ['+an.map(a=>a+' 0 R').join(' ')+']':'')+' >>');
-  kids.push(pn);
+  const an=p.ln.map(l=>add('<< /Type /Annot /Subtype /Link /Rect ['+l.slice(0,4).map(v=>v.toFixed(2)).join(' ')+'] /Border [0 0 0] /A << /S /URI /URI ('+esc(enc1(l[4]))+') >> >>'));
+  const pn_=add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /Font << '+fontRes+' >> /ExtGState << '+[...VGS.gs].map(k=>'/G'+k+' << /ca '+(k/100)+' /CA '+(k/100)+' >>').join(' ')+' >>'+xRes+' >> /Contents '+cn+' 0 R'+(an.length?' /Annots ['+an.map(a=>a+' 0 R').join(' ')+']':'')+' >>');
+  kids.push(pn_);
  }
+ const INF=add('<< /Title ('+esc(enc1('Paris-graphie · '+ADR))+') /Producer (Paris-graphie, Bouchaud Architectes) >>');
  objs[1]='<< /Type /Pages /Count '+kids.length+' /Kids ['+kids.map(k=>k+' 0 R').join(' ')+'] >>';
- let out='%PDF-1.4\n',offs=[];
+ let out='%PDF-1.6\n%\xe2\xe3\xcf\xd3\n',offs=[];
  objs.forEach((o,i)=>{offs.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n';});
- const xr=out.length;out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n'+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF';
+ const xr=out.length;out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n'+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R /Info '+INF+' 0 R >>\nstartxref\n'+xr+'\n%%EOF';
  const u8=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u8[i]=out.charCodeAt(i)&255;
  return new Blob([u8],{type:'application/pdf'});
 }
@@ -288,8 +401,8 @@ cb.addEventListener('click',async e=>{if(e.target&&e.target.id==='shb'&&PCTX){pe
      L_.push('Coupe '+(i+1)+' ('+(c.st||'rue')+') : faîtage relevé à '+fr(e.ridge,1)+' m NVP ('+e.src+'), soit '+hs+' m au-dessus du sol ; enveloppe du PLU jusqu\'à '+fr(e.allowed,1)+' m NVP sur l\'emprise coupée ; '+(d>=1?'marge d\'environ '+fr(d,1)+' m'+(n>=1?', soit '+n+' niveau'+(n>1?'x':'')+' de 3 m':', inférieure à un niveau'):d>-1?'pas de marge':'le faîtage dépasse déjà l\'enveloppe de '+fr(-d,1)+' m')+'.');});
     if(L_.length)COUP.elev={lines:L_,prot,note:'Indicatif, sans valeur réglementaire : enveloppe du PLU bioclimatique estimée (gabarit-enveloppe sur voie, plafond des hauteurs, hauteur maximale constructible ; la plus basse s\'applique), comparée au point le plus haut du bâtiment sur la coupe (faîtage, et non hauteur moyenne de la toiture). Ne tient compte ni des prospects sur cour, ni des règles de volumétrie, ni de la structure existante.'};}
    COUP.note='Coupes vectorielles tracées automatiquement perpendiculairement à chaque façade sur rue (bords de l\'emprise Apur donnant sur un espace hors parcelle cadastrale), de l\'immeuble d\'en face jusqu\'au fond de la parcelle. Calques et profondeur visible ('+(LDg<1?Math.round(LDg*100)+' cm':fr(LDg,LDg<10?1:0)+' m')+' derrière le plan) repris des réglages de la fenêtre Coupe. Méthodes et sources de chaque élément : voir « Coupe » dans les méthodes de calcul de Paris-graphie. Estimation sans valeur réglementaire.';}
-  m.textContent='Assemblage du PDF…';
-  const M_=docModel(PCTX.s,PCTX),IMG=captureParcel(PCTX.s),blob=makePdf(M_,(IMG&&(IMG.layer=st.crit.id==='neu'?'':st.crit.name,IMG.leg=(()=>{const L=legendOf(PCTX.s);if(!L)return null;const c=L.c;return {name:c.name,items:c.grad?[[L.col,'Année de construction : '+L.lab,true]]:c.lab.map((lb,i)=>[c.col[i]||'#999',lb,i===L.i])};})(),IMG)),HIST,COUP),url=URL.createObjectURL(blob);
+  m.textContent='Assemblage du PDF…';await pdfAssets();
+  const M_=docModel(PCTX.s,PCTX),IMG=captureParcel(PCTX.s),blob=await makePdf(M_,(IMG&&(IMG.layer=st.crit.id==='neu'?'':st.crit.name,IMG.leg=(()=>{const L=legendOf(PCTX.s);if(!L)return null;const c=L.c;return {name:c.name,items:c.grad?[[L.col,'Année de construction : '+L.lab,true]]:c.lab.map((lb,i)=>[c.col[i]||'#999',lb,i===L.i])};})(),IMG)),HIST,COUP),url=URL.createObjectURL(blob);
   const nm='fiche-'+(M_.title.replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'batiment')+'.pdf';
   await savePdf(blob,nm,(h,cb)=>{m.innerHTML=h;if(cb)cb(m);});
  }catch(err){m.textContent='Échec de la génération du PDF ('+err.message+').';}

@@ -74,9 +74,5 @@
  {
   "indicateur": "Potentiel de surélévation (fiche PDF)",
   "methode": "Pour chaque coupe sur rue de la fiche PDF : point le plus haut du bâtiment sur l'emprise coupée (faîtage), lu dans les points classés « bâtiment » du LiDAR HD de l'IGN entre le plan de coupe et 1,5 m derrière, ou à défaut la hauteur maximale Apur ; comparé à l'enveloppe du PLU bioclimatique au même endroit, c'est-à-dire la plus basse des contraintes calculées par l'outil Coupe (gabarit-enveloppe sur voie, plafond des hauteurs, hauteur maximale constructible), prise à son point le plus favorable sur l'emprise. La marge est exprimée en mètres et en niveaux de 3 m. Indicatif, sans valeur réglementaire : ne tient compte ni des prospects sur cour, ni des règles de volumétrie, ni de la structure. Si l'immeuble est protégé (monument historique, immeuble protégé, protection du PLU, périmètre de protection), la fiche le signale en tête."
- },
- {
-  "indicateur": "Pages par immeuble (référencement)",
-  "methode": "Une page statique est publiée pour chaque immeuble de bureaux ou mixte (dossier immeubles/). Bureaux : les immeubles du champ de l'indice de vacance des bureaux, qui exclut déjà équipements, gares, monuments historiques, hôtels, lieux culturels et de culte et propriétaires publics. Mixtes : typologie Apur « bâtiment mixte (logement et activité) », activité dominante Sirene « bureaux, conseil, finance, numérique » et au moins 6 établissements actifs. L'adresse principale est le plus petit numéro de la voie qui dessert le plus d'adresses du bâtiment. Ces pages reprennent les valeurs de la carte sans les propriétaires, les indices de vacance et d'occupation ni les données de marché."
  }
 ]
