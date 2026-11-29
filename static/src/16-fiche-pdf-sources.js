@@ -302,12 +302,14 @@ async function makePdf(M_,IMG,HIST,COUP){
 
  /* ===== 4. histoire ===== */
  if(HIST&&HIST.length){newPage();pn++;
-  const yrs=HIST.map(h=>(h.cap.match(/\d{3,4}/)||[''])[0]);const y0=yrs.find(Boolean),y1=[...yrs].reverse().find(Boolean);
-  kick(MX,62,'Histoire de la parcelle');text(MX,96,y0&&y1&&y0!==y1?'Des cartes de '+y0+' à '+y1:'Cartes anciennes','B',24,C.bleu);text(MX,124,'au même endroit, à la même échelle','R',24,C.bleu2);
+  const yrs=HIST.map(h=>(h.cap.match(/\d{3,4}/)||[''])[0]),ys=yrs.slice(0,8),y0=ys.find(Boolean),y1=[...ys].reverse().find(Boolean),anc=!ys[0]&&/romain|antiq/i.test(HIST[0].cap);
+  kick(MX,62,'Histoire de la parcelle');text(MX,96,anc&&y1?'De l\'Antiquité à '+y1:y0&&y1&&y0!==y1?'Des cartes de '+y0+' à '+y1:'Cartes anciennes','B',24,C.bleu);text(MX,124,'au même endroit, à la même échelle','R',24,C.bleu2);
   const n=Math.min(8,HIST.length),gap=10,sw=(PW-2*MX-gap*(n-1))/n;hline(MX,186,PW-2*MX,C.bleu2);
   HIST.slice(0,n).forEach((h,i)=>{const x=MX+i*(sw+gap);cover('Ih'+i,x,200,sw,sw);cur.ops.push('q '+rgb(C.trait)+' RG .5 w '+x.toFixed(2)+' '+Y(200+sw).toFixed(2)+' '+sw.toFixed(2)+' '+sw.toFixed(2)+' re S Q');link(x,200,sw,sw,h.u);
-   text(x,200+sw+22,yrs[i]||h.cap,'L',17,C.bleu,{u:h.u});text(x,200+sw+36,'Atlas historique','R',7,C.bleu2);});
-  para(MX,200+sw+70,'Extraits de l\'Atlas historique de Paris de Michel Huard, calés automatiquement sur le plan actuel (précision de 5 à 15 m). Le cercle rouge marque l\'immeuble ; chaque vignette renvoie à la carte. Photographies et plans anciens : voir le dossier détaillé.','R',8.5,C.txt,560,12);
+   /* légende : l'année en grand ; un intitulé sans année (« Paris mérovingien ») passe sur deux lignes, plus petit, dans la largeur de la vignette */
+   let ly=200+sw+22;if(yrs[i]){text(x,ly,yrs[i],'L',17,C.bleu,{u:h.u});}else{const lab=h.cap.replace(/^Paris (en |au |à l'époque )?/i,'Paris ');let sz=12,L=wrap(lab,'L',sz,sw);if(L.length>2){sz=10;L=wrap(lab,'L',sz,sw);}L=L.slice(0,2);ly=200+sw+18;L.forEach((l,k)=>text(x,ly+k*(sz+2),l,'L',sz,C.bleu,{u:h.u}));ly+=(L.length-1)*(sz+2)+4;}
+   text(x,ly+14,'Atlas historique','R',7,C.bleu2);});
+  para(MX,200+sw+84,'Extraits de l\'Atlas historique de Paris de Michel Huard, calés automatiquement sur le plan actuel (précision de 5 à 15 m). Le cercle rouge marque l\'immeuble ; chaque vignette renvoie à la carte. Photographies et plans anciens : voir le dossier détaillé.','R',8.5,C.txt,560,12);
   foot(pn);}
 
  /* ===== 5. ce que disent les registres ===== */

@@ -11,6 +11,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ### Ajouté
 - Fiche PDF refaite au format présentation 16:9, projetable telle quelle : couverture avec l'adresse et la carte, l'immeuble en bref, cadre réglementaire et coupe, cartes historiques en frise, ce que disent les registres, explication des sources ; puis un dossier détaillé qui reprend toutes les rubriques avec un lien cliquable vers chaque source, et la liste complète des sources avec leurs dates d'extraction. Mention en pied de chaque page : document généré automatiquement à partir de données ouvertes, non relu par un architecte.
 - Fiche PDF : secteur du marché des bureaux (pôle Paris Centre Ouest, 3-4-10-11, 5-6-7, 12-13, 14-15 ou 18-19-20) et appartenance au quartier central des affaires (QCA, d'après la couche du SDRIF-E tracée sur le QCA de l'Apur ; mention « en limite du QCA » à moins de 90 m du périmètre) ; triangle d'or en appellation d'usage, sur un périmètre indicatif. Repris en couverture et dans la phrase de synthèse.
+- Fiche PDF, page des cartes historiques : les intitulés sans année (« Paris mérovingien », « Paris gallo-romain ») passent sur deux lignes dans la largeur de la vignette au lieu de déborder ; titre de la page calé sur les cartes affichées (« De l'Antiquité à 1700 »).
 
 ### Modifié
 - Appel à l'action de la fiche et du PDF : « Demandez-nous une étude ».
