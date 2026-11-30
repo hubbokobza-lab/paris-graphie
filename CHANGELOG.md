@@ -9,6 +9,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ## 2026-11-30
 
 ### Ajouté
+- Logo : un îlot réel du 6e arrondissement (boulevard Saint-Germain, rue de Seine), un bâtiment doré, un trait de coupe ; favicon, icônes d'application, manifeste et nouvelle image de partage des liens.
 - Retour des données DVF (mutations immobilières, DGFiP) : nombre de mutations, prix médian au m² des logements et détail des mutations dans la fiche, sur les cinq dernières années environ, mises à jour chaque mois.
 - Coupe : case « NVP » pour afficher les altitudes en NVP ; la même case dans le groupe de calques Relief s'applique aux cotes du plan.
 - Calques « Réseaux urbains » : réseau de chaleur de Paris (CPCU jusqu'à fin 2026, puis Énergies du Grand Paris), réseau de froid Fraîcheur de Paris, autres réseaux qui entrent dans Paris, extensions en construction, et périmètre de raccordement obligatoire au réseau de chaleur. Source : France Chaleur Urbaine, mise à jour mensuelle.

@@ -1,5 +1,7 @@
 # Paris-graphie
 
+<img src="static/logo-paris-graphie.svg" alt="Logo Paris-graphie : un îlot du 6e arrondissement coupé par un trait de coupe" width="120">
+
 **Paris-graphie est un outil conçu, développé et édité par [Bouchaud Architectes](https://www.bouchaudarchitectes.com/), agence d'architecture parisienne, dans le cadre de son pôle de recherche Hors-Piste.**
 
 - Carte : https://paris-graphie.bouchaudarchitectes.com/
