@@ -23,8 +23,12 @@
   addEventListener('keydown',function k(e){if(e.key==='Escape'){close();removeEventListener('keydown',k);}});
   w.querySelectorAll('.instt button').forEach(b=>b.onclick=()=>{w.querySelectorAll('.instt button').forEach(x=>x.removeAttribute('aria-selected'));b.setAttribute('aria-selected','true');w.querySelectorAll('.instp').forEach(p=>p.hidden=p.dataset.k!==b.dataset.k);});
   const g=w.querySelector('.instgo');if(g)g.onclick=async()=>{const e=window.__bip;window.__bip=null;e.prompt();const r=await e.userChoice.catch(()=>null);if(r&&r.outcome==='accepted')close();else g.remove();};};
- window.__pgInst=open_;
- const b=$('#instb');if(b){if(standalone)b.hidden=true;else b.onclick=open_;}
+ /* Chrome et Edge (ordinateur et Android) : installation directe, en un clic ; ailleurs (Safari, Firefox) : le guide */
+ const go=async()=>{const e=window.__bip;if(!e||inFrame||standalone)return open_();window.__bip=null;e.prompt();const r=await e.userChoice.catch(()=>null);
+  if(r&&r.outcome==='accepted'){const b_=$('#instb'),a_=$('#acci');if(b_)b_.hidden=true;if(a_)a_.hidden=true;}};
+ window.__pgInst=go;
+ const b=$('#instb');if(b){if(standalone)b.hidden=true;else b.onclick=go;}
  if(standalone){const a=$('#acci');if(a)a.hidden=true;}
- if(window.__wantInst){window.__wantInst=0;open_();}
+ if(window.__wantInst){window.__wantInst=0;go();}
+ addEventListener('appinstalled',()=>{const b_=$('#instb'),a_=$('#acci');if(b_)b_.hidden=true;if(a_)a_.hidden=true;});
 }
