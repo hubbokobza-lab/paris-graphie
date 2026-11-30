@@ -218,7 +218,7 @@ async function makePdf(M_,IMG,HIST,COUP){
  const para=(x,yt,t,f,sz,col,w,ld,o={})=>{let L=wrap(t,f,sz,w);if(o.max&&L.length>o.max){L=L.slice(0,o.max);L[o.max-1]=L[o.max-1].replace(/\s*\S*$/,'')+'…';}L.forEach((l,i)=>text(x,yt+i*ld,l,f,sz,col,{u:o.u}));return L.length*ld;};
  const kick=(x,yt,t,col)=>text(x,yt,t.toUpperCase(),'B',7,col||C.bleu2,{tr:1.6});
  const ADR=M_.title,dexp=new Date().toLocaleDateString('fr-FR');
- const foot=(n)=>{hline(MX,PH-34,PW-2*MX,C.trait);const fw=text(MX,PH-20,'PARIS-GRAPHIE','B',6.5,C.bleu,{tr:1.4});text(MX+fw+10,PH-20,ADR,'R',7.5,C.bleu2);text(PW-MX,PH-20,String(n),'R',7.5,C.bleu2,{al:'r'});};
+ const foot=(n)=>{hline(MX,PH-34,PW-2*MX,C.trait);const fw=text(MX,PH-20,'PARIS-GRAPHIE','B',6.5,C.bleu,{tr:1.4,u:SITEB});text(MX+fw+10,PH-20,ADR,'R',7.5,C.bleu2);text(PW-MX,PH-20,String(n),'R',7.5,C.bleu2,{al:'r'});};
  /* lecture des rubriques de la fiche : « Libellé : valeur » */
  const items=[].concat(...M_.sec.map(S_=>S_.items.map(i=>Object.assign({sec:S_.id},i))));
  const kv=pre=>{const i=items.find(i=>i.t.startsWith(pre+' : '));return i?{v:i.t.slice(pre.length+3),u:i.u,s:i.s}:null;};
@@ -357,6 +357,7 @@ async function makePdf(M_,IMG,HIST,COUP){
  kick(MX,62,'Bouchaud Architectes',C.clair);text(MX,230,'Un projet sur cet immeuble ?','R',30,'#ffffff');text(MX,266,'Parlons-en.','R',30,'#ffffff');
  para(MX,300,'Réhabilitation, restructuration, changement d\'usage : nos architectes regardent avec vous ce que cet immeuble peut devenir.','R',11,'#d8e3eb',430,16);
  const bt='Demandez-nous une étude  →',bw_=wid(bt,'R',10.5)+44;pill(MX,350,bw_,34,'#ffffff');text(MX+22,371,bt,'R',10.5,'#ffffff');link(MX,350,bw_,34,CTA_URL+'&utm_medium=pdf');
+ text(MX,412,'Retrouver cet immeuble sur la carte : paris-graphie.bouchaudarchitectes.com','R',9.5,'#c9d6e0',{u:SITEB});
  if(LOGO){const lw=128;cur.ops.push('q '+lw+' 0 0 '+(lw*LOGO.h/LOGO.w).toFixed(2)+' '+(MX-14)+' '+Y(PH-70+lw*LOGO.h/LOGO.w).toFixed(2)+' cm /Lg Do Q');}
  text(MX+140,PH-60,'bouchaudarchitectes.com','R',8,'#c9d6e0',{u:'https://www.bouchaudarchitectes.com/'});text(MX+140,PH-48,'Agence d\'architecture fondée en 2007, Paris','R',8,'#c9d6e0');
 
