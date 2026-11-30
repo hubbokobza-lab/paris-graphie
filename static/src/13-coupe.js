@@ -1,6 +1,8 @@
 /* ---------- coupe vectorielle : bâti, terrain (RGE ALTI IGN), arbres schématiques, points et courbes topographiques à ±20 m ---------- */
 /* réseaux souterrains : profondeur supposée sous le terrain [haut, bas] et largeur, en m (ordres de grandeur, voir méthodes) */
 const SSD={rcu:[1,2,1.2],rfu:[1,2,1.2],egout:[1.5,4,1.4],metro:[2.5,8.5,7.1],m14:[10,19,8.6],rer:[12,22,8.6]};
+/* points LiDAR déjà chargés : on ne recharge pas au passage NGF ↔ NVP, on décale leurs altitudes */
+function lidShift(P){if(!P||P.zo===zOff())return;const d=(P.zo||0)-zOff(),z=P.z;for(let i=0;i<z.length;i++)z[i]+=d;P.zo=zOff();}
 let XC=null;const BAND=20,DMAX=150,PTOL=.1;let LDg=20,CUTC=null;try{LDg=Math.min(DMAX,Math.max(.1,+localStorage.getItem('pg_lidd')||20));}catch(e){}
 function drawXCut(){if(!XC||!XC.a)return;const k=view.k,X=x=>(x-view.cx)*k+W/2,Y=y=>Hh/2-(y-view.cy)*k;lx.setTransform(dpr,0,0,dpr,0,0);
  const [ax,ay]=XC.a,[bx,by]=XC.b,L=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/L*LDg,ny=(bx-ax)/L*LDg;
@@ -240,11 +242,11 @@ async function lidarCut(A,B,prog,lo_=-BAND,hi_=BAND){
   await walk(cp.info.rootHierarchyPage);}
  // budget : niveaux de détail ajoutés tant que le total reste raisonnable
  sel.sort((p,q)=>p.d-q.d);let tot=0,dmax=99;for(const s of sel){if(tot+s.n.pointCount>1.5e6&&s.d>2){dmax=s.d-1;break;}tot+=s.n.pointCount;}
- const use=sel.filter(s=>s.d<=dmax),P={t:[],z:[],d:[],c:[]},dmaxAll=Math.max(...sel.map(s=>s.d));let done=0;
+ const zo_=zOff(),use=sel.filter(s=>s.d<=dmax),P={t:[],z:[],d:[],c:[],zo:zo_},dmaxAll=Math.max(...sel.map(s=>s.d));let done=0;
  await Promise.all(use.map(async s=>{const v=await m.Copc.loadPointDataView(s.get,s.cp,s.n,{lazPerf:lp,include:['X','Y','Z','Classification']});
   const gx=v.getter('X'),gy=v.getter('Y'),gz=v.getter('Z'),gc=v.getter('Classification');
   for(let i=0;i<v.pointCount;i++){const x=gx(i)-a[0],y=gy(i)-a[1],t=x*ux+y*uy,d=-x*uy+y*ux;if(t<0||t>L9||d<lo_||d>hi_)continue;const c=gc(i);if(c===65||c===66||c===0||c===7||c===18)continue;
-   P.t.push(t);P.z.push(gz(i)-zOff());P.d.push(d);P.c.push(c);}
+   P.t.push(t);P.z.push(gz(i)-zo_);P.d.push(d);P.c.push(c);}
   done++;prog&&prog(done,use.length);}));
  return {P,L9,n:P.t.length,tiles:T.map(p=>(p.url_npl.split('/').pop()||'').replace('.copc.laz','')+' ('+(p.date_debut_acquisition||'').slice(0,10)+')'),partial:dmax<dmaxAll};
 }
@@ -420,7 +422,7 @@ async function cutShow(A,B,opt={}){await loadLbl();
  {const al=box.querySelector('.alp')||box;al.addEventListener('scroll',lidPos,{passive:true});box.addEventListener('scroll',lidPos,{passive:true});addEventListener('resize',lidPos);}
  // profondeur de visibilité du LiDAR : du plan de coupe (vu depuis le bas du plan de repérage) jusqu'à la profondeur choisie, 10 cm à 150 m
  const sl2d=v=>.1*Math.pow(1500,v/1000),d2sl=d=>Math.round(1000*Math.log(d/.1)/Math.log(1500)),fd=d=>d<1?Math.round(d*100)+' cm':d<10?fr(d)+' m':Math.round(d)+' m';
- let LIDP=null,LIDK=1,LIDR=null,lidHi=0,LD=LDg;if(CC.lid)({P:LIDP,K:LIDK,R:LIDR,hi:lidHi}=CC.lid);
+ let LIDP=null,LIDK=1,LIDR=null,lidHi=0,LD=LDg;if(CC.lid)({P:LIDP,K:LIDK,R:LIDR,hi:lidHi}=CC.lid),lidShift(LIDP);
  const drawLid=()=>{if(!LIDP)return;const P=LIDP,k=LIDK,cv2=document.createElement('canvas'),q=2;cv2.width=Math.ceil(VBW*q);cv2.height=Math.ceil(Ht*q);const g=cv2.getContext('2d'),col={};for(const c in LCL)col[c]=LCL[c][1];
   const ord=[];for(let i=0;i<P.t.length;i++)if(P.d[i]<=LD&&P.d[i]>=-PTOL)ord.push(i);ord.sort((i,j)=>P.d[j]-P.d[i]);
   for(const i of ord){const ad=Math.abs(P.d[i]),near=ad<=.25;g.globalAlpha=near?1:Math.max(.04,.5*(1-(ad-.25)/Math.max(.01,LD-.25)));g.fillStyle=col[P.c[i]]||'#9aa3ad';g.fillRect(X(P.t[i]*k)*q-.9,Y(P.z[i])*q-.9,near?2:1.5,near?2:1.5);}
@@ -454,7 +456,7 @@ async function cutShow(A,B,opt={}){await loadLbl();
   const pr=box.querySelector('.cutsvg #pband'),Hv=Math.min(LD,Hw);if(pr){pr.setAttribute('y',f(PD(Hv)));pr.setAttribute('height',f(Math.max(.5,Hv*sc)));}
   lidMsg('LiDAR HD : '+ord.length.toLocaleString('fr-FR')+' points affichés, de 0 à '+fd(LD)+' derrière le plan ('+LIDR.tiles.join(', ')+')'+(LIDR.partial?', niveau de détail réduit sur cette surface':'')+'.');};
  const loadLid=async()=>{if(LIDP&&lidHi>=LD)return drawLid();if(lidSt===1)return;lidSt=1;const hi=Math.min(DMAX,Math.max(LD,lidHi));lidMsg('LiDAR HD : recherche des dalles…',1);
-  try{if(!(CC.lidP&&CC.lidHi>=hi)){CC.lidHi=hi;CC.lidP=lidarCut(A,B,(i,n)=>{if(CC.rid===rid)lidMsg('LiDAR HD : '+i+' / '+n+' blocs',1);},-PTOL,hi);}const R_=await CC.lidP;if(CC.rid!==rid)return;
+  try{if(!(CC.lidP&&CC.lidHi>=hi)){CC.lidHi=hi;CC.lidP=lidarCut(A,B,(i,n)=>{if(CC.rid===rid)lidMsg('LiDAR HD : '+i+' / '+n+' blocs',1);},-PTOL,hi);}const R_=await CC.lidP;if(CC.rid!==rid)return;lidShift(R_.P);
    LIDR=R_;LIDP=R_.P;LIDK=L/R_.L9;lidHi=CC.lidHi;CC.lid={P:LIDP,K:LIDK,R:LIDR,hi:lidHi};
    for(const [l,c] of [['LIDAR_SOL',33],['LIDAR_VEGETATION',94],['LIDAR_BATI',12],['LIDAR_EAU',150],['LIDAR_PONT',200],['LIDAR_SURSOL',40],['LIDAR_AUTRE',9]])if(!LYS.includes(l)){LYS.push(l);LC.push(c);}
    lidSt=2;drawLid();if(LD>lidHi)loadLid();

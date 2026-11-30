@@ -7,7 +7,8 @@ function coteApply(o){const j=o&&o.raw;if(!j)return;if(!j.zv)j.zv=j.f.map(f=>{co
 async function setNvp(v){ZNVP=!!v;try{localStorage.setItem('pg_nvp',ZNVP?'1':'0');}catch(e){}
  document.querySelectorAll('input.nvpck').forEach(c=>{c.checked=ZNVP;});
  coteApply(OVO.find(o=>o.id==='cote'));draw();
- if(typeof CUTC!=='undefined'&&CUTC&&$('#cutw')&&!$('#cutw').hidden){const A=CUTC.A,B=CUTC.B;CUTC.rid+=1000;CUTC=null;   /* les chargements en cours de l'ancienne coupe ne redessinent plus */try{await cutShow(A,B);}catch(e){}}}
+ if(typeof CUTC!=='undefined'&&CUTC&&$('#cutw')&&!$('#cutw').hidden){const o=CUTC,A=o.A,B=o.B;o.rid+=1000;   /* les rendus en cours de l'ancienne coupe s'arrêtent ; le LiDAR déjà chargé est gardé (altitudes décalées) */
+  try{CUTC={A,B,D:await cutData(A,B),lid:o.lid,lidP:o.lidP,lidHi:o.lidHi,rid:o.rid};await cutShow(A,B);}catch(e){}}}
 const OVL=[
 {g:'PLU : gabarit',items:[
  {id:'zonage',n:'Zones du PLU',k:'poly',a:.3,cols:['#4f8fd6','#7a6bd6','#3fae7a','#7a9a3a','#c9824a','#9a9aa8'],lab:['UG : urbaine générale','UGSU : urbaine générale, services urbains','UV : urbaine verte','N : naturelle','PSMV : secteur sauvegardé','Autre']},
