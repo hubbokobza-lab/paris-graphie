@@ -329,3 +329,8 @@ footer #ftb button[hidden]{display:none}
 #cutw .cutr .cutsw{flex:none;width:22px;height:10px;overflow:visible}
 #cutw .cutr input:not(:checked)~.cutsw{opacity:.4}
 #cutw .cutr i{width:16px;margin:0 3px}
+#cutw .lidspin{flex-direction:column;align-items:stretch;gap:8px;min-width:300px;padding:16px 22px}
+#cutw .lidspin .lidh{display:flex;align-items:center;gap:8px}
+#cutw .lidbar{height:8px;border-radius:999px;background:rgba(29,42,54,.14);overflow:hidden}
+#cutw .lidbar b{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#9b7a45,#c9a46a);transition:width .35s ease}
+#cutw .lidspin .lidn{font-size:12.5px;font-weight:500;color:#55606b;font-variant-numeric:tabular-nums}

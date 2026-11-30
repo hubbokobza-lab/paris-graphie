@@ -248,6 +248,7 @@ async function lidarCut(A,B,prog,lo_=-BAND,hi_=BAND){
  // budget : niveaux de détail ajoutés tant que le total reste raisonnable
  sel.sort((p,q)=>p.d-q.d);let tot=0,dmax=99;for(const s of sel){if(tot+s.n.pointCount>1.5e6&&s.d>2){dmax=s.d-1;break;}tot+=s.n.pointCount;}
  const zo_=zOff(),use=sel.filter(s=>s.d<=dmax),P={t:[],z:[],d:[],c:[],zo:zo_},dmaxAll=Math.max(...sel.map(s=>s.d));let done=0;
+ prog&&prog(0,use.length);
  await Promise.all(use.map(async s=>{const v=await m.Copc.loadPointDataView(s.get,s.cp,s.n,{lazPerf:lp,include:['X','Y','Z','Classification']});
   const gx=v.getter('X'),gy=v.getter('Y'),gz=v.getter('Z'),gc=v.getter('Classification');
   for(let i=0;i<v.pointCount;i++){const x=gx(i)-a[0],y=gy(i)-a[1],t=x*ux+y*uy,d=-x*uy+y*ux;if(t<0||t>L9||d<lo_||d>hi_)continue;const c=gc(i);if(c===65||c===66||c===0||c===7||c===18)continue;
@@ -431,7 +432,14 @@ async function cutShow(A,B,opt={}){await loadLbl();
   +'<details class="cutd" id="cuthelp"'+(isMob()?'':' open')+'><summary>Comment chaque élément est calculé</summary><p class="cutp">Sur le plan de repérage, faites glisser A ou A\' dans toutes les directions (Maj : rester dans l\'axe) ou le trait de coupe pour le déplacer ; la coupe est recalculée au relâcher.</p>'+leg+'</details></div></div></div>';
  box.hidden=false;box.querySelector('#cutx').onclick=()=>box.hidden=true;if(!box._bk){box._bk=1;let dn=false;box.addEventListener('pointerdown',e=>{dn=e.target===box;});box.addEventListener('click',e=>{if(dn&&e.target===box)box.hidden=true;dn=false;});}abDrag(box,A,B,L,sc,ox,Y(zmax),oy,PY);{const sb=box.querySelector('#cutsb');sb.onclick=()=>{const o=box.classList.toggle('side');sb.setAttribute('aria-expanded',o?'true':'false');};}
  const LIDTIP='<b>Le LiDAR HD, c\'est quoi ?</b>Un relevé en 3D de toute la France réalisé par l\'IGN : un avion balaie le sol d\'impulsions laser et mesure le temps de retour de chaque écho, ce qui donne la position exacte de chaque point touché. Au moins 10 impulsions par m², classées en sol, végétation (basse, moyenne, haute), bâtiment, eau, pont… Données ouvertes (Licence Ouverte), découpées en dalles d\'1 km : Paris-graphie ne télécharge que les morceaux qui touchent la coupe.<small>Source : IGN, programme national LiDAR HD</small>';
- let lidSt=0;const lidMsg=(t,busy)=>{const e=box.querySelector('#cutl');if(e)e.innerHTML=(busy?'<span class="spin"></span>':'')+esc(t);let o=box.querySelector('.lidspin');if(busy){if(!o){const sv=box.querySelector('.cutsvg'),hp=sv&&sv.parentElement;if(hp){o=document.createElement('div');o.className='lidspin';o.setAttribute('role','status');o.tabIndex=0;box.appendChild(o);}}if(o){if(!o.firstChild)o.innerHTML='<span class="spin"></span><span>Chargement du LiDAR HD <i class="lidq" aria-hidden="true">?</i></span><div class="lidtip" role="tooltip">'+LIDTIP+'</div>';lidPos();}}else if(o)o.remove();};
+ /* chargement du LiDAR : barre de progression au centre de la coupe. Recherche des dalles et lecture de leur index : 0 à 15 % (avance lente, durée inconnue) ; puis 15 à 100 % au fil des blocs de points reçus */
+ let lidSt=0,lidPg=0,lidTm=null;const lidMsg=(t,busy,f)=>{const e=box.querySelector('#cutl');if(e)e.textContent=t;let o=box.querySelector('.lidspin');
+  if(busy){if(!o){const sv=box.querySelector('.cutsvg'),hp=sv&&sv.parentElement;if(hp){o=document.createElement('div');o.className='lidspin';o.setAttribute('role','status');o.tabIndex=0;box.appendChild(o);}}
+   if(o){if(!o.firstChild){o.innerHTML='<span class="lidh">Chargement du LiDAR HD <i class="lidq" aria-hidden="true">?</i></span><div class="lidbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><b></b></div><span class="lidn"></span><div class="lidtip" role="tooltip">'+LIDTIP+'</div>';lidPg=0;
+      clearInterval(lidTm);lidTm=setInterval(()=>{if(!box.isConnected||!box.querySelector('.lidspin')){clearInterval(lidTm);return;}if(lidPg<.15){lidPg+=(.15-lidPg)*.06;setBar();}},250);}
+    if(f!=null)lidPg=Math.max(lidPg,f);setBar();o.querySelector('.lidn').textContent=/blocs/.test(t)?t.replace(/^LiDAR HD : /,'').replace('blocs','blocs de points reçus'):'recherche des dalles de l\'IGN';lidPos();}}
+  else{clearInterval(lidTm);if(o)o.remove();}};
+ const setBar=()=>{const o=box.querySelector('.lidspin');if(!o)return;const b=o.querySelector('.lidbar');if(!b)return;b.firstChild.style.width=(lidPg*100).toFixed(1)+'%';b.setAttribute('aria-valuenow',Math.round(lidPg*100));};
  /* au centre de la partie visible de la coupe, ou au milieu de la fenêtre si la coupe est hors de vue */
  const lidPos=()=>{const o=box.querySelector('.lidspin'),sv=box.querySelector('.cutsvg');if(!o||!sv)return;const r=sv.getBoundingClientRect(),pg_=sv.querySelector('[data-ly=plan]'),pr_=pg_&&pg_.getBoundingClientRect(),rb=pr_&&pr_.height>0&&pr_.top>r.top+40?pr_.top:r.bottom,t=Math.max(0,r.top),b=Math.min(innerHeight,rb),l=Math.max(0,r.left),rr=Math.min(innerWidth,r.right);
   o.style.left=((rr>l?(l+rr)/2:innerWidth/2))+'px';o.style.top=((b-t>60?(t+b)/2:innerHeight/2))+'px';};
@@ -472,7 +480,7 @@ async function cutShow(A,B,opt={}){await loadLbl();
   const pr=box.querySelector('.cutsvg #pband'),Hv=Math.min(LD,Hw);if(pr){pr.setAttribute('y',f(PD(Hv)));pr.setAttribute('height',f(Math.max(.5,Hv*sc)));}
   lidMsg('LiDAR HD : '+ord.length.toLocaleString('fr-FR')+' points affichés, de 0 à '+fd(LD)+' derrière le plan ('+LIDR.tiles.join(', ')+')'+(LIDR.partial?', niveau de détail réduit sur cette surface':'')+'.');};
  const loadLid=async()=>{if(LIDP&&lidHi>=LD)return drawLid();if(lidSt===1)return;lidSt=1;const hi=Math.min(DMAX,Math.max(LD,lidHi));lidMsg('LiDAR HD : recherche des dalles…',1);
-  try{if(!(CC.lidP&&CC.lidHi>=hi)){CC.lidHi=hi;CC.lidP=lidarCut(A,B,(i,n)=>{if(CC.rid===rid)lidMsg('LiDAR HD : '+i+' / '+n+' blocs',1);},-PTOL,hi);}const R_=await CC.lidP;if(CC.rid!==rid)return;lidShift(R_.P);
+  try{if(!(CC.lidP&&CC.lidHi>=hi)){CC.lidHi=hi;CC.lidP=lidarCut(A,B,(i,n)=>{if(CC.rid===rid)lidMsg('LiDAR HD : '+i+' / '+n+' blocs',1,.15+.85*i/Math.max(1,n));},-PTOL,hi);}const R_=await CC.lidP;if(CC.rid!==rid)return;lidShift(R_.P);
    LIDR=R_;LIDP=R_.P;LIDK=L/R_.L9;lidHi=CC.lidHi;CC.lid={P:LIDP,K:LIDK,R:LIDR,hi:lidHi};
    for(const [l,c] of [['LIDAR_SOL',33],['LIDAR_VEGETATION',94],['LIDAR_BATI',12],['LIDAR_EAU',150],['LIDAR_PONT',200],['LIDAR_SURSOL',40],['LIDAR_AUTRE',9]])if(!LYS.includes(l)){LYS.push(l);LC.push(c);}
    lidSt=2;drawLid();if(LD>lidHi)loadLid();
