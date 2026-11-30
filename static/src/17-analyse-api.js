@@ -79,7 +79,7 @@ async function dumpStreets(i0,i1){   // utilisé par le robot pour publier l'acc
   out.push({voie:s.n,numeros:N,batiments:B});}
  return {total:A.length,out};
 }
-window.parisGraphie={analyse,toCsv,bldRow,dumpStreets,sources:()=>({methodologie:METH,sources:Object.keys(SRC).filter(k=>SRC[k][1]&&!(PUB&&k==='dvf')).map(k=>({id:k,source:SRC[k][0],url:SRC[k][1],extrait_le:SRCD[k]||null})),
+window.parisGraphie={analyse,toCsv,bldRow,dumpStreets,sources:()=>({methodologie:METH,sources:Object.keys(SRC).filter(k=>SRC[k][1]).map(k=>({id:k,source:SRC[k][0],url:SRC[k][1],extrait_le:SRCD[k]||null})),
  producteur_par_champ:Object.fromEntries(CRIT.filter(c=>!['neu','yr','arr','per'].includes(c.id)).map(c=>[strip(c.name),orgOf(c.id)]).concat([['Année de construction','Apur'],['Hauteur médiane (m)','Apur'],['Hauteur maximale (m)','Apur'],['Emprise au sol (m²)','Apur (calcul)'],['Niveaux','CSTB (BDNB), sinon estimé par la hauteur (Apur)'],['Surface de plancher estimée (m²)','Calcul : emprise × niveaux, moins 20 à 40 %'],['Suspicion de vacance (sur 5)','Déduction (Insee Sirene, permis, Apur)'],['Propriétaire principal','DGFiP (locaux des personnes morales)'],['SIREN du propriétaire','DGFiP (locaux des personnes morales)'],['Location (loi Climat)','Loi Climat et résilience, d\'après l\'étiquette DPE (ADEME)']]))})};
 {const box=document.createElement('div');box.id='alst';box.hidden=true;
  box.innerHTML='<div class="alp"><div class="alh"><b>Analyse d\'une liste d\'adresses</b><button id="alx" aria-label="Fermer">✕</button></div>'
@@ -119,7 +119,7 @@ setCrit(CRIT[0]);ready=true;
 /* mode avancé : critères et calques spécialisés masqués par défaut (toujours trouvables par la recherche de calques) */
 {const AC=new Set(['occ','vac','reh','sur','ncm','soc','bur','ges','mur','toit','co2','pd','sf','rc','pm','dv','sa','ne','se','cl','arr','rs','ar','dh']);
  const AG=new Set(['Hébergement touristique','Culture et cultes','Commerces','Cadastre','Voirie','Archéologie','Îlots de chaleur','PLU : secteurs et réserves','Sous-sol et risques','Mobilité']);
- const AS=new Set(['Ensoleillement','Filtres','Marché (DVF 2021-2025)','Occupants (Sirene)','Sous-sol et fouilles']);
+ const AS=new Set(['Ensoleillement','Filtres','Marché (DVF)','Occupants (Sirene)','Sous-sol et fouilles']);
  const cb_=$('#adv');let on=false;try{on=localStorage.getItem('pg_adv')==='1';}catch(e){}
  const mark=()=>{const act=b=>b.getAttribute('aria-pressed')==='true'||b.classList.contains('on');
   document.querySelectorAll('#crit button[data-id]').forEach(b=>b.classList.toggle('advx',AC.has(b.dataset.id)&&!act(b)));

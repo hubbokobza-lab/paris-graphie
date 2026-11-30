@@ -1,4 +1,13 @@
 /* ---------- calques superposés ---------- */
+/* système d'altitude affiché : NGF IGN69 par défaut, NVP (Nivellement de la Ville de Paris, NGF − 0,33 m) sur demande */
+let ZNVP=false;try{ZNVP=localStorage.getItem('pg_nvp')==='1';}catch(e){}
+const zSys=()=>ZNVP?'NVP':'NGF',zOff=()=>ZNVP?.33:0;
+function coteApply(o){const j=o&&o.raw;if(!j)return;if(!j.zv)j.zv=j.f.map(f=>{const l=String(f[1]);return parseFloat(l.replace(',','.'))+(/NVP/.test(l)?.33:0);});
+ j.f.forEach((f,i)=>{const v=j.zv[i];if(isFinite(v))f[1]=(v-zOff()).toFixed(2).replace('.',',')+' '+zSys();});if(o.d)o.d.pts.forEach((p,i)=>{if(j.f[i])p[3]=j.f[i][1];});}
+async function setNvp(v){ZNVP=!!v;try{localStorage.setItem('pg_nvp',ZNVP?'1':'0');}catch(e){}
+ document.querySelectorAll('input.nvpck').forEach(c=>{c.checked=ZNVP;});
+ coteApply(OVO.find(o=>o.id==='cote'));draw();
+ if(typeof CUTC!=='undefined'&&CUTC&&$('#cutw')&&!$('#cutw').hidden){const A=CUTC.A,B=CUTC.B;CUTC.rid+=1000;CUTC=null;   /* les chargements en cours de l'ancienne coupe ne redessinent plus */try{await cutShow(A,B);}catch(e){}}}
 const OVL=[
 {g:'PLU : gabarit',items:[
  {id:'zonage',n:'Zones du PLU',k:'poly',a:.3,cols:['#4f8fd6','#7a6bd6','#3fae7a','#7a9a3a','#c9824a','#9a9aa8'],lab:['UG : urbaine générale','UGSU : urbaine générale, services urbains','UV : urbaine verte','N : naturelle','PSMV : secteur sauvegardé','Autre']},
@@ -45,9 +54,9 @@ const OVL=[
  {id:'vec',n:'Volumétrie existante à conserver',k:'poly',a:.6,cols:['#f72585'],lab:['VEC']},
  {id:'gdmag',n:'Grands magasins',k:'poly',a:.6,cols:['#b5179e'],lab:['Grand magasin']}]},
 {g:'Projets de l\'agence',items:[
- {id:'boa2',def:true,rr:6.5,n:'Projets en cours (clic : page du projet)',k:'pt',cols:['#D8CFB4'],lab:['En cours']},
- {id:'boa1',def:true,rr:6.5,n:'Projets livrés depuis moins de 3 ans',k:'pt',cols:['#9B8A5E'],lab:['Livré récemment']},
- {id:'boa0',def:true,rr:6.5,n:'Projets livrés depuis plus de 3 ans',k:'pt',cols:['#5E5233'],lab:['Livré il y a plus de 3 ans']}]},
+ {id:'boa2',def:true,rr:7,halo:true,fixc:true,n:'Projets en cours (clic : page du projet)',k:'pt',cols:['#F4E7C1'],lab:['En cours']},
+ {id:'boa1',def:true,rr:7,halo:true,fixc:true,n:'Projets livrés depuis moins de 3 ans',k:'pt',cols:['#E0A93B'],lab:['Livré récemment']},
+ {id:'boa0',def:true,rr:7,halo:true,fixc:true,n:'Projets livrés depuis plus de 3 ans',k:'pt',cols:['#B0702A'],lab:['Livré il y a plus de 3 ans']}]},
 {g:'Culture et cultes',items:[
  {id:'cult',n:'Lieux et équipements culturels',k:'pt',cols:['#e11d48','#a855f7','#f59e0b','#0ea5e9','#22c55e','#f472b6'],lab:['Musées et lieux de mémoire','Théâtres, scènes et opéras','Cinémas','Bibliothèques et archives','Librairies','Conservatoires et centres de création']},
  {id:'culte',n:'Lieux de culte',k:'pt',cols:['#fbbf24','#60a5fa','#34d399','#f97316','#cbd5e1','#c4b5fd'],lab:['Catholique','Juif','Musulman','Bouddhiste','Autre ou non précisé','Chrétien non catholique (protestant, orthodoxe…)']}]},
@@ -73,7 +82,7 @@ const OVL=[
  {id:'archeo',n:'Opérations archéologiques',k:'pt',cols:['#c9a227','#e07a5f','#f2cc8f','#81b29a','#7aa2f7','#d6d6d6','#9a9aa8'],lab:['Préhistoire','Protohistoire','Antiquité','Moyen Âge','Temps modernes','Époque contemporaine','Période non précisée']}]},
 {g:'Relief',items:[
  {id:'courbe',n:'Courbes de niveau (IGN, tous les 5 m)',k:'line',cols:['#b9a37a','#f1dfb4'],lw:[.7,1.5],lab:['Courbe de niveau','Courbe maîtresse (multiple de 25 m)']},
- {id:'cote',n:'Points de nivellement, cotes NVP (Ville de Paris)',k:'pt',cols:['#f1dfb4'],lab:['Cote NVP (Nivellement de la Ville de Paris), convertie depuis le NGF IGN69 : NVP ≈ NGF − 0,33 m (visibles à l\'échelle du quartier)'],r:2.2,lbl:2.2,minK:1.1}]},
+ {id:'cote',n:'Points de nivellement (Ville de Paris)',k:'pt',cols:['#f1dfb4'],lab:['Cote en NGF IGN69, ou en NVP (Nivellement de la Ville de Paris, NVP ≈ NGF − 0,33 m) si la case ci-dessous est cochée ; visibles à l\'échelle du quartier'],r:2.2,lbl:2.2,minK:1.1}]},
 {g:'Atlas historique de Paris',items:[
  {id:'atm300',src:'paris bas empire var 3c',n:'Paris gallo-romain (Bas-Empire)',k:'poly',a:.5,atlas:true,cols:['#d8c48e'],lsuf:'',lcol:'#fff',lab:['Carte de Michel Huard, Atlas historique de Paris : paris-atlas-historique.fr/2.html'],url:'https://paris-atlas-historique.fr/2.html'},
  {id:'atm500',src:'paris mérovingien',n:'Paris mérovingien (VIe-VIIIe s.)',k:'poly',a:.5,atlas:true,cols:['#d8c48e'],lsuf:'',lcol:'#fff',lab:['Carte de Michel Huard, Atlas historique de Paris : paris-atlas-historique.fr/2.html'],url:'https://paris-atlas-historique.fr/2.html'},
@@ -116,7 +125,7 @@ function eachP(d,fn){const k=view.k,hw=W/2/k,hh=Hh/2/k,X0=view.cx-hw,X1=view.cx+
  for(let i=0;i<d.nc;i++)for(const C of vis)if(C.P[i])fn(C.P[i],i);}
 async function loadOv(o){
  if(o.d)return o.d;
- const j=await getJson('ov_'+o.id+'.json');if(j.cols)o.cols=j.cols;const nc=o.cols.length;o.raw=j;
+ const j=await getJson('ov_'+o.id+'.json');if(j.cols&&!o.fixc)o.cols=j.cols;const nc=o.cols.length;o.raw=j;
  const d={k:j.k,nc,cells:new Map(),pts:[],hit:[]};if(j.bg)d.bg=j.bg.map(v=>v/10);
  for(const f of j.f){
   const c=Math.min(f[0],nc-1);
@@ -126,7 +135,7 @@ async function loadOv(o){
   for(const a of rings){P.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)P.lineTo(a[i],a[i+1]);if(j.k==='poly')P.closePath();}
   if(f[1]&&j.k==='poly'){let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;const a=rings[0];for(let i=0;i<a.length;i+=2){if(a[i]<x0)x0=a[i];if(a[i]>x1)x1=a[i];if(a[i+1]<y0)y0=a[i+1];if(a[i+1]>y1)y1=a[i+1];}d.hit.push({p:f[1],r:rings,b:[x0,y0,x1,y1]});}
  }
- o.d=d;return d;
+ o.d=d;if(o.id==='cote')coteApply(o);return d;
 }
 let mark=null,ADPREF=null;
 const HPC={};
@@ -166,7 +175,7 @@ function drawOv(){
    if(!o.on||!o.d||o.d.k!=='pt'||(o.minK&&k<o.minK))continue;
    lx.lineWidth=1.2;lx.strokeStyle='rgba(15,26,36,.9)';
    const lbl=o.lbl&&k>=o.lbl;if(lbl){lx.font='10.5px Inter, system-ui, sans-serif';lx.textAlign='left';lx.textBaseline='middle';}
-   for(const p of o.d.pts){const sx=X(p[0]),sy=Y(p[1]);if(sx<-8||sy<-8||sx>W+8||sy>Hh+8)continue;lx.fillStyle=o.cols[p[2]];lx.beginPath();lx.arc(sx,sy,o.id==='mob'?4+p[2]*1.5:(o.r||o.rr||4),0,6.2832);lx.fill();if(!o.r)lx.stroke();if(lbl){lx.lineWidth=3;lx.strokeStyle='rgba(15,26,36,.85)';lx.strokeText(p[3],sx+4,sy);lx.fillText(p[3],sx+4,sy);lx.lineWidth=1.2;lx.strokeStyle='rgba(15,26,36,.9)';}}
+   for(const p of o.d.pts){const sx=X(p[0]),sy=Y(p[1]);if(sx<-8||sy<-8||sx>W+8||sy>Hh+8)continue;lx.fillStyle=o.cols[p[2]];lx.beginPath();lx.arc(sx,sy,o.id==='mob'?4+p[2]*1.5:(o.r||o.rr||4),0,6.2832);lx.fill();if(o.halo){lx.lineWidth=2.2;lx.strokeStyle='#ffffff';lx.stroke();lx.beginPath();lx.arc(sx,sy,(o.rr||4)+2.1,0,6.2832);lx.lineWidth=1.4;lx.strokeStyle='rgba(15,26,36,.95)';lx.stroke();lx.lineWidth=1.2;lx.strokeStyle='rgba(15,26,36,.9)';}else if(!o.r)lx.stroke();if(lbl){lx.lineWidth=3;lx.strokeStyle='rgba(15,26,36,.85)';lx.strokeText(p[3],sx+4,sy);lx.fillText(p[3],sx+4,sy);lx.lineWidth=1.2;lx.strokeStyle='rgba(15,26,36,.9)';}}
   }
  }
  if(mark){const sx=(mark.x-view.cx)*k+W/2,sy=Hh/2-(mark.y-view.cy)*k;lx.lineWidth=2.5;lx.strokeStyle='#fff';lx.beginPath();lx.arc(sx,sy,16,0,6.2832);lx.stroke();lx.lineWidth=1.2;lx.strokeStyle='#1A486A';lx.beginPath();lx.arc(sx,sy,18.5,0,6.2832);lx.stroke();}
@@ -210,6 +219,8 @@ function ovTip(x,y){
    w.appendChild(l);w.appendChild(lg);dt.appendChild(w);
    if(o.def)setTimeout(()=>{const c=l.firstChild;c.checked=true;c.onchange({target:c});},0);   /* calques actifs par défaut : sans déplier leur rubrique */
   }
+  if(g.g==='Relief'){const r=document.createElement('label');r.className='nvpl';r.style.cssText='display:flex;gap:8px;align-items:center;font-size:var(--fs-s);margin:6px 0 2px 4px;cursor:pointer';
+   r.innerHTML='<input type="checkbox" class="nvpck"'+(ZNVP?' checked':'')+'><span>Altitudes en NVP (Ville de Paris) au lieu du NGF</span>';r.querySelector('input').onchange=e=>setNvp(e.target.checked);dt.appendChild(r);}
   if(g.items.some(o=>o.atlas)){const r=document.createElement('label');r.className='ck';r.style.cssText='display:flex;gap:8px;align-items:center;font-size:var(--fs-s);margin:6px 0 2px 4px';
    r.innerHTML='Opacité <input type="range" min="15" max="95" value="50" style="flex:1">';const ip=r.querySelector('input');
    ip.oninput=()=>{for(const o of g.items)if(o.atlas)o.a=ip.value/100;draw();};dt.appendChild(r);}

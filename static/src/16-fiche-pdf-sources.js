@@ -6,7 +6,7 @@ const SRC={
  atl:['Michel Huard, Atlas historique de Paris (cartes calées automatiquement sur le plan actuel, précision indicative)','https://paris-atlas-historique.fr/'],
  apur:['Apur, « Emprise bâtie Paris », Open Data (licence ODbL)','https://www.apur.org/en/open-data-maps/open-data/built-areas-paris-and-metropolis-reading-urban-fabric'],
  ban:['Base Adresse Nationale (BAN)','https://adresse.data.gouv.fr/'],
- dvf:['DGFiP, « Demandes de valeurs foncières », géolocalisées par Etalab','https://www.data.gouv.fr/fr/datasets/demandes-de-valeurs-foncieres-geolocalisees/'],
+ dvf:['DGFiP, « Demandes de valeurs foncières », géolocalisées par Etalab (Licence Ouverte ; aucune donnée nominative, réidentification interdite)','https://www.data.gouv.fr/fr/datasets/demandes-de-valeurs-foncieres-geolocalisees/'],
  calc:['Calcul de l\'outil à partir des données Apur (estimation indicative)',''],
  plu:['Ville de Paris, PLU bioclimatique, Open Data','https://opendata.paris.fr/explore/?q=plub'],
  pat:['Apur, couches « Patrimoine » (immeubles et périmètres protégés)','https://www.apur.org/en/open-data-maps/open-data/protected-heritage-paris-and-inner-suburbs-protected-areas-and-listed'],
@@ -44,7 +44,7 @@ const SRC={
 let SRCD={};
 const fd10=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
 function srcLabel(k){const d=SRCD[k];return SRC[k][0]+(d?', données extraites le '+fd10(d):'');}
-function srcList(){return Object.keys(SRC).filter(k=>SRC[k][1]&&!(PUB&&k==='dvf')).map(k=>[srcLabel(k),SRC[k][1]]);}
+function srcList(){return Object.keys(SRC).filter(k=>SRC[k][1]).map(k=>[srcLabel(k),SRC[k][1]]);}
 const METH=/*METH*/[];   /* méthodologie : static/methodes.json, injectée à l'assemblage (step_site) */
 function renderSrc(){const b=$('#srct');if(!b)return;b.innerHTML='<div style="margin-bottom:6px">Données ouvertes (licence ODbL ou Licence Ouverte selon le producteur). Date d\'extraction indiquée pour chaque source'+(SRCD._maj?' ; dernière mise à jour du site : '+fd10(SRCD._maj):'')+'.</div>'+srcList().map(x=>'<div style="margin:3px 0"><a href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[0])+'</a></div>').join('');}
 getJson('sources.json').then(j=>{SRCD=j||{};renderSrc();}).catch(()=>renderSrc());
@@ -409,13 +409,13 @@ cb.addEventListener('click',async e=>{if(e.target&&e.target.id==='shb'&&PCTX){pe
   const HIST=await histCaptures(PCTX.s,PCTX.atl).catch(()=>[]);const COUP=[];
   {const FC=await facadeCuts(PCTX.s).catch(()=>[]);
    for(let i=0;i<FC.length;i++){const c=FC[i];m.textContent='Coupe sur rue '+(i+1)+' / '+FC.length+' (terrain, PLU, arbres'+(CUTOFF.has('lidar')?'':', LiDAR HD')+')…';
-    try{const r=await cutShow(c.A,c.B,{headless:true,s:PCTX.s}),J={elev:r.elev,st:c.st,vec:r.vec,vb:r.svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number)};J.cap='Coupe '+(i+1)+' : perpendiculaire à la façade sur '+(c.st||'rue')+' (façade de '+fr(c.L,0)+' m), de l\'immeuble en face (A) jusqu\'au fond de la parcelle (B), '+fr(r.L,0)+' m ; voie d\'environ '+(c.w?fr(c.w,1)+' m':'?')+' entre limites de parcelles'+(r.lid?' ; '+r.lid.toLocaleString('fr-FR')+' points LiDAR HD':'')+'. On regarde vers la gauche du trait A-B (flèches rouges du plan de repérage).';COUP.push(J);}catch(e){}}
+    try{const r=await cutShow(c.A,c.B,{headless:true,s:PCTX.s}),J={elev:r.elev,st:c.st,vec:r.vec,vb:r.svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number)};J.cap='Coupe '+(i+1)+' : perpendiculaire à la façade sur '+(c.st||'rue')+' (façade de '+fr(c.L,0)+' m), de l\'immeuble en face (A) jusqu\'au fond de la parcelle (A\'), '+fr(r.L,0)+' m ; voie d\'environ '+(c.w?fr(c.w,1)+' m':'?')+' entre limites de parcelles'+(r.lid?' ; '+r.lid.toLocaleString('fr-FR')+' points LiDAR HD':'')+'. On regarde vers la gauche du trait AA\' (flèches rouges du plan de repérage).';COUP.push(J);}catch(e){}}
    {/* surélévation, indicatif : faîtage relevé comparé à l'enveloppe du PLU, coupe par coupe ; avertissement si l'immeuble est protégé */
     const f=PF[PCTX.s],prot=f&1?'monument historique':f&2?'immeuble protégé':f&4?'bâtiment protégé par le PLU':f&32?'volumétrie à conserver (PLU)':f&16?'bâtiment moderne signalé (PLU)':f&64?'parcelle signalée (PLU)':f&8?'dans un périmètre de protection de monument historique':'';
     const L_=[];COUP.forEach((c,i)=>{const e=c.elev;if(!e)return;const hs=fr(e.ridge-e.ground,1);
-     if(e.allowed==null){L_.push('Coupe '+(i+1)+' ('+(c.st||'rue')+') : faîtage relevé à '+fr(e.ridge,1)+' m NVP ('+e.src+'), soit '+hs+' m au-dessus du sol ; pas d\'enveloppe du PLU calculée sur cette coupe.');return;}
+     if(e.allowed==null){L_.push('Coupe '+(i+1)+' ('+(c.st||'rue')+') : faîtage relevé à '+fr(e.ridge,1)+' m '+zSys()+' ('+e.src+'), soit '+hs+' m au-dessus du sol ; pas d\'enveloppe du PLU calculée sur cette coupe.');return;}
      const d=e.delta,n=Math.floor(d/3);
-     L_.push('Coupe '+(i+1)+' ('+(c.st||'rue')+') : faîtage relevé à '+fr(e.ridge,1)+' m NVP ('+e.src+'), soit '+hs+' m au-dessus du sol ; enveloppe du PLU jusqu\'à '+fr(e.allowed,1)+' m NVP sur l\'emprise coupée ; '+(d>=1?'marge d\'environ '+fr(d,1)+' m'+(n>=1?', soit '+n+' niveau'+(n>1?'x':'')+' de 3 m':', inférieure à un niveau'):d>-1?'pas de marge':'le faîtage dépasse déjà l\'enveloppe de '+fr(-d,1)+' m')+'.');});
+     L_.push('Coupe '+(i+1)+' ('+(c.st||'rue')+') : faîtage relevé à '+fr(e.ridge,1)+' m '+zSys()+' ('+e.src+'), soit '+hs+' m au-dessus du sol ; enveloppe du PLU jusqu\'à '+fr(e.allowed,1)+' m '+zSys()+' sur l\'emprise coupée ; '+(d>=1?'marge d\'environ '+fr(d,1)+' m'+(n>=1?', soit '+n+' niveau'+(n>1?'x':'')+' de 3 m':', inférieure à un niveau'):d>-1?'pas de marge':'le faîtage dépasse déjà l\'enveloppe de '+fr(-d,1)+' m')+'.');});
     if(L_.length)COUP.elev={lines:L_,prot,note:'Indicatif, sans valeur réglementaire : enveloppe du PLU bioclimatique estimée (gabarit-enveloppe sur voie, plafond des hauteurs, hauteur maximale constructible ; la plus basse s\'applique), comparée au point le plus haut du bâtiment sur la coupe (faîtage, et non hauteur moyenne de la toiture). Ne tient compte ni des prospects sur cour, ni des règles de volumétrie, ni de la structure existante.'};}
    COUP.note='Coupes vectorielles tracées automatiquement perpendiculairement à chaque façade sur rue (bords de l\'emprise Apur donnant sur un espace hors parcelle cadastrale), de l\'immeuble d\'en face jusqu\'au fond de la parcelle. Calques et profondeur visible ('+(LDg<1?Math.round(LDg*100)+' cm':fr(LDg,LDg<10?1:0)+' m')+' derrière le plan) repris des réglages de la fenêtre Coupe. Méthodes et sources de chaque élément : voir « Coupe » dans les méthodes de calcul de Paris-graphie. Estimation sans valeur réglementaire.';}
   m.textContent='Assemblage du PDF…';await pdfAssets();

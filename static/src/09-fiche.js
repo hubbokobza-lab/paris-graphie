@@ -244,11 +244,11 @@ function cardModel(s,c){
 
  // ventes et occupants (version interne seulement)
  {const V=D&&D.v&&D.v[s],sec2=[];const add=(h_,items)=>{sec2.push({h:h_,items});};
- if(V)add('Ventes DVF 2021-2025 ('+DN[s]+')'+(PM[s]?', médiane '+eur(PM[s])+'/m²':''),V.slice(0,30).map(e=>{const [mid,dt,nat,v,parts,nr,how]=e;return it(nat+', '+fdate(dt)+' : '+(v>0?eur(v):'valeur non renseignée')+(nr>1?' (transaction de '+nr+' biens, valeur pour l\'ensemble)':'')+' ; '+parts.map(p=>p[0]+(p[1]>0?' '+p[1]+' m² bâtis':'')+(p[3]>0?', Carrez '+nf.format(p[3])+' m²':'')+(p[2]>0?', '+p[2]+' p.':'')).join(' ; ')+(how>1?' ; rattachement approximatif':'')+' (mutation '+mid+')','dvf');}));
+ if(V)add('Mutations DVF ('+DN[s]+')'+(PM[s]?', médiane '+eur(PM[s])+'/m²':''),V.slice(0,30).map(e=>{const [mid,dt,nat,v,parts,nr,how]=e;return it(nat+', '+fdate(dt)+' : '+(v>0?eur(v):'valeur non renseignée')+(nr>1?' (transaction de '+nr+' biens, valeur pour l\'ensemble)':'')+' ; '+parts.map(p=>p[0]+(p[1]>0?' '+p[1]+' m² bâtis':'')+(p[3]>0?', Carrez '+nf.format(p[3])+' m²':'')+(p[2]>0?', '+p[2]+' p.':'')).join(' ; ')+(how>1?' ; rattachement approximatif':'')+' (mutation '+mid+')','dvf');}));
  const R=SR&&SR.b&&SR.b[s];
  if(R)add('Occupants, Sirene ('+nf.format(SNE[s])+' établissements actifs)',[it('Effectif salarié estimé : '+(R[1]>0?'≈ '+nf.format(R[1]):'non renseigné')+' ; établissements fermés depuis 2024 : '+(R[2]||0)+(SNE[s]>=30?' ; domiciliation probable (nombreuses entreprises déclarées)':''),'sir'),...R[4].slice(0,30).map(e=>it(e[0]+' : '+(NAFD[(e[1]||'').slice(0,2)]||'activité inconnue')+(e[1]?' ('+e[1]+')':'')+(e[2]?', créé en '+e[2]:'')+', '+(TRN[e[3]]||'effectif non renseigné'),'sir',/^\d{14}$/.test(e[5]||'')?'https://annuaire-entreprises.data.gouv.fr/etablissement/'+e[5]:''))]);
 
-  if(DN[s]){const x=sec2.find(z=>z.h.startsWith('Ventes'));sec('dvf','Ventes (DVF 2021-2025)'+(PM[s]?', médiane '+eur(PM[s])+'/m²':''),V?dvfHtml(V,30,true):'<div class="k">Détail indisponible.</div>',x?x.items:[],DN[s]);}
+  if(DN[s]){const x=sec2.find(z=>z.h.startsWith('Mutations'));sec('dvf','Mutations (DVF)'+(PM[s]?', médiane '+eur(PM[s])+'/m²':''),V?dvfHtml(V,30,true):'<div class="k">Détail indisponible.</div>',x?x.items:[],DN[s]);}
  if(SNE[s]||SCL[s]){const x=sec2.find(z=>z.h.startsWith('Occupants'));
   const R=SR&&SR.b[s];
   let out='';

@@ -93,7 +93,7 @@ const orgOf=id=>ORG[id]||(/^at[m0-9]/.test(id)?'Michel Huard, Atlas historique d
 const FAM=['',"L'ouvrage","L'usage et le droit"];
 const SEC_ORD=['id','bati','ener','hist','sol','usage','own','aut','pat','plu','sir','dvf'];
 const SEC_FAM={bati:1,ener:1,hist:1,sol:1,usage:2,own:2,aut:2,pat:2,plu:2,sir:2,dvf:2};
-/* PUB : version publique (true sur le site publié, fixé par step_site) ; sans DVF et sans noms Sirene */
+/* PUB : version publique (true sur le site publié, fixé par step_site) ; sans noms Sirene */
 const PUB=false;
 /* essai : gammes dérivées de la charte (ocre pour l'ancien, gris-bleu, bleu pour le récent ; hauteurs du sombre au clair) */
 if(ESSAI){const ramp=(st,n)=>Array.from({length:n},(_,i)=>{const t=n<2?0:i/(n-1)*(st.length-1),k=Math.min(st.length-2,Math.floor(t)),u=t-k,a=hexRgb(st[k]),b=hexRgb(st[k+1]);return '#'+[0,1,2].map(j=>Math.round(a[j]+(b[j]-a[j])*u).toString(16).padStart(2,'0')).join('');});
@@ -143,9 +143,9 @@ const CRIT=[
  {id:'ne',g:'Occupants (Sirene)',name:"Établissements actifs (nombre)",lab:["Aucun","1","2 à 5","6 à 15","16 à 40","41 à 100","Plus de 100 (domiciliations probables)"],col:[GRAY,"#3a6a9c","#3288bd","#66c2a5","#fee08b","#f46d43","#a50026"],cls:s=>{const n=SNE[s];return n===0?0:n===1?1:n<=5?2:n<=15?3:n<=40?4:n<=100?5:6;}},
  {id:'se',g:'Occupants (Sirene)',name:'Effectif salarié estimé (indicatif)',lab:["Non renseigné ou nul","1 à 9","10 à 49","50 à 199","200 à 999","1 000 et plus"],col:[GRAY,"#3a6a9c","#66c2a5","#fee08b","#fdae61","#d53e4f"],cls:s=>{const n=SEF[s];return n===0?0:n<10?1:n<50?2:n<200?3:n<1000?4:5;}},
  {id:'cl',g:'Occupants (Sirene)',name:'Établissements fermés depuis 2024',lab:["Aucun","1","2 à 3","4 à 9","10 et plus"],col:[GRAY,"#fee08b","#fdae61","#f46d43","#a50026"],cls:s=>{const n=SCL[s];return n===0?0:n===1?1:n<=3?2:n<=9?3:4;}},
- {id:'pm',g:'Marché (DVF 2021-2025)',name:'Prix médian au m² (logements)',lab:["Pas de vente de logement","Moins de 7 000 €","7 000 à 9 000 €","9 000 à 11 000 €","11 000 à 13 000 €","13 000 à 16 000 €","16 000 € et plus"],col:[GRAY,"#2c7bb6","#abd9e9","#ffffbf","#fdae61","#f46d43","#a50026"],cls:s=>{const p=PM[s];return p===0?0:p<7000?1:p<9000?2:p<11000?3:p<13000?4:p<16000?5:6;}},
- {id:'dv',g:'Marché (DVF 2021-2025)',name:'Nombre de ventes (2021-2025)',lab:["Aucune vente","1","2","3 à 5","6 à 10","11 et plus"],col:[GRAY,"#3a6a9c","#3288bd","#66c2a5","#fee08b","#f46d43"],cls:s=>{const n=DN[s];return n===0?0:n===1?1:n===2?2:n<=5?3:n<=10?4:5;}},
-].filter(c=>!(PUB&&/^Marché \(DVF/.test(c.g)));
+ {id:'pm',g:'Marché (DVF)',name:'Prix médian au m² des logements (5 dernières années)',lab:["Pas de vente de logement","Moins de 7 000 €","7 000 à 9 000 €","9 000 à 11 000 €","11 000 à 13 000 €","13 000 à 16 000 €","16 000 € et plus"],col:[GRAY,"#2c7bb6","#abd9e9","#ffffbf","#fdae61","#f46d43","#a50026"],cls:s=>{const p=PM[s];return p===0?0:p<7000?1:p<9000?2:p<11000?3:p<13000?4:p<16000?5:6;}},
+ {id:'dv',g:'Marché (DVF)',name:'Nombre de mutations (5 dernières années)',lab:["Aucune mutation","1","2","3 à 5","6 à 10","11 et plus"],col:[GRAY,"#3a6a9c","#3288bd","#66c2a5","#fee08b","#f46d43"],cls:s=>{const n=DN[s];return n===0?0:n===1?1:n===2?2:n<=5?3:n<=10?4:5;}},
+];
 /* classes par bâtiment, calculées à la première utilisation du critère (et non toutes au démarrage : plus d'une seconde gagnée) */
 for(const c of CRIT){let K_=null,C_=null,A_=null;const calc=()=>{K_=new Uint8Array(N);for(let s=0;s<N;s++)K_[s]=c.cls(s);C_=new Float64Array(c.lab.length);A_=new Float64Array(c.lab.length);for(let s=0;s<N;s++){C_[K_[s]]++;A_[K_[s]]+=area[s]/1e4;}};
  Object.defineProperty(c,'k',{get(){if(!K_)calc();return K_;},set(v){K_=v;},configurable:true});Object.defineProperty(c,'cnt',{get(){if(!K_)calc();return C_;},configurable:true});Object.defineProperty(c,'ha',{get(){if(!K_)calc();return A_;},configurable:true});

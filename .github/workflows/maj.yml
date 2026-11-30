@@ -82,6 +82,6 @@ jobs:
               if 'hubbokobza-lab.github.io/paris-graphie/' in t:
                   open(f, 'w', encoding='utf-8').write(t.replace('https://hubbokobza-lab.github.io/paris-graphie/', 'https://paris-graphie.bouchaudarchitectes.com/'))
           PY
-          printf '/*\n  Access-Control-Allow-Origin: *\n' > _headers
+          printf '/*\n  Access-Control-Allow-Origin: *\n/arr_*\n  X-Robots-Tag: noindex\n' > _headers
           python "$GITHUB_WORKSPACE/pipeline/site_publie.py" inventaire .
           npx --yes wrangler@4 pages deploy . --project-name paris-graphie --branch main --commit-message "Données du $(date -u +%F)" --commit-dirty=true

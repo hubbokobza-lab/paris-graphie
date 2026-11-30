@@ -1,4 +1,4 @@
-"""Assemblage du site public : page HTML (version publique : const PUB=true, sans DVF ; Sirene en comptages seulement) et fichiers figés."""
+"""Assemblage du site public : page HTML (version publique : const PUB=true ; Sirene en comptages seulement) et fichiers figés."""
 import shutil, glob
 from core import *
 import methodes
@@ -48,7 +48,7 @@ def write_page(out):
     open(os.path.join(out, '.nojekyll'), 'w').write('')
     open(os.path.join(out, 'CNAME'), 'w').write('paris-graphie.bouchaudarchitectes.com\n')   # domaine propre (alias CNAME dans la zone DNS de bouchaudarchitectes.com, gérée chez Wix)
     # référencement : robots.txt et plan du site (la page, la notice pour les IA, l'index de l'API)
-    open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nAllow: /\nSitemap: %ssitemap.xml\n' % SITE_URL)
+    open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nAllow: /\nDisallow: /arr_\nSitemap: %ssitemap.xml\n' % SITE_URL)
     today = time.strftime('%Y-%m-%d')
     urls = [SITE_URL, SITE_URL + 'llms.txt'] + ([SITE_URL + 'api/'] if os.path.isdir(os.path.join(out, 'api')) else [])
     open(os.path.join(out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join('<url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (u, today) for u in urls) + '</urlset>\n')
