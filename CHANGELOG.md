@@ -9,6 +9,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ## 2026-11-30
 
 ### Ajouté
+- Paris-graphie s'installe comme une application (téléphone, Mac, Windows) : bouton « Installer l'application » en pied de page et lien sur l'écran d'accueil, avec la marche à suivre pour chaque appareil.
 - Coupe : réseaux souterrains coupés par le trait AA' (chaleur, froid, métro et RER en tunnel, égouts supposés sous chaque voie), dessinés schématiquement à des profondeurs supposées, avec un calque masquable par famille, repris dans les exports DXF et PDF.
 - Logo : un îlot réel du 6e arrondissement (boulevard Saint-Germain, rue de Seine), un bâtiment doré, un trait de coupe ; favicon, icônes d'application, manifeste et nouvelle image de partage des liens.
 - Retour des données DVF (mutations immobilières, DGFiP) : nombre de mutations, prix médian au m² des logements et détail des mutations dans la fiche, sur les cinq dernières années environ, mises à jour chaque mois.

@@ -5,7 +5,7 @@ import methodes
 
 # fichiers statiques publiés tels quels avec la page (LiDAR HD de l'outil Coupe : copc.js et laz-perf, licences MIT et Apache 2.0 ; aperçus du tutoriel)
 ASSETS = ('pg-copc.js', 'laz-perf.wasm', 'tuto-fiche.jpg', 'tuto-plan.jpg', 'tuto-coupe.jpg', 'partage.jpg', 'pdf-fonts.json', 'pdf-logo.jpg', 'pdf-logo-clair.jpg',
-          'favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'site.webmanifest')
+          'favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'site.webmanifest', 'sw.js')
 SITE_URL = 'https://paris-graphie.bouchaudarchitectes.com/'
 
 SRC = os.path.join(STATIC, 'src')

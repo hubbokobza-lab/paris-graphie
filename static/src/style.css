@@ -302,3 +302,14 @@ body.essai #psig{height:21px;margin:0 0 12px;letter-spacing:0}
 .ctaf b{display:block;font-size:var(--fs-m);font-weight:600}.ctaf span{display:block;font-size:var(--fs-s);color:#C1CED7;margin-top:2px}
 .ctaf:hover{background:#163d5a}
 #cutw .cutnvp{display:inline-flex;align-items:center;gap:4px;font-size:12px;margin-right:10px;cursor:pointer;white-space:nowrap}
+footer #ftb button[hidden]{display:none}
+#acci{all:unset;display:block;margin:12px auto 0;font-size:12.5px;color:#9fb3c4;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:center}#acci:hover{color:#fff}#acci[hidden]{display:none}
+#instw{position:fixed;inset:0;z-index:calc(var(--z-modal) + 20);background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#instw .instb{background:var(--bg);color:var(--ink);border-radius:10px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;font-size:14px;line-height:1.5;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+#instw .insth{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#instw .insth b{font-size:17px}
+#instw .instx{all:unset;cursor:pointer;font-size:18px;padding:4px 8px;color:var(--ink)}
+#instw .instt{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 10px}
+#instw .instt button{all:unset;cursor:pointer;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px}
+#instw .instt button[aria-selected=true]{background:#1a486a;border-color:#1a486a;color:#fff}
+#instw ol{margin:6px 0 10px;padding-left:20px}#instw li{margin:4px 0}#instw .instn{background:var(--soft);padding:8px 10px;border-radius:6px}
+#instw .instgo{all:unset;cursor:pointer;display:inline-block;margin:6px 0 2px;padding:8px 16px;border-radius:999px;background:#1a486a;color:#fff;font-weight:600}
