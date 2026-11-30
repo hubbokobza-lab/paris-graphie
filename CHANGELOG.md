@@ -41,7 +41,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 - Altitudes en NGF par défaut sur la coupe et sur les points de nivellement (au lieu du NVP).
 - Coupe : l'extrémité B s'appelle désormais A′ (coupe AA′).
 - Coupe : l'indicateur de chargement du LiDAR est plus grand, au centre de la coupe visible, avec une explication du LiDAR HD au survol.
-- Projets de l'agence : points plus contrastés (couleurs plus vives, liseré blanc).
+- Projets de l'agence : points plus clairs et plus saturés, mieux détachés du fond de carte.
 - Écran d'accueil opaque pendant le chargement : l'interface en construction ne transparaît plus.
 - Tutoriel sur ordinateur : l'aperçu s'affiche dès l'ouverture de l'étape ; aperçus du plan et de la coupe refaits avec le nouveau dessin.
 - Interruption du service le 28/11 au soir (environ deux heures), le temps de changer d'hébergeur.
