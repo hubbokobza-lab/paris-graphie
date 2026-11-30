@@ -301,3 +301,6 @@ body.essai #psig{height:21px;margin:0 0 12px;letter-spacing:0}
 .ctaf{display:block;margin:14px 0 4px;padding:12px 14px;border-radius:6px;background:#1A486A;color:#fff!important;text-decoration:none!important;line-height:1.35}
 .ctaf b{display:block;font-size:var(--fs-m);font-weight:600}.ctaf span{display:block;font-size:var(--fs-s);color:#C1CED7;margin-top:2px}
 .ctaf:hover{background:#163d5a}
+footer #ftb button[hidden]{display:none}
+#instp{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:min(360px,calc(100vw - 32px));background:#0d1722;color:#fff;border-radius:12px;padding:14px 40px 14px 16px;font-size:13px;line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#instp b{font-weight:600}#instp button{all:unset;position:absolute;top:8px;right:10px;cursor:pointer;font-size:18px;line-height:1;color:#9fb3c4;padding:4px}

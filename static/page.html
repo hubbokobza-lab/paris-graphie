@@ -19,6 +19,15 @@
 <meta property="og:image:alt" content="Paris-graphie : carte des immeubles de Paris colorés par période de construction">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0f1a24">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Paris-graphie">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>/* proposition d'installation du navigateur, gardée pour le bouton « Installer l'application » */addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;var b=document.getElementById("instb");if(b)b.hidden=false;});</script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"Paris-graphie","url":"https://paris-graphie.bouchaudarchitectes.com/","description":"Carte interactive des immeubles de Paris intra-muros, construite à partir de données ouvertes : âge du bâti, hauteur, usages, DPE, patrimoine, PLU, autorisations d'urbanisme. API JSON et serveur MCP disponibles.","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":"fr","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@type":"Organization","name":"Bouchaud Architectes","url":"https://www.bouchaudarchitectes.com/"},"publisher":{"@type":"Organization","name":"Bouchaud Architectes","url":"https://www.bouchaudarchitectes.com/"},"sameAs":["https://www.bouchaudarchitectes.com/hors-piste/paris-graphie","https://github.com/hubbokobza-lab/paris-graphie"],"contactPoint":{"@type":"ContactPoint","email":"h.bokobza@bouchaudarchitectes.com","contactType":"customer support"}}
 </script>
@@ -87,7 +96,7 @@
   <section id="srct" class="ftp" hidden aria-label="Sources et licences"></section>
   <section id="metht" class="ftp" hidden aria-label="Méthodes de calcul"></section>
  </div>
- <footer><div id="ftb"><button id="srcb" type="button" aria-expanded="false" aria-controls="srct">Sources et licences</button><button id="methb" class="srcb2" type="button" aria-expanded="false" aria-controls="metht">Méthodes de calcul</button></div><div id="ftr">© Bouchaud Architectes · <a href="https://www.bouchaudarchitectes.com/hors-piste/paris-graphie" target="_blank" rel="noopener">Présentation</a> · <a href="https://paris-graphie-api.hub-bokobza.workers.dev/" target="_blank" rel="noopener">API</a> · <a href="https://github.com/hubbokobza-lab/paris-graphie" target="_blank" rel="noopener">GitHub</a> · <a href="mailto:h.bokobza@bouchaudarchitectes.com?subject=Paris-graphie">Signaler un problème</a> · <a href="#" id="tutob">Tutoriel</a></div></footer>
+ <footer><div id="ftb"><button id="srcb" type="button" aria-expanded="false" aria-controls="srct">Sources et licences</button><button id="methb" class="srcb2" type="button" aria-expanded="false" aria-controls="metht">Méthodes de calcul</button><button id="instb" class="srcb2" type="button" hidden>Installer l'application</button></div><div id="ftr">© Bouchaud Architectes · <a href="https://www.bouchaudarchitectes.com/hors-piste/paris-graphie" target="_blank" rel="noopener">Présentation</a> · <a href="https://paris-graphie-api.hub-bokobza.workers.dev/" target="_blank" rel="noopener">API</a> · <a href="https://github.com/hubbokobza-lab/paris-graphie" target="_blank" rel="noopener">GitHub</a> · <a href="mailto:h.bokobza@bouchaudarchitectes.com?subject=Paris-graphie">Signaler un problème</a> · <a href="#" id="tutob">Tutoriel</a></div></footer>
 </aside>
 <div id="tip" hidden></div>
 <div id="card" hidden><button id="cx" type="button" aria-label="Fermer">×</button><div id="cb"></div></div>

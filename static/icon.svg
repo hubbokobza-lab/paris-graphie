@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" fill="#0d1722"/>
+<g stroke="#0d1722" stroke-width="5" stroke-linejoin="round">
+<!-- îlot haut gauche -->
+<path d="M96 96 H228 V214 L96 262 Z" fill="#a47b4f"/>
+<path d="M96 96 H160 V170 H96 Z" fill="#c9a06a"/>
+<path d="M160 96 H228 V150 H160 Z" fill="#e3c99b"/>
+<!-- îlot haut droit -->
+<path d="M268 96 H416 V160 L268 200 Z" fill="#c9a06a"/>
+<path d="M340 96 H416 V160 L340 180 Z" fill="#8fa9c0"/>
+<!-- îlot bas gauche -->
+<path d="M96 302 L228 254 V416 H96 Z" fill="#c9a06a"/>
+<path d="M150 284 L228 254 V330 H150 Z" fill="#a47b4f"/>
+<!-- îlot bas droit -->
+<path d="M268 240 L416 200 V416 H268 Z" fill="#a47b4f"/>
+<path d="M268 330 H340 V416 H268 Z" fill="#e3c99b"/>
+<path d="M340 300 H416 V416 H340 Z" fill="#c9a06a"/>
+</g>
+<circle cx="248" cy="234" r="14" fill="#c08b52"/>
+</svg>

@@ -5,7 +5,7 @@ on:
     - cron: '17 4 * * 1'          # chaque lundi vers 5 h (heure de Paris) : urbanisme et CVP
     - cron: '43 2 3 1,4,7,10 *'   # le 3 janvier, avril, juillet, octobre : reconstruction complète
   push:                           # interface modifiée : nouvelle page seulement, données inchangées
-    branches: [main]
+    branches: [main, pwa]          # pwa : prévisualisation sur pwa.paris-graphie.pages.dev, sans toucher au site
     paths: ['static/**', 'pipeline/step_site.py', 'pipeline/methodes.py', 'pipeline/site_publie.py']
   workflow_dispatch:
     inputs:
@@ -84,4 +84,4 @@ jobs:
           PY
           printf '/*\n  Access-Control-Allow-Origin: *\n' > _headers
           python "$GITHUB_WORKSPACE/pipeline/site_publie.py" inventaire .
-          npx --yes wrangler@4 pages deploy . --project-name paris-graphie --branch main --commit-message "Données du $(date -u +%F)" --commit-dirty=true
+          npx --yes wrangler@4 pages deploy . --project-name paris-graphie --branch ${{ github.ref_name }} --commit-message "Données du $(date -u +%F)" --commit-dirty=true
