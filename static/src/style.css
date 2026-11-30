@@ -324,3 +324,5 @@ footer #ftb button[hidden]{display:none}
 #acw .acgo{all:unset;cursor:pointer;display:inline-block;margin-top:8px;padding:9px 18px;border-radius:999px;background:#1a486a;color:#fff;font-weight:600}#acw .acgo:disabled{opacity:.5}
 #acw .acs{margin-top:10px;font-size:13px}
 #cutac{all:unset;cursor:pointer;font-size:var(--fs-s);font-weight:600;padding:4px 10px;border:1px solid #1a486a;background:#1a486a;color:#fff;border-radius:6px;margin-right:8px}#cutac[hidden]{display:none}
+#zoom #zpm button[hidden]{display:none}
+#acbar.off{background:#7a3b2e}

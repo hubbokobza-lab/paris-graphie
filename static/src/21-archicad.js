@@ -2,9 +2,14 @@
 var ACM=null;
 {
  const isLocal=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
- if(isLocal)fetch('/__archicad/status').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.ok)return;ACM=j;
-  $('#zac').hidden=false;const ab=$('#cutac');if(ab)ab.hidden=false;
-  const b=document.createElement('div');b.id='acbar';b.innerHTML='<b>Mode ArchiCAD</b> · '+(j.project?'projet « '+esc(j.project)+' »':'connecté')+' · Export <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg> puis ArchiCAD pour importer une zone ; bouton ArchiCAD dans la fenêtre Coupe';document.body.appendChild(b);}).catch(()=>{});
+ /* le bouton ArchiCAD n'apparaît que tant que le relais répond et qu'ArchiCAD est joignable ; contrôle toutes les 10 s */
+ const setAc=j=>{ACM=j&&j.ok?j:null;$('#zac').hidden=!ACM;const ab=$('#cutac');if(ab)ab.hidden=!ACM;
+  let b=$('#acbar');if(!ACM){if(b)b.remove();if(!j)return;}
+  if(!b){b=document.createElement('div');b.id='acbar';document.body.appendChild(b);}
+  b.classList.toggle('off',!ACM);
+  b.innerHTML=ACM?'<b>Mode ArchiCAD</b> · '+(ACM.project?'projet « '+esc(ACM.project)+' »':'connecté')+' · Export <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg> puis ArchiCAD pour importer une zone ; bouton ArchiCAD dans la fenêtre Coupe':'<b>ArchiCAD non joignable</b> · ouvrez un projet dans ArchiCAD, la connexion revient seule';};
+ const chk=()=>fetch('/__archicad/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{setAc(j&&j.ok!==undefined?j:null);if(j&&j.ok!==undefined)setTimeout(chk,10000);});
+ if(isLocal)chk();
 }
 /* relief du site (grille de 10 m, décimètres NGF) pour l'origine et le terrain */
 let MNTG=null;const mntGrid=()=>MNTG||(MNTG=getBin('mnt.json').then(b=>{const hl=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,hl)));return {h,q:new Uint16Array(b.slice(4+hl))};}));

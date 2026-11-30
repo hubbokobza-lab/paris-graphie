@@ -261,7 +261,9 @@ def serve(open_browser=True):
             self.send_header('Content-Length', str(len(b))); self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(b)
         def do_GET(self):
             if self.path.startswith('/__archicad/status'):
-                try: ac(); return self._json(200, {'ok': True, 'port': ac().port, 'project': project(), 'version': VERSION})
+                try:
+                    if not AC.raw(ac().port, 'API.IsAlive', timeout=2).get('result', {}).get('isAlive'): raise RuntimeError('ArchiCAD ne répond pas')
+                    return self._json(200, {'ok': True, 'port': ac().port, 'project': project(), 'version': VERSION})
                 except Exception as e: ac_['ac'] = None; return self._json(200, {'ok': False, 'error': str(e)})
             try:
                 rq = urllib.request.Request(SITE + self.path, headers=UA)
