@@ -55,9 +55,9 @@ const OVL=[
  {id:'vec',n:'Volumétrie existante à conserver',k:'poly',a:.6,cols:['#f72585'],lab:['VEC']},
  {id:'gdmag',n:'Grands magasins',k:'poly',a:.6,cols:['#b5179e'],lab:['Grand magasin']}]},
 {g:'Projets de l\'agence',items:[
- {id:'boa2',def:true,rr:7,halo:true,fixc:true,n:'Projets en cours (clic : page du projet)',k:'pt',cols:['#FFF2B8'],lab:['En cours']},
+ {id:'boa2',def:true,rr:7,halo:true,fixc:true,n:'Projets en cours (clic : page du projet)',k:'pt',cols:['#EADCB0'],lab:['En cours']},
  {id:'boa1',def:true,rr:7,halo:true,fixc:true,n:'Projets livrés depuis moins de 3 ans',k:'pt',cols:['#C2AB69'],lab:['Livré récemment']},
- {id:'boa0',def:true,rr:7,halo:true,fixc:true,n:'Projets livrés depuis plus de 3 ans',k:'pt',cols:['#FFA64D'],lab:['Livré il y a plus de 3 ans']}]},
+ {id:'boa0',def:true,rr:7,halo:true,fixc:true,n:'Projets livrés depuis plus de 3 ans',k:'pt',cols:['#A8945C'],lab:['Livré il y a plus de 3 ans']}]},
 {g:'Culture et cultes',items:[
  {id:'cult',n:'Lieux et équipements culturels',k:'pt',cols:['#e11d48','#a855f7','#f59e0b','#0ea5e9','#22c55e','#f472b6'],lab:['Musées et lieux de mémoire','Théâtres, scènes et opéras','Cinémas','Bibliothèques et archives','Librairies','Conservatoires et centres de création']},
  {id:'culte',n:'Lieux de culte',k:'pt',cols:['#fbbf24','#60a5fa','#34d399','#f97316','#cbd5e1','#c4b5fd'],lab:['Catholique','Juif','Musulman','Bouddhiste','Autre ou non précisé','Chrétien non catholique (protestant, orthodoxe…)']}]},
