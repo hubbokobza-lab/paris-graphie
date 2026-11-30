@@ -36,6 +36,7 @@ const SRC={
  lcz:['Cerema, « Cartographie des zones climatiques locales (LCZ) », aire urbaine de Paris, images SPOT 2022 (Licence Ouverte)','https://www.data.gouv.fr/datasets/cartographie-des-zones-climatiques-locales-lcz-des-93-territoires-de-plus-de-50-000-habitants-en-france'],
  veg:['Apur, « Hauteur de la végétation 2021 », Open Data (licence ODbL)','https://opendata.apur.org/'],
  frais:['Ville de Paris, « Îlots de fraîcheur » (espaces verts frais, équipements et activités), Open Data','https://opendata.paris.fr/explore/dataset/ilots-de-fraicheur-espaces-verts-frais/'],
+ fcu:['France Chaleur Urbaine, « Tracés des réseaux de chaleur et de froid », data.gouv.fr (Licence Ouverte) ; tracés transmis par les exploitants (CPCU, Fraîcheur de Paris…), indicatifs : ils ne dispensent pas d\'une DT-DICT avant travaux','https://www.data.gouv.fr/datasets/traces-des-reseaux-de-chaleur-et-de-froid'],
  own:['DGFiP, fichiers des locaux et des parcelles des personnes morales (situation au 1er janvier), open data','https://data.economie.gouv.fr/explore/dataset/fichiers-des-locaux-et-des-parcelles-des-personnes-morales/'],
  sir:['Insee, base Sirene (stock du 01/11/2026)','https://www.data.gouv.fr/fr/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret/']
 };

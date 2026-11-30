@@ -61,6 +61,10 @@ const OVL=[
  {id:'lcz',n:'Zones climatiques locales (sensibilité à la chaleur)',k:'poly',a:.42,cols:['#8c0000','#d10000','#ff0000','#bf4d00','#ff6600','#ff9955','#bcbcbc','#ffccaa','#006a00','#00aa00','#648525','#b9db79','#4a4a4a','#fbf7ae','#6a6aff'],lab:['LCZ 1 : compact, grande hauteur','LCZ 2 : compact, hauteur moyenne','LCZ 3 : compact, faible hauteur','LCZ 4 : ouvert, grande hauteur','LCZ 5 : ouvert, hauteur moyenne','LCZ 6 : ouvert, faible hauteur','LCZ 8 : grands bâtiments bas','LCZ 9 : bâti épars','LCZ A : arbres denses','LCZ B : arbres épars','LCZ C : arbustes','LCZ D : végétation basse','LCZ E : sol minéral, imperméable','LCZ F : sol nu','LCZ G : eau']},
  {id:'frais',n:'Îlots de fraîcheur : espaces verts',k:'poly',a:.5,cols:['#1a9e77','#8fd19e','#e9e29b'],lab:['Très ombragé, frais (plus de 50 % de végétation haute)','Partiellement ombragé (25 à 50 %)','Peu ombragé (moins de 25 %, frais la nuit seulement)']},
  {id:'fraiq',n:'Îlots de fraîcheur : équipements',k:'pt',cols:['#4cc9f0','#c7a6ff','#9ef01a'],lab:['Eau : piscines, baignades, bains-douches','Intérieurs frais : musées, bibliothèques, mairies, lieux de culte','Brumisateurs et ombrières']}]},
+{g:'Réseaux urbains',items:[
+ {id:'rcu',n:'Réseau de chaleur (CPCU, puis Énergies du Grand Paris en 2027)',k:'line',lwa:1.6,cols:['#ef6c3a','#f4a259','#ffd6a5'],lab:['Réseau de chaleur de Paris : CPCU jusqu\'au 31/12/2026, Énergies du Grand Paris ensuite (vapeur et eau chaude)','Autre réseau de chaleur (réseau local ou de commune voisine)','Extension en construction ou en projet']},
+ {id:'rfu',n:'Réseau de froid (Fraîcheur de Paris)',k:'line',lwa:1.6,cols:['#38bdf8','#a5d8ff'],lab:['Fraîcheur de Paris (eau glacée, climatisation)','Autre réseau de froid']},
+ {id:'pdp',n:'Périmètre de raccordement obligatoire au réseau de chaleur',k:'poly',a:.16,cols:['#ef6c3a','#f4a259'],lab:['Périmètre de développement prioritaire du réseau de Paris','Périmètre d\'une commune voisine']}]},
 {g:'Sous-sol et risques',items:[
  {id:'carr',n:'Carrières (secteurs de risque)',k:'poly',a:.45,cols:['#d4a373'],lab:['Secteur']},
  {id:'gyps',n:'Gypse (secteurs de risque)',k:'poly',a:.45,cols:['#e5e5e5'],lab:['Secteur']},
@@ -101,7 +105,7 @@ const OVL=[
 const OVO=[];for(const g of OVL)for(const o of g.items){o.on=false;o.d=null;OVO.push(o);}
 const BASEOV=[{id:'trot',n:'Trottoirs',k:'poly',a:.11,noline:true,cols:['#c3c9cf'],lab:['Emprise des trottoirs (plan de voirie)'],minK:.45,base:true},{id:'tpl',n:'Terre-pleins',k:'poly',a:.14,noline:true,cols:['#9fb59a'],lab:['Terre-plein'],minK:.45,base:true}];
 for(const o of BASEOV.slice().reverse()){o.on=true;o.d=null;OVO.unshift(o);}
-ORG.trot=ORG.tpl='Ville de Paris';
+ORG.trot=ORG.tpl='Ville de Paris';ORG.rcu=ORG.rfu=ORG.pdp='France Chaleur Urbaine (exploitants, ADEME)';
 function decPath(p){const n=p.length>>1,a=new Float64Array(n*2);let x=p[0],y=p[1];a[0]=x/10;a[1]=y/10;for(let i=1;i<n;i++){x+=p[2*i];y+=p[2*i+1];a[2*i]=x/10;a[2*i+1]=y/10;}return a;}
 const OCELL=700,ATLBG='#f2ecdd',ATLFONT='"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","Hoefler Text",Georgia,"Times New Roman",serif';
 function cellPath(d,rings,c){const a=rings[0];let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const r of rings)for(let i=0;i<r.length;i+=2){const x=r[i],y=r[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
@@ -235,6 +239,7 @@ function ovTip(x,y){
   ['eau','inondation','crue','seine','ppri','risque','risques'],
   ['sol','sous','carriere','carrieres','gypse','dissolution','fouilles','archeologie','geologie','relief','altitude','courbes','risques'],
   ['energie','dpe','carbone','co2','bdnb','chauffage','thermique','renovation','ges'],
+  ['reseau','reseaux','chaleur','chauffage','urbain','cpcu','vapeur','froid','fraicheur','climatisation','clim','raccordement','energie','egp','grand','concessionnaire'],
   ['usage','usages','commerce','commerces','bureau','bureaux','logement','logements','activite','bdcom','typologie'],
   ['tourisme','touristique','hotel','hotels','airbnb','meuble','meubles','hebergement','location'],
   ['permis','autorisation','autorisations','dossier','dossiers','instruction','demolir','cvp','commission'],

@@ -8,7 +8,7 @@ import argparse, sys, os, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import *
 from engine import Step, Engine
-import step_base, step_ban, step_urba, step_misc, step_plu, step_usage, step_bdnb, step_cad, step_climat, step_tour, step_transport, step_osm_metro, step_culture, step_bouchaud, step_sirene, step_proprio, step_site
+import step_base, step_ban, step_urba, step_misc, step_plu, step_usage, step_bdnb, step_cad, step_climat, step_tour, step_transport, step_osm_metro, step_culture, step_bouchaud, step_reseaux, step_sirene, step_proprio, step_site
 
 def check(st, prev=None):
     """Garde-fous : on refuse de publier un résultat manifestement incomplet."""
@@ -42,6 +42,7 @@ STEPS = [
     Step('transport', lambda st, c: step_transport.run(st), 'full', dates=['tcf'], files=['ov_tcf.json', 'ov_bus.json', 'ov_gare.json', 'ov_acc.json', 'gares.json'], label='Transports'),
     Step('tour', lambda st, c: step_tour.run(st, c['ban'], c['done']), 'full', files=['ov_hot.json', 'ov_cu.json', 'ov_abnb.json'], label='Hébergement touristique'),
     Step('climat', lambda st, c: step_climat.run(st), 'full', dates=['frais'], files=['ov_frais.json', 'ov_fraiq.json'], label='Îlots de fraîcheur'),
+    Step('reseaux', lambda st, c: step_reseaux.run(st), 30, dates=['fcu'], files=['ov_rcu.json', 'ov_rfu.json', 'ov_pdp.json'], label='Réseaux de chaleur et de froid (France Chaleur Urbaine)'),
     Step('filet', lambda st, c: step_plu.filet(st), None, files=['ov_filet.json'], label='Filets de couleur (outil Coupe)'),
     Step('sirene', lambda st, c: step_sirene.run(st, c['ban']), 25, dates=['sir'], streams=SIR, force=_sirene_absente, label='Sirene (comptages)'),
     Step('proprio', lambda st, c: step_proprio.run(st), 90, version=2, dates=['own'], streams={'own': 'B', 'own_n': 'H'}, arr={'o': 'b', 'oan': 'g'},
