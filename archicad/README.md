@@ -1,37 +1,34 @@
 # Paris-graphie pour ArchiCAD
 
-Pose dans le projet ArchiCAD ouvert le contexte urbain d'une adresse parisienne, à partir des mêmes données ouvertes que [Paris-graphie](https://paris-graphie.bouchaudarchitectes.com/) :
+Importe dans le projet ArchiCAD ouvert ce que l'on voit sur [Paris-graphie](https://paris-graphie.bouchaudarchitectes.com/), avec la même carte et les mêmes calques :
 
-- **bâtiments voisins** (emprises de l'Apur) en volumes (Morphs) à leur hauteur médiane, posés sur l'altitude du sol relevée par l'Apur ; en option, le surcroît jusqu'à la hauteur maximale sur un calque à part ;
-- **terrain** (RGE ALTI de l'IGN) en une dalle modelée ;
-- **coupe AA'** : collez le lien d'une coupe Paris-graphie (bouton « Lien » de la fenêtre Coupe) et la coupe est recréée comme coupe ArchiCAD, au même endroit, avec la même profondeur. Les coupes d'ArchiCAD restant liées au modèle, elles se cotent et se mettent à jour comme d'habitude.
+- **plan 2D** d'une zone tracée à la souris : bâtiments et calques affichés, comme l'export DXF, en traits et textes ;
+- **bâtiments en volumes** (Morphs) à leur hauteur médiane, posés sur le sol relevé par l'Apur ; en option, le surcroît jusqu'à la hauteur maximale ;
+- **terrain** (relief de Paris-graphie, au pas de 10 m) en une dalle modelée ;
+- **coupe AA'** : depuis la fenêtre Coupe, bouton « ArchiCAD », la coupe est créée dans une nouvelle feuille de travail.
 
-Chaque famille est sur son calque (« Paris-graphie - Bâti… », « Paris-graphie - Terrain IGN »), facile à masquer ou à supprimer.
+Tout est posé dans le calque ArchiCAD. Rien n'est géoréférencé : on choisit l'origine (0,0) du projet, au centre de la zone ou en cliquant un point de la carte, et le 0 du projet en m NGF (proposé : le sol à l'origine, arrondi au mètre).
 
 ## Installer
 
 1. **Add-on Tapir** pour ArchiCAD 25 à 28 : <https://github.com/ENZYME-APD/tapir-archicad-automation> (Options > Gestionnaire d'Add-On).
-2. **Python 3** : <https://www.python.org/downloads/> (sur Windows, cocher « Add python.exe to PATH »). Rien d'autre à installer : le script n'utilise que la bibliothèque standard (le Python fourni avec macOS convient aussi).
+2. **Python 3** : <https://www.python.org/downloads/> (sur Windows, cocher « Add python.exe to PATH »). Le script n'utilise que la bibliothèque standard ; le Python fourni avec macOS convient.
 3. Télécharger ce dossier `archicad/`.
 
 ## Lancer
 
 ArchiCAD ouvert sur un projet, puis au choix :
 
+- depuis la **palette Tapir** d'ArchiCAD, en ajoutant ce dossier aux scripts, puis `paris_graphie_archicad.py` ;
 - **Mac** : double-cliquer `Paris-graphie ArchiCAD.command` (la première fois : clic droit > Ouvrir) ;
-- **Windows** : double-cliquer `Paris-graphie ArchiCAD.bat` ;
-- ou depuis la palette Python ou la palette Tapir d'ArchiCAD, en ajoutant ce dossier ;
-- ou en ligne de commande : `python3 paris_graphie_archicad.py "65 bis rue La Fayette" 100`.
+- **Windows** : double-cliquer `Paris-graphie ArchiCAD.bat`.
 
-Une page s'ouvre dans votre navigateur (le programme tourne sur votre ordinateur, rien ne part ailleurs qu'aux services de données ouvertes) : elle demande l'adresse (ou un lien Paris-graphie), le rayon (50 à 300 m) et ce qu'il faut importer. Laissez la fenêtre du Terminal ouverte pendant l'import, puis fermez-la.
+Paris-graphie s'ouvre dans le navigateur, à l'adresse http://127.0.0.1:19790, avec un bandeau « Mode ArchiCAD » et le nom du projet. Le script sert de relais entre la page et ArchiCAD : laissez sa fenêtre ouverte pendant le travail.
 
-## Coordonnées
-
-- Plan : Lambert 93 ramené à une origine locale (le point visé, arrondi au mètre), rappelée à la fin de l'import pour recaler d'autres fichiers.
-- Altitudes : NGF IGN69. Le 0 du projet vaut par défaut le sol au point visé, arrondi au mètre ; on peut le fixer (par exemple au 0 NGF d'un relevé de géomètre).
+Pour le plan : bouton Export (flèche vers le bas) > ArchiCAD, tracer la zone, régler l'origine, le 0 et les éléments, puis « Envoyer à ArchiCAD ». Pour la coupe : tracer la coupe comme d'habitude, puis « ArchiCAD » dans sa fenêtre.
 
 ## Limites
 
-Volumes simplifiés (emprise extrudée, toit plat), hauteurs de l'Apur, terrain au pas de 4 m ou plus : un contexte d'esquisse, pas un relevé. Données : Apur (ODbL), IGN (Licence Ouverte), Base Adresse Nationale (Licence Ouverte).
+Volumes simplifiés (emprise extrudée, toit plat), hauteurs de l'Apur, terrain au pas de 10 m : un contexte d'esquisse, pas un relevé. Données : Apur (ODbL), Ville de Paris, IGN (Licence Ouverte), Base Adresse Nationale (Licence Ouverte).
 
 Bouchaud Architectes · contact : h.bokobza@bouchaudarchitectes.com

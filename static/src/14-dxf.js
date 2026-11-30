@@ -9,14 +9,14 @@ const ACI=(()=>{const L=[[1,[255,0,0]],[2,[255,255,0]],[3,[0,255,0]],[4,[0,255,2
  for(let g=0;g<6;g++)L.push([250+g,[51+g*41,51+g*41,51+g*41].map(x=>Math.min(255,x))]);
  return h=>{const v=parseInt((h||'#888888').slice(1,7),16),r=v>>16&255,g=v>>8&255,b=v&255;let best=7,bd=1e9;for(const [i,c] of L){const d=(c[0]-r)**2+(c[1]-g)**2+(c[2]-b)**2;if(d<bd){bd=d;best=i;}}return best;};})();
 function lname(s){s=String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_|_$/g,'');return (s||'CALQUE').slice(0,31);}
-async function geoDxf(R){if(showLbl)await loadLbl();
+async function geoDxf(R,sink){if(showLbl)await loadLbl();
  const [X0,Y0,X1,Y1]=R,LY=new Map(),ENT=[];
  const kx=111320*Math.cos(H.lat0*Math.PI/180),toL=(x,y)=>L93(H.lon0+x/kx,H.lat0+y/110574);
  const lay=(nm,col)=>{nm=lname(nm);if(!LY.has(nm))LY.set(nm,ACI(col));return nm;};
  const f=v=>v.toFixed(3);
- const pl=(layer,pts,closed)=>{if(pts.length<2)return;ENT.push('0\nPOLYLINE\n8\n'+layer+'\n66\n1\n70\n'+(closed?1:0)+'\n10\n0\n20\n0\n30\n0');
+ const pl=(layer,pts,closed)=>{if(pts.length<2)return;if(sink)return sink.pl(layer,pts,closed);ENT.push('0\nPOLYLINE\n8\n'+layer+'\n66\n1\n70\n'+(closed?1:0)+'\n10\n0\n20\n0\n30\n0');
   for(const [x,y] of pts){const [a,b]=toL(x,y);ENT.push('0\nVERTEX\n8\n'+layer+'\n10\n'+f(a)+'\n20\n'+f(b)+'\n30\n0');}ENT.push('0\nSEQEND\n8\n'+layer);};
- const tx=(layer,x,y,h,s,rot)=>{const [a,b]=toL(x,y);ENT.push('0\nTEXT\n8\n'+layer+'\n10\n'+f(a)+'\n20\n'+f(b)+'\n30\n0\n40\n'+h+'\n1\n'+String(s).replace(/[\r\n]/g,' ')+(rot?'\n50\n'+rot:'')+'\n72\n1\n11\n'+f(a)+'\n21\n'+f(b)+'\n31\n0');};
+ const tx=(layer,x,y,h,s,rot)=>{if(sink)return sink.tx(layer,x,y,h,s,rot);const [a,b]=toL(x,y);ENT.push('0\nTEXT\n8\n'+layer+'\n10\n'+f(a)+'\n20\n'+f(b)+'\n30\n0\n40\n'+h+'\n1\n'+String(s).replace(/[\r\n]/g,' ')+(rot?'\n50\n'+rot:'')+'\n72\n1\n11\n'+f(a)+'\n21\n'+f(b)+'\n31\n0');};
  const inB=b=>b[2]>=X0&&b[0]<=X1&&b[3]>=Y0&&b[1]<=Y1;
  // cadre de la zone
  pl(lay('CADRE_ZONE','#ff0000'),[[X0,Y0],[X1,Y0],[X1,Y1],[X0,Y1]],true);
@@ -47,6 +47,7 @@ async function geoDxf(R){if(showLbl)await loadLbl();
  if(showLbl&&LBL){const LR=lay('NOMS_DE_RUES','#ffffff'),LN=lay('NUMEROS','#e8c06a');
   for(const l of LBL.s||[]){const [x,y,ang,nm]=l;if(x<X0||x>X1||y<Y0||y>Y1)continue;tx(LR,x,y,3,nm,ang);}
   for(const q of LBL.n||[]){const x=q[0]/2,y=q[1]/2;if(x<X0||x>X1||y<Y0||y>Y1)continue;tx(LN,x,y,1.6,q[2]);}}
+ if(sink)return {nb,no};
  // cartouche
  const [la0,lo0]=[H.lat0+Y0/110574,H.lon0+X0/kx],now=new Date();
  const LI=lay('INFO','#ffffff');

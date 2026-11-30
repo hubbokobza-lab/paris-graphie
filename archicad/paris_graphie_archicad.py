@@ -1,23 +1,18 @@
 #!/usr/bin/env python3
-"""Paris-graphie pour ArchiCAD (Bouchaud Architectes) : contexte urbain d'une adresse parisienne dans le projet ouvert.
+"""Paris-graphie pour ArchiCAD (Bouchaud Architectes).
 
-Ce qu'il pose, sur des calques « Paris-graphie » :
-  - les bâtiments voisins (emprises Apur) extrudés à leur hauteur médiane (et, en option, à leur hauteur maximale),
-    posés sur l'altitude médiane du sol relevée par l'Apur ;
-  - le terrain (RGE ALTI de l'IGN) sous forme d'une dalle modelée (Morph) ;
-  - la coupe AA' d'un lien Paris-graphie (« Copier le lien de la coupe »), comme coupe ArchiCAD.
+Lancé depuis la palette Tapir d'ArchiCAD (ou en double-cliquant le lanceur), ce relais ouvre Paris-graphie dans le navigateur,
+en « mode ArchiCAD » : la page est servie depuis cet ordinateur (127.0.0.1), et ce que l'on choisit d'importer
+(zone du plan en 2D, bâtiments en volumes, terrain, coupe AA' en feuille de travail) est envoyé ici puis créé dans le projet
+ouvert par l'add-on Tapir, dans le calque ArchiCAD. Rien n'est géoréférencé : l'origine (0,0) et le 0 du projet (en m NGF)
+sont choisis dans la page.
 
-Coordonnées : Lambert 93 ramené à une origine locale (le point visé, arrondi au mètre), affichée en fin d'import.
-Altitudes : NGF IGN69 ; le 0 du projet est réglable (par défaut, le sol au point visé arrondi au mètre).
-Données ouvertes : Apur (ODbL), IGN (Licence Ouverte), Base Adresse Nationale (Licence Ouverte).
-
-Prérequis : ArchiCAD (25 et plus) avec l'add-on Tapir, Python 3 (bibliothèque standard seulement).
-Lancement : palette Tapir ou palette Python d'ArchiCAD, ou en ligne de commande (python3 paris_graphie_archicad.py).
-Contact : h.bokobza@bouchaudarchitectes.com
+Prérequis : ArchiCAD 25 ou plus récent avec l'add-on Tapir, Python 3 (bibliothèque standard seulement).
+Données ouvertes : Apur (ODbL), Ville de Paris, IGN (Licence Ouverte), BAN. Contact : h.bokobza@bouchaudarchitectes.com
 """
-import json, math, re, sys, threading, urllib.parse, urllib.request
+import json, math, re, sys, threading, urllib.error, urllib.parse, urllib.request
 
-VERSION = '1.2'
+VERSION = '2.0'
 UA = {'User-Agent': 'Paris-graphie-ArchiCAD/%s (Bouchaud Architectes)' % VERSION}
 APUR = 'https://carto2.apur.org/apur/rest/services/OPENDATA/EMPRISE_BATIE_PARIS/MapServer/0/query'
 GEOCODE = 'https://data.geopf.fr/geocodage/search'
@@ -46,61 +41,6 @@ def wgs(x, y):
     for _ in range(8):
         s = math.sin(p); p = 2 * math.atan(math.exp(L) * ((1 + E * s) / (1 - E * s)) ** (E / 2)) - math.pi / 2
     return lon, math.degrees(p)
-
-# ------------------------------------------------------------------ entrée : adresse ou lien Paris-graphie
-def parse_entry(txt):
-    """-> (x, y, label, coupe) en Lambert 93 ; coupe = ((xa, ya), (xb, yb)) ou None."""
-    txt = txt.strip()
-    if '://' in txt or txt.startswith('?'):
-        q = urllib.parse.parse_qs(urllib.parse.urlparse(txt).query)
-        if 'coupe' in q:
-            v = [float(t) for t in q['coupe'][0].split(',')]
-            a, b = l93(v[0], v[1]), l93(v[2], v[3])
-            d = v[4] if len(v) > 4 and v[4] > 0 else 20
-            return (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 'coupe AA\' du lien Paris-graphie', (a, b, d)
-        if 'b' in q:
-            lo, la = [float(t) for t in q['b'][0].split(',')]
-            x, y = l93(lo, la); return x, y, 'bâtiment du lien Paris-graphie', None
-        raise ValueError('lien Paris-graphie sans bâtiment ni coupe (paramètre b= ou coupe=)')
-    m = re.match(r'^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)\s*$', txt)
-    if m:
-        a, b = float(m.group(1)), float(m.group(2))
-        if a > 1000: return a, b, 'coordonnées Lambert 93', None
-        lon, lat = (a, b) if a < b else (b, a)
-        x, y = l93(lon, lat); return x, y, 'coordonnées', None
-    q = txt if re.search(r'paris|750\d\d', txt, re.I) else txt + ' Paris'
-    if len(re.sub(r'[^A-Za-zÀ-ÿ]', '', txt)) < 3: raise ValueError('saisissez une adresse à Paris (par exemple « 65 bis rue La Fayette ») ou un lien Paris-graphie')
-    try: r = get(GEOCODE + '?' + urllib.parse.urlencode({'q': q, 'limit': 1, 'index': 'address'}))
-    except Exception as ex: raise ValueError('adresse non reconnue (%s) : %s' % (txt, ex))
-    if not r.get('features'): raise ValueError('adresse introuvable : %s' % txt)
-    p = r['features'][0]['properties']
-    if not str(p.get('citycode', '')).startswith('751'): raise ValueError('adresse hors de Paris : %s' % p.get('label'))
-    return float(p['x']), float(p['y']), p['label'], None
-
-# ------------------------------------------------------------------ données
-def buildings(x, y, r, log):
-    env = {'xmin': x - r, 'ymin': y - r, 'xmax': x + r, 'ymax': y + r, 'spatialReference': {'wkid': 2154}}
-    base = {'where': '1=1', 'geometry': json.dumps(env), 'geometryType': 'esriGeometryEnvelope', 'inSR': 2154, 'outSR': 2154,
-            'spatialRel': 'esriSpatialRelIntersects', 'outFields': 'OBJECTID,h_med,h_max,al_med_mnt,an_const', 'f': 'json',
-            'orderByFields': 'OBJECTID', 'resultRecordCount': 1000}
-    out = []; off = 0
-    while True:
-        d = get(APUR + '?' + urllib.parse.urlencode(dict(base, resultOffset=off)))
-        f = d.get('features', [])
-        out += f; off += len(f)
-        if not f or not d.get('exceededTransferLimit'): break
-    log('Apur : %d bâtiments dans un carré de %d m de côté' % (len(out), 2 * r))
-    return out
-
-def elevations(pts, log):
-    """Altitudes IGN (RGE ALTI, NGF IGN69) de points Lambert 93, par paquets."""
-    z = []
-    for i in range(0, len(pts), 120):
-        ll = [wgs(*p) for p in pts[i:i + 120]]
-        u = ALTI + '?' + urllib.parse.urlencode({'lon': '|'.join('%.6f' % a for a, _ in ll), 'lat': '|'.join('%.6f' % b for _, b in ll),
-                                                 'resource': 'ign_rge_alti_wld', 'zonly': 'true', 'delimiter': '|'})
-        z += [v if v > -100 else None for v in get(u)['elevations']]
-    return z
 
 # ------------------------------------------------------------------ géométrie
 def area(ring): return sum(ring[i][0] * ring[i - 1][1] - ring[i - 1][0] * ring[i][1] for i in range(len(ring))) / 2
@@ -200,125 +140,170 @@ class AC:
             if a.get('name') in names: out[a['name']] = int(a['index'])
         return out
 
-# ------------------------------------------------------------------ import
-def run(entry, radius, opts, log, z0_user=None):
-    x, y, label, coupe = parse_entry(entry)
-    log('Point visé : %s (Lambert 93 %.1f, %.1f)' % (label, x, y))
-    ac = AC(); log('ArchiCAD trouvé (port %d)' % ac.port)
-    OX, OY = round(x), round(y)
-    feats = buildings(x, y, radius, log)
-    zg = elevations([(x, y)], log)[0]
-    Z0 = z0_user if z0_user is not None else (round(zg) if zg is not None else 35.0)
-    log('Origine du projet : X = %d, Y = %d (Lambert 93) ; 0 du projet = %.2f m NGF (sol au point visé : %s m)' % (OX, OY, Z0, '%.2f' % zg if zg is not None else '?'))
-    lay = ac.layers([LAYERS[k] for k in ('bati', 'batimax', 'terrain') if opts.get(k)])
-    made = 0; fails = 0
-    if opts.get('bati') or opts.get('batimax'):
-        for key, hk in (('bati', 'h_med'), ('batimax', 'h_max')):
-            if not opts.get(key): continue
-            M = []; made = 0
-            for f in feats:
-                a = f.get('attributes', {}); h = a.get(hk) or a.get('h_med'); zs = a.get('al_med_mnt')
-                if not h or h <= 0 or zs is None: continue
-                if key == 'batimax' and (a.get('h_max') or 0) <= (a.get('h_med') or 0) + 0.5: continue
-                for outer, holes in parts(f['geometry'].get('rings', [])):
-                    loc = lambda r: [(p[0] - OX, p[1] - OY) for p in r]
-                    zb_ = zs - Z0 + (a.get('h_med') if key == 'batimax' else 0)
-                    M.append({'basePoint': {'x': 0, 'y': 0, 'z': 0}, 'body': prism(loc(outer), [loc(h_) for h_ in holes], zb_, zs - Z0 + h),
-                              'layerIndex': lay.get(LAYERS[key]), 'id': 'PG-%s' % a.get('OBJECTID', '')})
-            for i in range(0, len(M), 150):
-                try: ac.tapir('CreateMorphs', {'morphsData': M[i:i + 150]}); made += len(M[i:i + 150])
-                except Exception as e:
-                    for m in M[i:i + 150]:      # paquet refusé : un par un, pour ne perdre que les volumes invalides
-                        try: ac.tapir('CreateMorphs', {'morphsData': [m]}); made += 1
-                        except Exception: fails += 1
-            log('Bâti (%s) : %d volumes posés' % ('hauteur médiane' if hk == 'h_med' else 'hauteur maximale', made))
-    if opts.get('terrain'):
-        st = max(4.0, radius / 30.0); n = int(2 * radius / st) + 1
-        xs = [x - radius + i * st for i in range(n)]; ys = [y - radius + j * st for j in range(n)]
-        log('Terrain IGN : %d points à interroger…' % (n * n))
-        zz = elevations([(a, b) for b in ys for a in xs], log)
-        good = [v for v in zz if v is not None] or [Z0]
-        Z = [[(zz[j * n + i] if zz[j * n + i] is not None else min(good)) - Z0 for i in range(n)] for j in range(n)]
-        body = terrain_body([a - OX for a in xs], [b - OY for b in ys], Z, min(good) - Z0 - 3)
-        ac.tapir('CreateMorphs', {'morphsData': [{'basePoint': {'x': 0, 'y': 0, 'z': 0}, 'body': body, 'layerIndex': lay.get(LAYERS['terrain']), 'id': 'PG-terrain'}]})
-        log('Terrain : maillage de %d × %d points, pas de %.0f m, sous-face à 3 m sous le point le plus bas' % (n, n, st))
-    if coupe and opts.get('coupe'):
-        (xa, ya), (xb, yb), dep = coupe
-        ac.tapir('CreateSections', {'sectionsData': [{'startCoordinate': {'x': xa - OX, 'y': ya - OY}, 'endCoordinate': {'x': xb - OX, 'y': yb - OY},
-                                                     'depth': dep, 'name': "Paris-graphie AA'", 'id': "A/A'"}]})
-        log("Coupe AA' créée (profondeur %g m, vue vers la gauche du trait, comme sur Paris-graphie)" % dep)
-    if fails: log('%d volumes refusés par ArchiCAD (emprises Apur invalides), ignorés' % fails)
-    log('Terminé. Données ouvertes : Apur (emprises et hauteurs, ODbL), IGN (RGE ALTI, Licence Ouverte), BAN.')
+# ------------------------------------------------------------------ DXF (exports de Paris-graphie) -> primitives
+def dxf_parse(txt):
+    """POLYLINE/VERTEX, LWPOLYLINE, LINE et TEXT d'un DXF R12 -> (polylignes [(pts, fermé, calque)], textes [(x, y, h, texte, angle°, calque)])."""
+    L = txt.replace('\r\n', '\n').split('\n'); pairs = [(L[i].strip(), L[i + 1]) for i in range(0, len(L) - 1, 2)]
+    polys, texts = [], []; i = 0; n = len(pairs)
+    def ent(i):
+        d = {}; j = i + 1
+        while j < n and pairs[j][0] != '0':
+            d.setdefault(pairs[j][0], []).append(pairs[j][1]); j += 1
+        return d, j
+    while i < n:
+        c, v = pairs[i]
+        if c != '0': i += 1; continue
+        if v == 'POLYLINE':
+            d, i = ent(i); pts = []; closed = int((d.get('70') or ['0'])[0]) & 1; lay = (d.get('8') or [''])[0]
+            while i < n and pairs[i] == ('0', 'VERTEX'):
+                dv, i = ent(i)
+                try: pts.append((float(dv['10'][0]), float(dv['20'][0])))
+                except (KeyError, ValueError): pass
+            if i < n and pairs[i] == ('0', 'SEQEND'): _, i = ent(i)
+            if len(pts) >= 2: polys.append((pts, bool(closed), lay))
+        elif v == 'LINE':
+            d, i = ent(i)
+            try: polys.append(([(float(d['10'][0]), float(d['20'][0])), (float(d['11'][0]), float(d['21'][0]))], False, (d.get('8') or [''])[0]))
+            except (KeyError, ValueError): pass
+        elif v == 'TEXT':
+            d, i = ent(i)
+            try: texts.append((float(d['10'][0]), float(d['20'][0]), float((d.get('40') or ['1'])[0]), d['1'][0], float((d.get('50') or ['0'])[0]), (d.get('8') or [''])[0]))
+            except (KeyError, ValueError): pass
+        else: i += 1
+    return polys, texts
 
-# ------------------------------------------------------------------ interface (page web locale : marche avec n'importe quel Python, Mac et Windows)
-PAGE = """<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Paris-graphie pour ArchiCAD</title>
-<style>body{font:15px -apple-system,Segoe UI,Inter,sans-serif;background:#f9fafb;color:#1d2a36;max-width:640px;margin:40px auto;padding:0 20px}
-h1{font-size:22px;margin:0 0 4px;color:#1a486a}p.s{color:#55606b;margin:0 0 22px}label{display:block;margin:10px 0 4px;font-weight:600}
-input[type=text]{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #c9d2da;border-radius:8px;font-size:15px}
-.r{display:flex;gap:18px;align-items:end;flex-wrap:wrap}.r>div{flex:1}select,input.z{padding:8px;border:1px solid #c9d2da;border-radius:8px;font-size:15px;width:100%;box-sizing:border-box}
-.c{margin:14px 0}.c label{font-weight:400;display:flex;gap:8px;align-items:center;margin:6px 0}
-button{background:#1a486a;color:#fff;border:0;border-radius:999px;padding:11px 22px;font-size:15px;font-weight:600;cursor:pointer}button:disabled{opacity:.5}
-pre{background:#0f1a24;color:#dbe3e9;border-radius:8px;padding:12px 14px;white-space:pre-wrap;min-height:120px;font:12.5px Menlo,Consolas,monospace}
-small{color:#8a96a3}</style></head><body>
-<h1>Paris-graphie pour ArchiCAD</h1><p class="s">Contexte urbain d'une adresse parisienne dans le projet ArchiCAD ouvert (données ouvertes Apur, IGN, BAN).</p>
-<label for="e">Adresse à Paris, ou lien Paris-graphie (bâtiment ou coupe AA')</label><input type="text" id="e" placeholder="65 bis rue La Fayette" autofocus>
-<div class="r"><div><label for="r">Rayon</label><select id="r"><option>50</option><option selected>100</option><option>150</option><option>200</option><option>300</option></select></div>
-<div><label for="z">0 du projet en m NGF <small>(vide : sol au point visé)</small></label><input class="z" id="z" type="text"></div></div>
-<div class="c"><label><input type="checkbox" id="bati" checked> Bâtiments à leur hauteur médiane (Apur)</label>
-<label><input type="checkbox" id="batimax"> Surcroît jusqu'à la hauteur maximale (calque à part)</label>
-<label><input type="checkbox" id="terrain" checked> Terrain (IGN RGE ALTI)</label>
-<label><input type="checkbox" id="coupe" checked> Coupe AA' si le lien en contient une</label></div>
-<button id="go">Importer dans ArchiCAD</button><pre id="log">ArchiCAD doit être ouvert sur un projet, avec l'add-on Tapir.</pre>
-<small>Bouchaud Architectes · v__V__ · fermez cet onglet et la fenêtre du Terminal quand vous avez fini.</small>
-<script>const $=i=>document.getElementById(i);let t=null;
-$('e').onkeydown=e=>{if(e.key==='Enter')$('go').click();};
-$('go').onclick=async()=>{$('go').disabled=true;$('log').textContent='';
- const b={entry:$('e').value,radius:+$('r').value,z0:$('z').value,opts:{bati:$('bati').checked,batimax:$('batimax').checked,terrain:$('terrain').checked,coupe:$('coupe').checked}};
- await fetch('/run',{method:'POST',body:JSON.stringify(b)});
- t=setInterval(async()=>{const j=await fetch('/log').then(r=>r.json()).catch(()=>null);if(!j)return;$('log').textContent=j.lines.join('\\n');if(j.done){clearInterval(t);$('go').disabled=false;}},500);};
-</script></body></html>"""
+def parts_local(rings):
+    """Anneaux d'un bâtiment (sens quelconque) -> [(extérieur CCW, [trous CW])], trous trouvés par inclusion."""
+    rs = [c for c in (clean(r) for r in rings) if c]
+    rs.sort(key=lambda r: -abs(area(r)))
+    outs = []
+    for r in rs:
+        host = next((o for o in outs if inside(r[0], o[0]) and abs(area(r)) < abs(area(o[0]))), None)
+        if host is not None and not any(inside(r[0], h) for h in host[1]): host[1].append(r)
+        else: outs.append([r, []])
+    res = []
+    for o, hs in outs:
+        o = o if area(o) > 0 else o[::-1]
+        res.append((o, [h if area(h) < 0 else h[::-1] for h in hs]))
+    return res
 
-def ui():
+LAYER = 1           # calque « Calque ArchiCAD » (index 1 dans tout projet)
+TEXT_MM = 5.0       # hauteur des textes : 1 m de hauteur dans le DXF -> 5 mm sur le papier
+
+def import_plan(ac, q):
+    out = {'lines': 0, 'texts': 0, 'morphs': 0, 'terrain': False, 'failed': 0}
+    ox, oy = q.get('origin93') or (0, 0)
+    if q.get('dxf'):
+        polys, texts = dxf_parse(q['dxf'])
+        P = [{'coordinates': [{'x': round(x - ox, 3), 'y': round(y - oy, 3)} for x, y in (pts + [pts[0]] if closed else pts)], 'layerIndex': LAYER} for pts, closed, lay in polys if lay != 'CADRE_ZONE']
+        for i in range(0, len(P), 400):
+            try: ac.tapir('CreatePolylines', {'polylinesData': P[i:i + 400]}); out['lines'] += len(P[i:i + 400])
+            except Exception: out['failed'] += len(P[i:i + 400])
+        T = [{'coordinate': {'x': round(x - ox, 3), 'y': round(y - oy, 3), 'z': 0}, 'text': s_, 'height': round(max(1.0, h * TEXT_MM), 1),
+              'angle': math.radians(a), 'layerIndex': LAYER} for x, y, h, s_, a, lay in texts if s_.strip() and lay != 'INFO']
+        for i in range(0, len(T), 300):
+            try: ac.tapir('CreateTexts', {'textsData': T[i:i + 300]}); out['texts'] += len(T[i:i + 300])
+            except Exception: out['failed'] += len(T[i:i + 300])
+    M = []
+    for m in q.get('morphs') or []:
+        for outer, holes in parts_local(m['rings']):
+            if m['z1'] - m['z0'] < 0.2: continue
+            M.append({'basePoint': {'x': 0, 'y': 0, 'z': 0}, 'body': prism(outer, holes, m['z0'], m['z1']), 'layerIndex': LAYER, 'id': m.get('id')})
+    for i in range(0, len(M), 150):
+        try: ac.tapir('CreateMorphs', {'morphsData': M[i:i + 150]}); out['morphs'] += len(M[i:i + 150])
+        except Exception:
+            for m in M[i:i + 150]:
+                try: ac.tapir('CreateMorphs', {'morphsData': [m]}); out['morphs'] += 1
+                except Exception: out['failed'] += 1
+    t = q.get('terrain')
+    if t:
+        ac.tapir('CreateMorphs', {'morphsData': [{'basePoint': {'x': 0, 'y': 0, 'z': 0}, 'body': terrain_body(t['xs'], t['ys'], t['Z'], t['zbot']), 'layerIndex': LAYER, 'id': 'PG-terrain'}]})
+        out['terrain'] = True
+    return out
+
+def import_coupe(ac, q):
+    polys, texts = dxf_parse(q.get('dxf', ''))
+    name = (q.get('name') or "Coupe AA'")[:120]
+    r = ac.tapir('CreateWorksheets', {'worksheetsData': [{'name': name, 'referenceId': 'PG'}]})
+    ws = (r.get('worksheets') or r.get('results') or [r])[0]
+    db = ws.get('databaseId') or ws.get('worksheet', {}).get('databaseId')
+    if not db: raise RuntimeError('feuille de travail créée, mais sans identifiant de base renvoyé : %s' % json.dumps(r)[:300])
+    out = {'lines': 0, 'texts': 0, 'failed': 0, 'worksheet': name}
+    P = [{'coordinates': [{'x': round(x, 3), 'y': round(y, 3)} for x, y in (pts + [pts[0]] if closed else pts)]} for pts, closed, lay in polys]
+    for i in range(0, len(P), 400):
+        try: ac.tapir('CreatePolylines', {'polylinesData': P[i:i + 400], 'databaseId': db}); out['lines'] += len(P[i:i + 400])
+        except Exception: out['failed'] += len(P[i:i + 400])
+    T = [{'coordinate': {'x': round(x, 3), 'y': round(y, 3), 'z': 0}, 'text': s_, 'height': round(max(1.0, h * TEXT_MM), 1), 'angle': math.radians(a)} for x, y, h, s_, a, lay in texts if s_.strip()]
+    for i in range(0, len(T), 300):
+        try: ac.tapir('CreateTexts', {'textsData': T[i:i + 300], 'databaseId': db}); out['texts'] += len(T[i:i + 300])
+        except Exception: out['failed'] += len(T[i:i + 300])
+    return out
+
+# ------------------------------------------------------------------ relais : sert Paris-graphie en local et reçoit les imports
+SITE = 'https://paris-graphie.bouchaudarchitectes.com'
+
+def serve(open_browser=True):
     import http.server, webbrowser
-    st = {'lines': [], 'done': True}
+    ac_ = {'ac': None}
+    def ac():
+        if ac_['ac'] is None: ac_['ac'] = AC()
+        return ac_['ac']
+    def project():
+        try:
+            r = ac().tapir('GetProjectInfo', {})
+            return r.get('projectName') or r.get('projectLocation')
+        except Exception: return None
     class H(http.server.BaseHTTPRequestHandler):
+        protocol_version = 'HTTP/1.1'
         def log_message(self, *a): pass
-        def _send(self, code, body, ct):
-            b = body.encode('utf-8'); self.send_response(code); self.send_header('Content-Type', ct); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+        def _json(self, code, obj):
+            b = json.dumps(obj).encode('utf-8'); self.send_response(code); self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(b))); self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(b)
         def do_GET(self):
-            if self.path.startswith('/log'): self._send(200, json.dumps(st), 'application/json')
-            else: self._send(200, PAGE.replace('__V__', VERSION), 'text/html; charset=utf-8')
+            if self.path.startswith('/__archicad/status'):
+                try: ac(); return self._json(200, {'ok': True, 'port': ac().port, 'project': project(), 'version': VERSION})
+                except Exception as e: ac_['ac'] = None; return self._json(200, {'ok': False, 'error': str(e)})
+            try:
+                rq = urllib.request.Request(SITE + self.path, headers=UA)
+                with urllib.request.urlopen(rq, timeout=120) as r:
+                    body = r.read(); self.send_response(r.status)
+                    for k in ('Content-Type', 'Cache-Control', 'ETag', 'Last-Modified'):
+                        if r.headers.get(k): self.send_header(k, r.headers[k])
+            except urllib.error.HTTPError as e:
+                body = e.read() or b''; self.send_response(e.code); self.send_header('Content-Type', e.headers.get('Content-Type', 'text/plain'))
+            except Exception as e:
+                body = ('Paris-graphie injoignable : %s' % e).encode('utf-8'); self.send_response(502); self.send_header('Content-Type', 'text/plain; charset=utf-8')
+            self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
         def do_POST(self):
-            q = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))).decode('utf-8') or '{}')
-            if not st['done']: return self._send(409, '{}', 'application/json')
-            st['lines'] = []; st['done'] = False
-            def job():
-                try:
-                    z = str(q.get('z0') or '').strip().replace(',', '.')
-                    run(q.get('entry', ''), int(q.get('radius', 100)), q.get('opts', {}), st['lines'].append, float(z) if z else None)
-                except Exception as ex: st['lines'].append('Erreur : %s' % ex)
-                finally: st['done'] = True
-            threading.Thread(target=job, daemon=True).start(); self._send(200, '{}', 'application/json')
-    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); url = 'http://127.0.0.1:%d/' % srv.server_address[1]
-    print('Paris-graphie pour ArchiCAD : ouvrez %s (la page s\'ouvre normalement toute seule). Ctrl+C pour arrêter.' % url)
-    webbrowser.open(url)
+            if not self.path.startswith('/__archicad/import'): return self._json(404, {'ok': False})
+            try:
+                q = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))).decode('utf-8'))
+                res = import_coupe(ac(), q) if q.get('kind') == 'coupe' else import_plan(ac(), q)
+                print('Import %s : %s' % (q.get('kind'), res)); self._json(200, dict(res, ok=True))
+            except Exception as e:
+                ac_['ac'] = None; print('Erreur :', e); self._json(200, {'ok': False, 'error': str(e)})
+    srv = None
+    for port in range(19790, 19800):
+        try: srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), H); break
+        except OSError:
+            try:        # un relais tourne déjà sur ce port : on rouvre simplement la page
+                with urllib.request.urlopen('http://127.0.0.1:%d/__archicad/status' % port, timeout=2) as r: json.loads(r.read())
+                if open_browser: webbrowser.open('http://127.0.0.1:%d/' % port)
+                return
+            except Exception: continue
+    if srv is None: raise RuntimeError('aucun port libre entre 19790 et 19799')
+    url = 'http://127.0.0.1:%d/' % srv.server_address[1]
+    print('Paris-graphie pour ArchiCAD %s : %s (laissez cette fenêtre ouverte ; Ctrl+C pour arrêter)' % (VERSION, url))
+    if open_browser: webbrowser.open(url)
     try: srv.serve_forever()
     except KeyboardInterrupt: pass
 
 if __name__ == '__main__':
-    # Lancé depuis la palette Tapir (ou Python) d'ArchiCAD, le script reçoit le port de l'instance ArchiCAD (« --port 19723 » ou « 19723 ») :
-    # on le retient et on ouvre l'interface. Une adresse en argument lance l'import en ligne de commande.
-    args = sys.argv[1:]; words = []
-    i = 0
-    while i < len(args):
+    args = sys.argv[1:]; i = 0
+    while i < len(args):      # la palette Tapir passe le port de l'instance ArchiCAD
         a = args[i]
         if a in ('--port', '-p') and i + 1 < len(args) and args[i + 1].isdigit(): AC.PORT = int(args[i + 1]); i += 2; continue
-        if a.startswith('--port='): AC.PORT = int(a.split('=', 1)[1]); i += 1; continue
-        if a.isdigit() and 19723 <= int(a) <= 19743 and not words: AC.PORT = int(a); i += 1; continue
-        if not a.startswith('-'): words.append(a)
+        if a.startswith('--port='): AC.PORT = int(a.split('=', 1)[1])
+        elif a.isdigit() and 19723 <= int(a) <= 19743: AC.PORT = int(a)
         i += 1
-    if words:       # ligne de commande : python3 paris_graphie_archicad.py "65 bis rue La Fayette" [rayon]
-        r_ = int(words[1]) if len(words) > 1 and words[1].isdigit() else 100
-        run(words[0], r_, {'bati': True, 'terrain': True, 'coupe': True}, print)
-    else:
-        ui()
+    serve('--no-browser' not in args)

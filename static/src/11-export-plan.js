@@ -8,13 +8,13 @@ function xpOff(){XP=null;['#zp','#zx','#zpp'].forEach(q=>$(q).classList.remove('
 $('#zp').onclick=()=>{if(XP){xpOff();zpMenu(false);return;}zpMenu(zpm.hidden);};
 const xpStart=fmt=>{if(typeof XC!=='undefined'&&XC)xcOff();if(typeof MS!=='undefined'&&MS)msOff();XP={a:null,b:null,fmt};zpMenu(false);$('#zp').classList.add('on');cv.style.cursor='crosshair';
  xMsg('Tracez un rectangle',fmt==='pdf'?'Plan PDF vectoriel aux couleurs de la carte, calques affichés compris, non géoréférencé. Échap ou un nouveau clic sur Plan pour annuler.':'Export DXF géoréférencé en Lambert 93, un calque par couche. Échap ou un nouveau clic sur Plan pour annuler.');};
-$('#zx').onclick=()=>xpStart('dxf');$('#zpp').onclick=()=>xpStart('pdf');
+$('#zac').onclick=()=>xpStart('ac');$('#zx').onclick=()=>xpStart('dxf');$('#zpp').onclick=()=>xpStart('pdf');
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(XP)xpOff();zpMenu(false);}});
 cv.addEventListener('pointerdown',e=>{if(!XP)return;e.stopImmediatePropagation();e.preventDefault();XP.a=s2w(e.clientX,e.clientY);XP.b=XP.a;cv.setPointerCapture(e.pointerId);},true);
 cv.addEventListener('pointermove',e=>{if(!XP)return;e.stopImmediatePropagation();if(!XP.a)return;XP.b=s2w(e.clientX,e.clientY);draw();},true);
 cv.addEventListener('pointerup',async e=>{if(!XP||!XP.a)return;e.stopImmediatePropagation();const a=XP.a,b=XP.b;const R=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
  if(R[2]-R[0]<20||R[3]-R[1]<20){XP.a=null;draw();return;}
- const fmt=XP.fmt;xpOff();xMsg(fmt==='pdf'?'Préparation du plan PDF…':'Préparation du DXF…');
+ const fmt=XP.fmt;xpOff();if(fmt==='ac'){acPanel(R);draw();return;}xMsg(fmt==='pdf'?'Préparation du plan PDF…':'Préparation du DXF…');
  if(fmt==='pdf'){try{const r=await geoPdf(R),nm='paris-graphie-plan-'+new Date().toISOString().slice(0,10)+'.pdf';
   await savePdf(r.blob,nm,(h,cb)=>{xMsg(h.replace('PDF prêt','Plan PDF prêt ('+r.nb+' bâtiments, '+r.no+' objets de calques, échelle 1/'+Math.round(r.den/10)*10+' en A3)')+' · <a href="#" id="xclose">fermer</a>');$('#xclose').onclick=ev=>{ev.preventDefault();xMsg('');};if(cb)cb(xmsg);});}
   catch(err){xMsg('Échec de l\'export : '+esc(String(err&&err.message||err)));}draw();return;}

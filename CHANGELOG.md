@@ -11,7 +11,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ### Ajouté
 - Coupe : nom des rues coupées, écrit verticalement au-dessus de chaque voie (calque « Noms des rues »).
 - Coupe : bouton « Lien » qui copie un lien rouvrant la coupe (même trait, même profondeur) ; le lien sert aussi à Paris-graphie pour ArchiCAD.
-- Paris-graphie pour ArchiCAD (dossier archicad/ du dépôt) : bâtiments voisins en volumes, terrain IGN et coupe AA' posés dans le projet ouvert, via l'add-on Tapir.
+- Paris-graphie pour ArchiCAD (dossier archicad/ du dépôt, add-on Tapir) : le lanceur ouvre la carte en « mode ArchiCAD ». L'export du plan propose ArchiCAD : zone tracée sur la carte, origine (0,0) et 0 du projet choisis, puis plan 2D, bâtiments en volumes et terrain posés dans le projet ouvert, sans géoréférencement. La fenêtre Coupe envoie la coupe AA' dans une feuille de travail.
 - Paris-graphie s'installe comme une application (téléphone, Mac, Windows) : bouton « Installer l'application » en pied de page et lien sur l'écran d'accueil, avec la marche à suivre pour chaque appareil ; sous Chrome et Edge, le bouton lance directement l'installation.
 - Coupe : réseaux souterrains coupés par le trait AA' (chaleur, froid, métro et RER en tunnel, égouts supposés sous chaque voie), dessinés schématiquement à des profondeurs supposées, avec un calque masquable par famille, repris dans les exports DXF et PDF.
 - Logo : un îlot réel du 6e arrondissement (boulevard Saint-Germain, rue de Seine), un bâtiment doré, un trait de coupe ; favicon, icônes d'application, manifeste et nouvelle image de partage des liens.

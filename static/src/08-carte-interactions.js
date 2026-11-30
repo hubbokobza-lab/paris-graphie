@@ -2,7 +2,7 @@ function drawLabels(){
  lx.setTransform(1,0,0,1,0,0);lx.clearRect(0,0,lb.width,lb.height);
  drawSun();
  drawOv();
- drawArr();drawSelOutline();drawXRect();drawXCut();drawMeas();drawSnap();markLegend();
+ drawArr();drawSelOutline();drawXRect();if(typeof drawAcO==='function')drawAcO();drawXCut();drawMeas();drawSnap();markLegend();
  if(!LBL&&showLbl&&view.k>=.16)loadLbl();
  if(!LBL||!showLbl)return;
  const k=view.k;

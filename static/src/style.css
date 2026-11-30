@@ -314,3 +314,13 @@ footer #ftb button[hidden]{display:none}
 #instw ol{margin:6px 0 10px;padding-left:20px}#instw li{margin:4px 0}#instw .instn{background:var(--soft);padding:8px 10px;border-radius:6px}
 #instw .instgo{all:unset;cursor:pointer;display:inline-block;margin:6px 0 2px;padding:8px 16px;border-radius:999px;background:#1a486a;color:#fff;font-weight:600}
 #cutln{all:unset;cursor:pointer;font-size:var(--fs-s);font-weight:600;padding:4px 10px;border:1px solid var(--bg2);border-radius:6px;color:var(--ink);margin-right:8px}
+#acbar{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:40;background:#1a486a;color:#fff;border-radius:999px;padding:6px 14px;font-size:12.5px;box-shadow:0 4px 16px rgba(0,0,0,.3);white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+#acw{position:fixed;inset:0;z-index:calc(var(--z-modal) + 20);background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}#acw[hidden]{display:none}
+#acw .acb{background:var(--bg);color:var(--ink);border-radius:10px;max-width:520px;width:100%;padding:18px 20px;font-size:14px;line-height:1.45;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+#acw .ach{display:flex;justify-content:space-between;align-items:center}#acw .ach b{font-size:17px}#acw .acx{all:unset;cursor:pointer;font-size:18px;padding:4px 8px}
+#acw .acz{color:var(--muted,#6a7681);margin:4px 0 10px}#acw .acr{margin:10px 0}#acw .acr>b{display:block;margin-bottom:4px}#acw label{display:flex;gap:8px;align-items:center;margin:3px 0}
+#acw .acpick{all:unset;cursor:pointer;font-size:12.5px;text-decoration:underline}#acw .aco,#acw .acg{color:var(--muted,#6a7681);font-size:12.5px}
+#acw .acz0{padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-size:14px;width:80px}
+#acw .acgo{all:unset;cursor:pointer;display:inline-block;margin-top:8px;padding:9px 18px;border-radius:999px;background:#1a486a;color:#fff;font-weight:600}#acw .acgo:disabled{opacity:.5}
+#acw .acs{margin-top:10px;font-size:13px}
+#cutac{all:unset;cursor:pointer;font-size:var(--fs-s);font-weight:600;padding:4px 10px;border:1px solid #1a486a;background:#1a486a;color:#fff;border-radius:6px;margin-right:8px}#cutac[hidden]{display:none}
