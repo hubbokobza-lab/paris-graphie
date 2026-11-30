@@ -21,6 +21,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ### Modifié
 - Coupe : légende avec un trait (et son pointillé) pour ce qui est dessiné en trait, un rectangle pour ce qui est plein, à l'écran comme dans le PDF.
+- Coupe : au relâcher de la souris, le trait AA' est figé et ne suit plus le curseur pendant le calcul.
 - Coupe : barre de progression pendant le chargement du LiDAR (recherche des dalles, puis blocs de points reçus), à la place de l'indicateur tournant.
 - Coupe : ouverture et chargement du LiDAR plus rapides (dalles lues en parallèle, requêtes bloquées relancées, voies d'eau de la Ville abandonnées au bout de quelques secondes si le service tarde).
 - Fiche PDF : « Paris-graphie » en pied de chaque page et une ligne sur la dernière page renvoient vers l'immeuble sur la carte.

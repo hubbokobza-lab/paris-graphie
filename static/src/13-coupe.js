@@ -12,11 +12,12 @@ function drawXCut(){if(!XC||!XC.a)return;const k=view.k,X=x=>(x-view.cx)*k+W/2,Y
 const xcOff=()=>{XC=null;SNAP=null;$('#zc').classList.remove('on');cv.style.cursor='';xMsg('');draw();};
 $('#zc').onclick=()=>{if(XC){xcOff();return;}if(XP)xpOff();if(MS)msOff();XC={a:null,b:null};$('#zc').classList.add('on');cv.style.cursor='crosshair';xMsg('Tracez la coupe, de A vers A\'','On regarde vers la gauche du trait. Aimant : sommets et arêtes des bâtiments (carré, croix), directions perpendiculaires ou parallèles aux façades (⊥)'+(isMob()?'':' ; Maj maintenue : garder la direction')+'. '+(isMob()?'Un nouvel appui sur Coupe pour annuler.':'Échap ou un nouveau clic sur Coupe pour annuler.'));};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&XC)xcOff();});
-cv.addEventListener('pointerdown',e=>{if(!XC)return;e.stopImmediatePropagation();e.preventDefault();XC.a=snapW(s2w(e.clientX,e.clientY)).p;XC.b=XC.a;cv.setPointerCapture(e.pointerId);},true);
-cv.addEventListener('pointermove',e=>{if(!XC||!XC.a)return;e.stopImmediatePropagation();XC.b=shW(e,XC.a,snapW(s2w(e.clientX,e.clientY),XC.a).p);draw();},true);
-cv.addEventListener('pointerup',async e=>{if(!XC||!XC.a)return;e.stopImmediatePropagation();const a=XC.a,b=XC.b;
+cv.addEventListener('pointerdown',e=>{if(!XC)return;e.stopImmediatePropagation();e.preventDefault();if(XC.done)return;XC.a=snapW(s2w(e.clientX,e.clientY)).p;XC.b=XC.a;cv.setPointerCapture(e.pointerId);},true);
+cv.addEventListener('pointermove',e=>{if(!XC||!XC.a)return;e.stopImmediatePropagation();if(XC.done)return;XC.b=shW(e,XC.a,snapW(s2w(e.clientX,e.clientY),XC.a).p);draw();},true);
+cv.addEventListener('pointerup',async e=>{if(!XC||!XC.a||XC.done)return;e.stopImmediatePropagation();const a=XC.a,b=XC.b;try{cv.releasePointerCapture(e.pointerId);}catch(_){}
  if(Math.hypot(b[0]-a[0],b[1]-a[1])<15){XC.a=null;draw();return;}
- xMsg('Calcul de la coupe…');try{await cutShow(a,b);}catch(err){xMsg('Échec de la coupe : '+esc(String(err&&err.message||err)));return;}
+ XC.done=1;SNAP=null;draw();cv.style.cursor='progress';   /* trait figé au relâcher : il ne suit plus la souris pendant le calcul de la coupe */
+ xMsg('Calcul de la coupe…');try{await cutShow(a,b);}catch(err){xMsg('Échec de la coupe : '+esc(String(err&&err.message||err)));if(XC){XC.done=0;XC.a=null;cv.style.cursor='crosshair';draw();}return;}
  XC=null;$('#zc').classList.remove('on');cv.style.cursor='';xMsg('');draw();},true);
 /* coupe : calques PLU décodés une fois (anneaux + emprise) */
 const OVR=new Map();
