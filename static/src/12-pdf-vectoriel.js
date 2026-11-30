@@ -60,7 +60,7 @@ function vLegend(doc,p,x,yTop,w,groups,o={}){const cw=o.cw||170,lh=10.5,cols=Mat
  const per=Math.min(o.maxRows||7,Math.max(1,Math.ceil(rows.length/cols)));if(rows.length>per*cols){rows.length=per*cols-1;rows.push({it:['#ffffff','… autres calques non détaillés']});}
  rows.forEach((r,i)=>{const c=Math.floor(i/per),xx=x+c*cw,yy=yTop-(i%per)*lh-(r.h?0:0);
   if(r.h)p.o.push(vText(doc,xx,yy,String(r.h).toUpperCase().slice(0,34),6,VC.bleu2,{b:1}));
-  else{const [cl,lab,shape]=r.it,k=vCol(cl)||[.5,.5,.5,1];p.o.push(shape==='line'?'q '+vRGB(k)+' RG 1.6 w '+vN(xx)+' '+vN(yy+2)+' m '+vN(xx+9)+' '+vN(yy+2)+' l S Q':'q '+vRGB(k)+' rg '+vN(xx)+' '+vN(yy-1)+' 9 7 re f Q');p.o.push(vText(doc,xx+13,yy,String(lab).slice(0,38),7,'#1d2a36'));}
+  else{const [cl,lab,shape]=r.it,k=vCol(cl)||[.5,.5,.5,1];p.o.push(/^line/.test(shape||'')?'q '+vRGB(k)+' RG 1.2 w '+(shape.includes(':')?'['+shape.split(':')[1]+'] 0 d ':'')+vN(xx)+' '+vN(yy+2)+' m '+vN(xx+11)+' '+vN(yy+2)+' l S Q':'q '+vRGB(k)+' rg '+vN(xx)+' '+vN(yy-1)+' 9 7 re f Q');p.o.push(vText(doc,xx+13,yy,String(lab).slice(0,38),7,'#1d2a36'));}
   maxY=Math.min(maxY,yy);});return yTop-maxY+lh;}
 // texte (Helvetica), avec halo éventuel ; x, y en points, ancrage start | middle | end, rotation en degrés
 function vText(doc,x,y,t,sz,col,o={}){const b=!!o.b,w=vWid(t,sz,b),an=o.an||'start',r=(o.rot||0)*Math.PI/180,c=Math.cos(r),s=Math.sin(r),dx=an==='middle'?-w/2:an==='end'?-w:0,dy=o.mid?-sz*.35:0;

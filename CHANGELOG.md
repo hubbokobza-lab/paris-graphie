@@ -20,6 +20,8 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 - Calques « Réseaux urbains » : réseau de chaleur de Paris (CPCU jusqu'à fin 2026, puis Énergies du Grand Paris), réseau de froid Fraîcheur de Paris, autres réseaux qui entrent dans Paris, extensions en construction, et périmètre de raccordement obligatoire au réseau de chaleur. Source : France Chaleur Urbaine, mise à jour mensuelle.
 
 ### Modifié
+- Coupe : légende avec un trait (et son pointillé) pour ce qui est dessiné en trait, un rectangle pour ce qui est plein, à l'écran comme dans le PDF.
+- Coupe : ouverture et chargement du LiDAR plus rapides (dalles lues en parallèle, requêtes bloquées relancées, voies d'eau de la Ville abandonnées au bout de quelques secondes si le service tarde).
 - Fiche PDF : « Paris-graphie » en pied de chaque page et une ligne sur la dernière page renvoient vers l'immeuble sur la carte.
 - Écran d'accueil : un clic sur le fond, autour du cadre, fait la même chose que « Explorer la carte » (y compris pendant le chargement).
 

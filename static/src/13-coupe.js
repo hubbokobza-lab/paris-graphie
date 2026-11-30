@@ -99,7 +99,7 @@ cv.addEventListener('pointermove',e=>{if((MS&&!MS.pts.length)||(XC&&!XC.a)){snap
 cv.addEventListener('pointerup',e=>{if(MS)e.stopImmediatePropagation();},true);
 cv.addEventListener('dblclick',e=>{if(!MS)return;e.stopImmediatePropagation();e.preventDefault();if(MS.pts.length>2)MS.pts.pop();MS.done=true;MS.cur=null;draw();msInfo();},true);
 cv.addEventListener('click',e=>{if(MS)e.stopImmediatePropagation();},true);
-async function cutData(A,B){const ZV=zOff();   /* altitudes affichées en NGF (défaut) ou en NVP = NGF − 0,33 m */
+async function cutData(A,B){const ZV=zOff();lidarLib().catch(()=>{});   /* altitudes affichées en NGF (défaut) ou en NVP = NGF − 0,33 m */
  const [ax,ay]=A,[bx,by]=B,L=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/L,uy=(by-ay)/L;
  const proj=(x,y)=>[(x-ax)*ux+(y-ay)*uy,-(x-ax)*uy+(y-ay)*ux];   // [t le long de la coupe, d distance signée]
  const segX=(p,q)=>{const [t1,d1]=proj(p[0],p[1]),[t2,d2]=proj(q[0],q[1]);if((d1>0)===(d2>0)||d1===d2)return null;const t=t1+(t2-t1)*d1/(d1-d2);return t>=0&&t<=L?t:null;};
@@ -111,7 +111,7 @@ async function cutData(A,B){const ZV=zOff();   /* altitudes affichées en NGF (d
  // arbres de la Ville de Paris (jeu « Les arbres ») autour de la coupe, en direct
  const nx_=-uy*(DMAX+2),ny_=ux*(DMAX+2),mx_=uy*1,my_=-ux*1,band=[[ax+nx_,ay+ny_],[bx+nx_,by+ny_],[bx+mx_,by+my_],[ax+mx_,ay+my_],[ax+nx_,ay+ny_]].map(([x,y])=>ll(x,y).map(v=>v.toFixed(6)).join(' ')).join(',');
  const arbU='https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/les-arbres/exports/json?where='+encodeURIComponent("intersects(geo_point_2d, geom'POLYGON(("+band+"))')")+'&select=libellefrancais,genre,espece,varieteoucultivar,hauteurenm,circonferenceencm,remarquable,stadedeveloppement,geo_point_2d';
- const arbF=()=>fetch(arbU).then(r=>r.ok?r.json():null).catch(()=>null);
+ const arbF=()=>fetch(arbU,{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).catch(()=>null);
  const arbP=arbF().then(j=>j||new Promise(r=>setTimeout(r,900)).then(arbF)).then(j=>j||new Promise(r=>setTimeout(r,1800)).then(arbF));
  // terrain : profil RGE ALTI de l'IGN, converti en NVP
  const n=Math.max(20,Math.min(200,Math.round(L/2))),[lo1,la1]=ll(ax,ay),[lo2,la2]=ll(bx,by);let T=[],tsrc='IGN, RGE ALTI (profil altimétrique)';
@@ -119,7 +119,8 @@ async function cutData(A,B){const ZV=zOff();   /* altitudes affichées en NGF (d
   T=r.elevations.filter(e=>e.z>-100).map((e,i,a)=>[L*i/(a.length-1),e.z-ZV]);}catch(e){}
  // voies d'eau (plan de voirie de la Ville, emprises « bief ») coupées par la ligne, lues en direct
  const eauU='https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/plan-de-voirie-voies-deau/records?limit=100&select=geo_shape&where='+encodeURIComponent("intersects(geo_shape, geom'LINESTRING("+lo1.toFixed(6)+' '+la1.toFixed(6)+', '+lo2.toFixed(6)+' '+la2.toFixed(6)+")')");
- const eauF=()=>fetch(eauU).then(r=>r.ok?r.json():null).catch(()=>null),eauP=eauF().then(j=>j||new Promise(r=>setTimeout(r,900)).then(eauF)).then(j=>j||new Promise(r=>setTimeout(r,1800)).then(eauF));
+ /* la Ville répond parfois en 10 s ou plus : 4 s par essai, un seul nouvel essai, puis la coupe s'affiche sans voies d'eau plutôt que d'attendre */
+ const eauF=()=>fetch(eauU,{signal:AbortSignal.timeout(4000)}).then(r=>r.ok?r.json():null).catch(()=>null),eauP=eauF().then(j=>j||new Promise(r=>setTimeout(r,500)).then(eauF));
  const [cote,courbe,veg,arbal,cad,hau,hmc,zon,fil,ppri,eauJ]=await Promise.all([getJson('ov_cote.json').catch(()=>null),getJson('ov_courbe.json').catch(()=>null),getJson('ov_veg.json').catch(()=>null),getJson('ov_arbal.json').catch(()=>null),ovRings('cad'),ovRings('hauteur'),ovRings('hmc'),ovRings('zonage'),ovRings('filet'),ovRings('ppri'),eauP]);
  // points de nivellement et courbes de niveau à ±20 m
  const C=[];if(cote)for(const f of cote.f){const x=f[2]/10,y=f[3]/10,[t,d]=proj(x,y);if(t<0||t>L||d<-PTOL||d>DMAX)continue;const lb=String(f[1]),z=parseFloat(lb.replace(',','.'))+(/NVP/.test(lb)?.33:0)-ZV;if(isFinite(z))C.push([t,z,d]);}
@@ -233,16 +234,17 @@ async function lidarCut(A,B,prog,lo_=-BAND,hi_=BAND){
  if(!T.length)throw new Error('pas de dalle LiDAR HD publiée ici');
  // file d'attente : 6 requêtes à la fois, nouvel essai si le serveur limite le débit
  let act=0;const wait=[],slot=()=>act<6?(act++,Promise.resolve()):new Promise(r=>wait.push(r)),free=()=>{const n=wait.shift();n?n():act--;};
- const mkGet=url=>async(b0,e0)=>{for(let k=0;k<6;k++){await slot();let r;try{r=await fetch(url,{headers:{Range:'bytes='+b0+'-'+(e0-1)}});}catch(e){r=null;}
-   if(r&&(r.status===206||r.status===200)){const u=new Uint8Array(await r.arrayBuffer());free();return r.status===200?u.slice(b0,e0):u;}free();
+ const mkGet=url=>async(b0,e0)=>{for(let k=0;k<6;k++){await slot();let r;let u=null;try{r=await fetch(url,{headers:{Range:'bytes='+b0+'-'+(e0-1)},signal:AbortSignal.timeout(4000+(e0-b0)/2e5*1000)});if(r.status===206||r.status===200)u=new Uint8Array(await r.arrayBuffer());}catch(e){r=null;}
+   if(u){free();return r.status===200?u.slice(b0,e0):u;}free();
    if(r&&r.status<500&&r.status!==429)throw new Error('LiDAR : HTTP '+r.status);await new Promise(s=>setTimeout(s,700*(k+1)));}throw new Error('LiDAR : serveur indisponible');};
  const sel=[];
- for(const p of T){const get=mkGet(p.url_npl),cp=await m.Copc.create(get),c=cp.info.cube,sz=c[3]-c[0];
+ /* dalles lues en parallèle (en-tête et hiérarchie), et non plus l'une après l'autre */
+ await Promise.all(T.map(async p=>{const get=mkGet(p.url_npl),cp=await m.Copc.create(get),c=cp.info.cube,sz=c[3]-c[0];
   const nb=k=>{const [d,x,y]=k.split('-').map(Number),s=sz/2**d;return [c[0]+x*s,c[1]+y*s,c[0]+(x+1)*s,c[1]+(y+1)*s];};
   const walk=async pg=>{const h=await m.Copc.loadHierarchyPage(get,pg);
    for(const [k,n] of Object.entries(h.nodes))if(n.pointCount>0&&hit(...nb(k)))sel.push({get,cp,n,d:+k.split('-')[0]});
    await Promise.all(Object.entries(h.pages).filter(([k])=>hit(...nb(k))).map(([,q])=>walk(q)));};
-  await walk(cp.info.rootHierarchyPage);}
+  await walk(cp.info.rootHierarchyPage);}));
  // budget : niveaux de détail ajoutés tant que le total reste raisonnable
  sel.sort((p,q)=>p.d-q.d);let tot=0,dmax=99;for(const s of sel){if(tot+s.n.pointCount>1.5e6&&s.d>2){dmax=s.d-1;break;}tot+=s.n.pointCount;}
  const zo_=zOff(),use=sel.filter(s=>s.d<=dmax),P={t:[],z:[],d:[],c:[],zo:zo_},dmaxAll=Math.max(...sel.map(s=>s.d));let done=0;
@@ -409,10 +411,20 @@ async function cutShow(A,B,opt={}){await loadLbl();
   [sw('#e07fb0','2 2'),'Hauteur maximale constructible','Cote NGF des périmètres HMC du PLU'+(ZNVP?', convertie en NVP.':'.')]];
  const leg='<div class="cutleg">'+LEG.map(l=>'<p>'+l[0]+'<b>'+l[1]+'.</b> '+l[2]+'</p>').join('')+'<p class="k">Dans le sens de la coupe, les longueurs horizontales d\'un gabarit sont divisées par le sinus de l\'angle entre la coupe et la limite : une coupe biaise étire le gabarit, une coupe perpendiculaire aux façades le donne en vraie grandeur. Données du PLU bioclimatique de Paris (décembre 2025, Ville de Paris, open data sans valeur réglementaire). Cette coupe est une aide à l\'esquisse : seuls le règlement, les documents graphiques officiels et un relevé de géomètre font foi. Tous les éléments sont sur des calques séparés du DXF pour être repris.</p></div>';
  const CG=[['Relevés',['lidar','terrain','eau','bati','lidbat','arbres','cotes','courbes']],['PLU',['rues','voies','nivellement','gabarits','regles','plafond','b15','hmc','ppri']],['Sous-sol (profondeurs supposées)',['reseaux','egouts','metro']],['Mise en page',['grille','plan']]],CN=Object.fromEntries(CLY);
+ /* symbole de légende : un trait (avec son pointillé) pour ce qui est dessiné en trait, un rectangle pour ce qui est plein */
+ const LSTY={grille:{l:.6},courbes:{l:1},nivellement:{l:1.2,d:'1 2'},b15:{l:1.2,d:'4 3'},plafond:{l:1.4,d:'7 3'},hmc:{l:1.4,d:'2 2'},gabarits:{l:1.6},regles:{l:.9},voies:{l:1},
+  egouts:{b:'3 2'},metro:{b:'3 2'},terrain:{top:1},cotes:{tri:1},rues:{txt:1}};
+ const swatch=k=>{const st=LSTY[k]||{},c=k==='grille'?'#9fb3c2':CCOL[k],c0=cutDark(/gradient/.test(c)?((c.match(/#[0-9a-f]{6}/i)||['#888888'])[0]):c.split(';')[0]);
+  if(st.l)return '<svg class="cutsw" viewBox="0 0 22 10" width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="'+c0+'" stroke-width="'+st.l+'"'+(st.d?' stroke-dasharray="'+st.d+'"':'')+'/></svg>';
+  if(st.tri)return '<svg class="cutsw" viewBox="0 0 22 10" width="22" height="10" aria-hidden="true"><path d="M7 1h8l-4 7z" fill="'+c0+'"/></svg>';
+  if(st.txt)return '<svg class="cutsw" viewBox="0 0 22 10" width="22" height="10" aria-hidden="true"><text x="11" y="9" text-anchor="middle" font-size="10" font-weight="600" fill="'+c0+'" transform="rotate(-90 11 5)">Ab</text></svg>';
+  if(st.b)return '<svg class="cutsw" viewBox="0 0 22 10" width="22" height="10" aria-hidden="true"><rect x="3.5" y=".5" width="15" height="9" rx="1.5" fill="'+c0+'" fill-opacity=".55" stroke="'+c0+'" stroke-dasharray="'+st.b+'"/></svg>';
+  if(st.top)return '<svg class="cutsw" viewBox="0 0 22 10" width="22" height="10" aria-hidden="true"><rect x="3" y="1" width="16" height="9" fill="'+c0+'" fill-opacity=".35"/><line x1="3" y1="1.5" x2="19" y2="1.5" stroke="'+c0+'" stroke-width="1.6"/></svg>';
+  return '<i style="background:'+c+'"></i>';};
  const CCOL={lidar:'linear-gradient(90deg,'+LCL[2][1]+' 0 33%,'+LCL[4][1]+' 33% 66%,'+LCL[6][1]+' 66%)',terrain:'#9b7a45',bati:'#e3e6e8;box-shadow:inset 0 0 0 1px #55606b',lidbat:'repeating-linear-gradient(135deg,#55606b 0 1.5px,transparent 1.5px 4px)',arbres:'#3f7f47',cotes:'#b0412e',courbes:'#a8864a',eau:'#5aa9dc',ppri:'#0096c7',rues:'#3a5a78',reseaux:'linear-gradient(90deg,#ef6c3a 0 50%,#38bdf8 50%)',egouts:'#d6c49a',metro:'#f59e0b',voies:'#1d2a36',nivellement:'#2f7fbf',gabarits:'#1f6fd0',regles:'#e07a1f',plafond:'#d9544d',b15:'#8a6fb5',hmc:'#e07fb0',grille:'#c9cdd2',plan:'#d4462f'};
  const stat=Bt.length+' bâtiments coupés, '+V.filter(v=>v.w>=2&&!v.big).length+' voies, '+nG+' gabarits, '+Tr.length+' arbres, '+C.length+' cotes de nivellement et '+K.length+' points de courbes jusqu\'à '+(LDg<1?Math.round(LDg*100)+' cm':fr(LDg,LDg<10?1:0)+' m')+' derrière le plan'+(D.cad?'':' (cadastre indisponible : pas de voies ni de règles du PLU)');
  box.innerHTML='<div class="alp"><div class="alh"><b>Coupe AA\' · '+Math.round(L)+' m</b><span class="cutha"><label class="cutnvp" title="Altitudes en NGF IGN69 par défaut ; NVP = NGF − 0,33 m"><input type="checkbox" class="nvpck"'+(ZNVP?' checked':'')+'> NVP</label><button id="cutac" type="button" hidden title="Créer dans ArchiCAD une feuille de travail avec cette coupe en 2D">ArchiCAD</button><button id="cutln" type="button" title="Copier un lien qui rouvre cette coupe sur Paris-graphie ; à coller aussi dans Paris-graphie pour ArchiCAD">Lien</button><button id="cutpl" type="button" aria-pressed="true">Masquer le plan</button><button id="cutsb" type="button" aria-expanded="false">Calques</button><button id="cutx" aria-label="Fermer">✕</button></span></div><div class="cuthint">↻ Tournez votre téléphone pour voir la coupe en grand</div><div class="cutg"><aside class="cutside">'
-  +CG.map(([g,ks])=>'<div class="cuth">'+g+'</div>'+ks.map(k=>'<label class="cutr"><input type="checkbox" data-k="'+k+'"'+(CUTOFF.has(k)?'':' checked')+'><i style="background:'+CCOL[k]+'"></i><span>'+CN[k]+'</span></label>').join('')).join('')
+  +CG.map(([g,ks])=>'<div class="cuth">'+g+'</div>'+ks.map(k=>'<label class="cutr"><input type="checkbox" data-k="'+k+'"'+(CUTOFF.has(k)?'':' checked')+'>'+swatch(k)+'<span>'+CN[k]+'</span></label>').join('')).join('')
   +'<div class="cuth">Profondeur visible</div><div class="cutsl"><input type="range" id="lidd" min="0" max="1000" step="1" aria-label="Profondeur visible derrière le plan de coupe"><b id="liddv"></b></div><div class="k cutk">Derrière le plan, de 10 cm à 150 m : LiDAR, arbres, cotes et courbes. Rien n\'est montré devant le plan.</div>'
   +'<div class="k cutk" id="cutms" style="color:#0a6f99"></div><div class="k cutk" id="cutl"></div><div class="k cutk">'+stat+'</div></aside>'
   +'<div class="cutmain">'+'<div class="cuttb" role="toolbar" aria-label="Outils de la coupe"><button id="cutm" title="Mesurer sur la coupe ou le plan : glisser d\'un point à l\'autre (Maj : garder la direction), Échap pour effacer" aria-label="Mesurer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 15.5 15.5 3 21 8.5 8.5 21z"/><path d="M5.5 13 7.6 15.1M8 10.5 9.3 11.8M10.5 8 12.6 10.1M13 5.5 14.3 6.8"/></svg><span>Mesurer</span></button><button id="cutmx" hidden title="Effacer les mesures" aria-label="Effacer les mesures">Effacer</button><span class="cutsep"></span><button id="cutzr" hidden title="Revenir à toute la coupe (zoom : pincer à deux doigts, ou Ctrl + molette)" aria-label="Revenir à toute la coupe"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><span class="cutsep"></span><button id="cutq" title="Comment chaque élément est calculé" aria-label="Aide">?</button><button id="cutd" title="DXF (repère local), un calque par famille">DXF</button><button id="cuts" title="PDF vectoriel A3 (LiDAR compris), calques affichés">PDF</button></div>'+'<div class="cutsvg">'+cutDark(svg)+'</div>'
@@ -512,7 +524,7 @@ async function cutShow(A,B,opt={}){await loadLbl();
   vFrame(doc,p,PW_,PH_,{M,kick:'Paris·graphie · coupe',title:'Coupe AA\' · '+Math.round(L)+' m · '+new Date().toLocaleDateString('fr-FR'),sub:'Échelle 1/'+den+' en A3 paysage (verticale égale à l\'horizontale) · profondeur visible '+(LDg<1?Math.round(LDg*100)+' cm':fr(LDg,LDg<10?1:0)+' m')+' derrière le plan · on regarde vers la gauche du trait AA\'',foot:'Coupe',
    src:'Sources : terrain '+D.tsrc+' ; bâti Apur ; PLU bioclimatique, Ville de Paris ; arbres, Ville de Paris ; LiDAR HD, IGN (Licence Ouverte). Gabarits indicatifs, sans valeur réglementaire.'});
   /* légende : les calques affichés dans la fenêtre de coupe, avec leur couleur */
-  const act=on(),G=CG.map(([g,ks])=>[g,ks.filter(k=>act.has(k)&&k!=='plan'&&k!=='grille').map(k=>[/gradient/.test(CCOL[k])?((CCOL[k].match(/#[0-9a-f]{6}|rgba?\([^)]*\)/i)||['#888888'])[0]):CCOL[k],CN[k],/gabarits|plafond|b15|hmc|courbes|voies|cotes/.test(k)?'line':''])]).filter(g=>g[1].length);
+  const act=on(),G=CG.map(([g,ks])=>[g,ks.filter(k=>act.has(k)&&k!=='plan'&&k!=='grille').map(k=>[/gradient/.test(CCOL[k])?((CCOL[k].match(/#[0-9a-f]{6}|rgba?\([^)]*\)/i)||['#888888'])[0]):CCOL[k],CN[k],(LSTY[k]&&LSTY[k].l)?'line'+(LSTY[k].d?':'+LSTY[k].d:''):''])]).filter(g=>g[1].length);
   if(G.length)vLegend(doc,p,M,M+92,PW_-2*M,G,{cw:180,maxRows:6});
   return doc.blob();};
  box.querySelector('#cutd').onclick=()=>dl(mkDxf(on()),'application/dxf','.dxf');

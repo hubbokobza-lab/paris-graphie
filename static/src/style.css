@@ -326,3 +326,6 @@ footer #ftb button[hidden]{display:none}
 #cutac{all:unset;cursor:pointer;font-size:var(--fs-s);font-weight:600;padding:4px 10px;border:1px solid #1a486a;background:#1a486a;color:#fff;border-radius:6px;margin-right:8px}#cutac[hidden]{display:none}
 #zoom #zpm button[hidden]{display:none}
 #acbar.off{background:#7a3b2e}
+#cutw .cutr .cutsw{flex:none;width:22px;height:10px;overflow:visible}
+#cutw .cutr input:not(:checked)~.cutsw{opacity:.4}
+#cutw .cutr i{width:16px;margin:0 3px}
