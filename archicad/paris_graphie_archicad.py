@@ -17,7 +17,7 @@ Contact : h.bokobza@bouchaudarchitectes.com
 """
 import json, math, re, sys, threading, urllib.parse, urllib.request
 
-VERSION = '1.1'
+VERSION = '1.2'
 UA = {'User-Agent': 'Paris-graphie-ArchiCAD/%s (Bouchaud Architectes)' % VERSION}
 APUR = 'https://carto2.apur.org/apur/rest/services/OPENDATA/EMPRISE_BATIE_PARIS/MapServer/0/query'
 GEOCODE = 'https://data.geopf.fr/geocodage/search'
@@ -69,7 +69,9 @@ def parse_entry(txt):
         lon, lat = (a, b) if a < b else (b, a)
         x, y = l93(lon, lat); return x, y, 'coordonnées', None
     q = txt if re.search(r'paris|750\d\d', txt, re.I) else txt + ' Paris'
-    r = get(GEOCODE + '?' + urllib.parse.urlencode({'q': q, 'limit': 1, 'index': 'address'}))
+    if len(re.sub(r'[^A-Za-zÀ-ÿ]', '', txt)) < 3: raise ValueError('saisissez une adresse à Paris (par exemple « 65 bis rue La Fayette ») ou un lien Paris-graphie')
+    try: r = get(GEOCODE + '?' + urllib.parse.urlencode({'q': q, 'limit': 1, 'index': 'address'}))
+    except Exception as ex: raise ValueError('adresse non reconnue (%s) : %s' % (txt, ex))
     if not r.get('features'): raise ValueError('adresse introuvable : %s' % txt)
     p = r['features'][0]['properties']
     if not str(p.get('citycode', '')).startswith('751'): raise ValueError('adresse hors de Paris : %s' % p.get('label'))
@@ -168,8 +170,9 @@ def terrain_body(xs, ys, Z, zbot):
 
 # ------------------------------------------------------------------ ArchiCAD (API JSON + Tapir)
 class AC:
+    PORT = None         # port donné par la palette Tapir, sinon recherché
     def __init__(self, port=None):
-        self.port = port or self.find()
+        self.port = port or AC.PORT or self.find()
     @staticmethod
     def raw(port, cmd, params=None, timeout=120):
         body = {'command': cmd}
@@ -303,7 +306,19 @@ def ui():
     except KeyboardInterrupt: pass
 
 if __name__ == '__main__':
-    if len(sys.argv) > 1:       # ligne de commande : python3 paris_graphie_archicad.py "65 bis rue La Fayette" [rayon]
-        run(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 100, {'bati': True, 'terrain': True, 'coupe': True}, print)
+    # Lancé depuis la palette Tapir (ou Python) d'ArchiCAD, le script reçoit le port de l'instance ArchiCAD (« --port 19723 » ou « 19723 ») :
+    # on le retient et on ouvre l'interface. Une adresse en argument lance l'import en ligne de commande.
+    args = sys.argv[1:]; words = []
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in ('--port', '-p') and i + 1 < len(args) and args[i + 1].isdigit(): AC.PORT = int(args[i + 1]); i += 2; continue
+        if a.startswith('--port='): AC.PORT = int(a.split('=', 1)[1]); i += 1; continue
+        if a.isdigit() and 19723 <= int(a) <= 19743 and not words: AC.PORT = int(a); i += 1; continue
+        if not a.startswith('-'): words.append(a)
+        i += 1
+    if words:       # ligne de commande : python3 paris_graphie_archicad.py "65 bis rue La Fayette" [rayon]
+        r_ = int(words[1]) if len(words) > 1 and words[1].isdigit() else 100
+        run(words[0], r_, {'bati': True, 'terrain': True, 'coupe': True}, print)
     else:
         ui()
