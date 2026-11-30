@@ -9,6 +9,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ## 2026-11-30
 
 ### Ajouté
+- Coupe : réseaux souterrains coupés par le trait AA' (chaleur, froid, métro et RER en tunnel, égouts supposés sous chaque voie), dessinés schématiquement à des profondeurs supposées, avec un calque masquable par famille, repris dans les exports DXF et PDF.
 - Logo : un îlot réel du 6e arrondissement (boulevard Saint-Germain, rue de Seine), un bâtiment doré, un trait de coupe ; favicon, icônes d'application, manifeste et nouvelle image de partage des liens.
 - Retour des données DVF (mutations immobilières, DGFiP) : nombre de mutations, prix médian au m² des logements et détail des mutations dans la fiche, sur les cinq dernières années environ, mises à jour chaque mois.
 - Coupe : case « NVP » pour afficher les altitudes en NVP ; la même case dans le groupe de calques Relief s'applique aux cotes du plan.
@@ -38,6 +39,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ## 2026-11-28
 
 ### Modifié
+- Calques : « Relief et nivellement » rangé dans Volume ; réseaux de chaleur et de froid et transports en commun rangés dans Sous-sol.
 - Altitudes en NGF par défaut sur la coupe et sur les points de nivellement (au lieu du NVP).
 - Coupe : l'extrémité B s'appelle désormais A′ (coupe AA′).
 - Coupe : l'indicateur de chargement du LiDAR est plus grand, au centre de la coupe visible, avec une explication du LiDAR HD au survol.
