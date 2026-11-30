@@ -313,3 +313,4 @@ footer #ftb button[hidden]{display:none}
 #instw .instt button[aria-selected=true]{background:#1a486a;border-color:#1a486a;color:#fff}
 #instw ol{margin:6px 0 10px;padding-left:20px}#instw li{margin:4px 0}#instw .instn{background:var(--soft);padding:8px 10px;border-radius:6px}
 #instw .instgo{all:unset;cursor:pointer;display:inline-block;margin:6px 0 2px;padding:8px 16px;border-radius:999px;background:#1a486a;color:#fff;font-weight:600}
+#cutln{all:unset;cursor:pointer;font-size:var(--fs-s);font-weight:600;padding:4px 10px;border:1px solid var(--bg2);border-radius:6px;color:var(--ink);margin-right:8px}
