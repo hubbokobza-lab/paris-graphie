@@ -363,7 +363,7 @@ async function makePdf(M_,IMG,HIST,COUP){
  text(MX+140,PH-60,'bouchaudarchitectes.com','R',8,'#c9d6e0',{u:'https://www.bouchaudarchitectes.com/'});text(MX+140,PH-48,'Agence d\'architecture fondée en 2007, Paris','R',8,'#c9d6e0');
 
  /* mention en pied de chaque page */
- {const NT='Document généré automatiquement à partir de données ouvertes, non relu par un architecte';for(const p of pages){cur=p;if(p.bg)text(MX,PH-20,NT,'R',6.5,'#7d93a6');else text(PW/2,PH-20,NT,'R',6.5,C.bleu2,{al:'c'});}}
+ {const NT='Document généré automatiquement à partir de données ouvertes, non relu par un architecte';for(const p of pages){cur=p;if(p.bg)text(MX,PH-20,NT,'R',6.5,'#7d93a6');else text(PW/2,PH-20,NT,'R',6.5,C.bleu2,{al:'c'});const PGc=p.bg?'#7d93a6':C.bleu2;text(PW-MX,PH-20,'Paris-graphie · Bouchaud Architectes · paris-graphie.bouchaudarchitectes.com','R',6.5,PGc,{al:'r',u:SITEB});}}
  /* ===== écriture du fichier ===== */
  const objs=[];const add=s=>{objs.push(s);return objs.length;};
  add('<< /Type /Catalog /Pages 2 0 R >>');add('');add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
