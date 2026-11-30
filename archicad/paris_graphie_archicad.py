@@ -17,7 +17,7 @@ Contact : h.bokobza@bouchaudarchitectes.com
 """
 import json, math, re, sys, threading, urllib.parse, urllib.request
 
-VERSION = '1.0'
+VERSION = '1.1'
 UA = {'User-Agent': 'Paris-graphie-ArchiCAD/%s (Bouchaud Architectes)' % VERSION}
 APUR = 'https://carto2.apur.org/apur/rest/services/OPENDATA/EMPRISE_BATIE_PARIS/MapServer/0/query'
 GEOCODE = 'https://data.geopf.fr/geocodage/search'
@@ -247,38 +247,60 @@ def run(entry, radius, opts, log, z0_user=None):
     if fails: log('%d volumes refusés par ArchiCAD (emprises Apur invalides), ignorés' % fails)
     log('Terminé. Données ouvertes : Apur (emprises et hauteurs, ODbL), IGN (RGE ALTI, Licence Ouverte), BAN.')
 
-# ------------------------------------------------------------------ interface
+# ------------------------------------------------------------------ interface (page web locale : marche avec n'importe quel Python, Mac et Windows)
+PAGE = """<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Paris-graphie pour ArchiCAD</title>
+<style>body{font:15px -apple-system,Segoe UI,Inter,sans-serif;background:#f9fafb;color:#1d2a36;max-width:640px;margin:40px auto;padding:0 20px}
+h1{font-size:22px;margin:0 0 4px;color:#1a486a}p.s{color:#55606b;margin:0 0 22px}label{display:block;margin:10px 0 4px;font-weight:600}
+input[type=text]{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #c9d2da;border-radius:8px;font-size:15px}
+.r{display:flex;gap:18px;align-items:end;flex-wrap:wrap}.r>div{flex:1}select,input.z{padding:8px;border:1px solid #c9d2da;border-radius:8px;font-size:15px;width:100%;box-sizing:border-box}
+.c{margin:14px 0}.c label{font-weight:400;display:flex;gap:8px;align-items:center;margin:6px 0}
+button{background:#1a486a;color:#fff;border:0;border-radius:999px;padding:11px 22px;font-size:15px;font-weight:600;cursor:pointer}button:disabled{opacity:.5}
+pre{background:#0f1a24;color:#dbe3e9;border-radius:8px;padding:12px 14px;white-space:pre-wrap;min-height:120px;font:12.5px Menlo,Consolas,monospace}
+small{color:#8a96a3}</style></head><body>
+<h1>Paris-graphie pour ArchiCAD</h1><p class="s">Contexte urbain d'une adresse parisienne dans le projet ArchiCAD ouvert (données ouvertes Apur, IGN, BAN).</p>
+<label for="e">Adresse à Paris, ou lien Paris-graphie (bâtiment ou coupe AA')</label><input type="text" id="e" placeholder="65 bis rue La Fayette" autofocus>
+<div class="r"><div><label for="r">Rayon</label><select id="r"><option>50</option><option selected>100</option><option>150</option><option>200</option><option>300</option></select></div>
+<div><label for="z">0 du projet en m NGF <small>(vide : sol au point visé)</small></label><input class="z" id="z" type="text"></div></div>
+<div class="c"><label><input type="checkbox" id="bati" checked> Bâtiments à leur hauteur médiane (Apur)</label>
+<label><input type="checkbox" id="batimax"> Surcroît jusqu'à la hauteur maximale (calque à part)</label>
+<label><input type="checkbox" id="terrain" checked> Terrain (IGN RGE ALTI)</label>
+<label><input type="checkbox" id="coupe" checked> Coupe AA' si le lien en contient une</label></div>
+<button id="go">Importer dans ArchiCAD</button><pre id="log">ArchiCAD doit être ouvert sur un projet, avec l'add-on Tapir.</pre>
+<small>Bouchaud Architectes · v__V__ · fermez cet onglet et la fenêtre du Terminal quand vous avez fini.</small>
+<script>const $=i=>document.getElementById(i);let t=null;
+$('e').onkeydown=e=>{if(e.key==='Enter')$('go').click();};
+$('go').onclick=async()=>{$('go').disabled=true;$('log').textContent='';
+ const b={entry:$('e').value,radius:+$('r').value,z0:$('z').value,opts:{bati:$('bati').checked,batimax:$('batimax').checked,terrain:$('terrain').checked,coupe:$('coupe').checked}};
+ await fetch('/run',{method:'POST',body:JSON.stringify(b)});
+ t=setInterval(async()=>{const j=await fetch('/log').then(r=>r.json()).catch(()=>null);if(!j)return;$('log').textContent=j.lines.join('\\n');if(j.done){clearInterval(t);$('go').disabled=false;}},500);};
+</script></body></html>"""
+
 def ui():
-    import tkinter as tk
-    from tkinter import ttk
-    w = tk.Tk(); w.title('Paris-graphie pour ArchiCAD'); w.geometry('560x520')
-    fr = ttk.Frame(w, padding=14); fr.pack(fill='both', expand=True)
-    ttk.Label(fr, text='Paris-graphie pour ArchiCAD', font=('Helvetica', 15, 'bold')).pack(anchor='w')
-    ttk.Label(fr, text='Adresse à Paris, ou lien Paris-graphie (bâtiment ou coupe AA\')', foreground='#55606b').pack(anchor='w', pady=(8, 2))
-    e = ttk.Entry(fr); e.pack(fill='x'); e.focus()
-    row = ttk.Frame(fr); row.pack(fill='x', pady=(10, 0))
-    ttk.Label(row, text='Rayon').pack(side='left'); rv = tk.StringVar(value='100')
-    ttk.Combobox(row, textvariable=rv, values=['50', '100', '150', '200', '300'], width=6, state='readonly').pack(side='left', padx=6)
-    ttk.Label(row, text='m      0 du projet en NGF (vide = sol au point visé)').pack(side='left')
-    zv = tk.StringVar(); ttk.Entry(row, textvariable=zv, width=7).pack(side='left', padx=6)
-    V = {k: tk.BooleanVar(value=d) for k, d in (('bati', True), ('batimax', False), ('terrain', True), ('coupe', True))}
-    for k, t in (('bati', 'Bâtiments à leur hauteur médiane (Apur)'), ('batimax', 'Surcroît jusqu\'à la hauteur maximale (calque à part)'),
-                 ('terrain', 'Terrain (IGN RGE ALTI)'), ('coupe', 'Coupe AA\' si le lien en contient une')):
-        ttk.Checkbutton(fr, text=t, variable=V[k]).pack(anchor='w', pady=1)
-    out = tk.Text(fr, height=12, wrap='word', font=('Menlo', 10)); out.pack(fill='both', expand=True, pady=(10, 6))
-    def log(s): w.after(0, lambda: (out.insert('end', s + '\n'), out.see('end')))
-    def go():
-        b.state(['disabled']); out.delete('1.0', 'end')
-        def job():
-            try:
-                z = zv.get().strip().replace(',', '.')
-                run(e.get(), int(rv.get()), {k: v.get() for k, v in V.items()}, log, float(z) if z else None)
-            except Exception as ex: log('Erreur : %s' % ex)
-            finally: w.after(0, lambda: b.state(['!disabled']))
-        threading.Thread(target=job, daemon=True).start()
-    b = ttk.Button(fr, text='Importer dans ArchiCAD', command=go); b.pack(anchor='e')
-    ttk.Label(fr, text='Bouchaud Architectes · données ouvertes Apur, IGN, BAN · v' + VERSION, foreground='#8a96a3').pack(anchor='w')
-    e.bind('<Return>', lambda _: go()); w.mainloop()
+    import http.server, webbrowser
+    st = {'lines': [], 'done': True}
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def _send(self, code, body, ct):
+            b = body.encode('utf-8'); self.send_response(code); self.send_header('Content-Type', ct); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+        def do_GET(self):
+            if self.path.startswith('/log'): self._send(200, json.dumps(st), 'application/json')
+            else: self._send(200, PAGE.replace('__V__', VERSION), 'text/html; charset=utf-8')
+        def do_POST(self):
+            q = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))).decode('utf-8') or '{}')
+            if not st['done']: return self._send(409, '{}', 'application/json')
+            st['lines'] = []; st['done'] = False
+            def job():
+                try:
+                    z = str(q.get('z0') or '').strip().replace(',', '.')
+                    run(q.get('entry', ''), int(q.get('radius', 100)), q.get('opts', {}), st['lines'].append, float(z) if z else None)
+                except Exception as ex: st['lines'].append('Erreur : %s' % ex)
+                finally: st['done'] = True
+            threading.Thread(target=job, daemon=True).start(); self._send(200, '{}', 'application/json')
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); url = 'http://127.0.0.1:%d/' % srv.server_address[1]
+    print('Paris-graphie pour ArchiCAD : ouvrez %s (la page s\'ouvre normalement toute seule). Ctrl+C pour arrêter.' % url)
+    webbrowser.open(url)
+    try: srv.serve_forever()
+    except KeyboardInterrupt: pass
 
 if __name__ == '__main__':
     if len(sys.argv) > 1:       # ligne de commande : python3 paris_graphie_archicad.py "65 bis rue La Fayette" [rayon]

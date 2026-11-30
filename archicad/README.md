@@ -11,7 +11,7 @@ Chaque famille est sur son calque (« Paris-graphie - Bâti… », « Paris-grap
 ## Installer
 
 1. **Add-on Tapir** pour ArchiCAD 25 à 28 : <https://github.com/ENZYME-APD/tapir-archicad-automation> (Options > Gestionnaire d'Add-On).
-2. **Python 3** : <https://www.python.org/downloads/> (sur Windows, cocher « Add python.exe to PATH »). Rien d'autre à installer : le script n'utilise que la bibliothèque standard.
+2. **Python 3** : <https://www.python.org/downloads/> (sur Windows, cocher « Add python.exe to PATH »). Rien d'autre à installer : le script n'utilise que la bibliothèque standard (le Python fourni avec macOS convient aussi).
 3. Télécharger ce dossier `archicad/`.
 
 ## Lancer
@@ -23,7 +23,7 @@ ArchiCAD ouvert sur un projet, puis au choix :
 - ou depuis la palette Python ou la palette Tapir d'ArchiCAD, en ajoutant ce dossier ;
 - ou en ligne de commande : `python3 paris_graphie_archicad.py "65 bis rue La Fayette" 100`.
 
-Une petite fenêtre demande l'adresse (ou un lien Paris-graphie), le rayon (50 à 300 m) et ce qu'il faut importer.
+Une page s'ouvre dans votre navigateur (le programme tourne sur votre ordinateur, rien ne part ailleurs qu'aux services de données ouvertes) : elle demande l'adresse (ou un lien Paris-graphie), le rayon (50 à 300 m) et ce qu'il faut importer. Laissez la fenêtre du Terminal ouverte pendant l'import, puis fermez-la.
 
 ## Coordonnées
 
