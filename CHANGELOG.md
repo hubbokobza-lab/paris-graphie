@@ -6,6 +6,11 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
+## 2026-12-01
+
+### Modifié
+- Aperçu des liens partagés : image recentrée (logo au-dessus du titre, lisible dans les vignettes carrées), titre et description reformulés.
+
 ## 2026-11-30
 
 ### Ajouté
