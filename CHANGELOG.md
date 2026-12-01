@@ -9,7 +9,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ## 2026-12-01
 
 ### Modifié
-- Aperçu des liens partagés : image recentrée (logo au-dessus du titre, lisible dans les vignettes carrées), titre et description reformulés.
+- Aperçu des liens partagés : image recentrée (logo au-dessus du titre, lisible dans les vignettes carrées), titre et description reformulés (« Les open data en une seule carte »).
 
 ## 2026-11-30
 
