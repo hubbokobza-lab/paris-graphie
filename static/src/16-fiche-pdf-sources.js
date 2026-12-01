@@ -103,7 +103,7 @@ function extLinks(s,A,U){
 }
 function extHtml(s,A,U){
  return '<h3>Cartes anciennes, archives, photos (liens externes)</h3>'+extLinks(s,A,U).map(l=>'<div class="dm" style="margin:2px 0"><a href="'+esc(l[1])+'" target="_blank" rel="noopener">'+esc(l[0])+'</a>'+(l[2]?'<div class="k" style="font-size:var(--fs-xs)">'+esc(l[2])+'</div>':'')+'</div>').join('')
-  +'<div style="margin:12px 0 2px"><button id="pdfb" type="button" class="pdfb">Exporter la fiche en PDF, avec sources</button> <span id="pdfm" class="k"></span></div>';
+  +'<div style="margin:12px 0 2px"><button id="pdfb" type="button" class="pdfb">Exporter la fiche en PDF, avec sources</button> <label class="k pdflid" title="Ajoute le nuage de points LiDAR HD aux coupes du PDF : plus long à préparer et plus lourd"><input type="checkbox" id="pdflid"> LiDAR dans les coupes</label> <span id="pdfm" class="k"></span></div>';
 }
 function docModel(s,c){
  const ad=c.A&&c.A[s]||[],M=c.M||cardModel(s,{A:c.A,P:c.P,D:c.D,C:c.C,SR:c.SR,AT:c.atl});
@@ -407,6 +407,8 @@ cb.addEventListener('click',async e=>{if(e.target&&e.target.id==='shb'&&PCTX){pe
  const m=$('#pdfm');
  try{
   const HIST=await histCaptures(PCTX.s,PCTX.atl).catch(()=>[]);const COUP=[];
+  /* LiDAR des coupes du PDF : selon la case de la fiche (décochée par défaut) ; le réglage de la fenêtre Coupe est rétabli ensuite */
+  const lidC=$('#pdflid'),withLid=!!(lidC&&lidC.checked),lidWas=CUTOFF.has('lidar');withLid?CUTOFF.delete('lidar'):CUTOFF.add('lidar');
   {const FC=await facadeCuts(PCTX.s).catch(()=>[]);
    for(let i=0;i<FC.length;i++){const c=FC[i];m.textContent='Coupe sur rue '+(i+1)+' / '+FC.length+' (terrain, PLU, arbres'+(CUTOFF.has('lidar')?'':', LiDAR HD')+')…';
     try{const r=await cutShow(c.A,c.B,{headless:true,s:PCTX.s}),J={elev:r.elev,st:c.st,vec:r.vec,vb:r.svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number)};J.cap='Coupe '+(i+1)+' : perpendiculaire à la façade sur '+(c.st||'rue')+' (façade de '+fr(c.L,0)+' m), de l\'immeuble en face (A) jusqu\'au fond de la parcelle (A\'), '+fr(r.L,0)+' m ; voie d\'environ '+(c.w?fr(c.w,1)+' m':'?')+' entre limites de parcelles'+(r.lid?' ; '+r.lid.toLocaleString('fr-FR')+' points LiDAR HD':'')+'. On regarde vers la gauche du trait AA\' (flèches rouges du plan de repérage).';COUP.push(J);}catch(e){}}
@@ -417,6 +419,7 @@ cb.addEventListener('click',async e=>{if(e.target&&e.target.id==='shb'&&PCTX){pe
      const d=e.delta,n=Math.floor(d/3);
      L_.push('Coupe '+(i+1)+' ('+(c.st||'rue')+') : faîtage relevé à '+fr(e.ridge,1)+' m '+zSys()+' ('+e.src+'), soit '+hs+' m au-dessus du sol ; enveloppe du PLU jusqu\'à '+fr(e.allowed,1)+' m '+zSys()+' sur l\'emprise coupée ; '+(d>=1?'marge d\'environ '+fr(d,1)+' m'+(n>=1?', soit '+n+' niveau'+(n>1?'x':'')+' de 3 m':', inférieure à un niveau'):d>-1?'pas de marge':'le faîtage dépasse déjà l\'enveloppe de '+fr(-d,1)+' m')+'.');});
     if(L_.length)COUP.elev={lines:L_,prot,note:'Indicatif, sans valeur réglementaire : enveloppe du PLU bioclimatique estimée (gabarit-enveloppe sur voie, plafond des hauteurs, hauteur maximale constructible ; la plus basse s\'applique), comparée au point le plus haut du bâtiment sur la coupe (faîtage, et non hauteur moyenne de la toiture). Ne tient compte ni des prospects sur cour, ni des règles de volumétrie, ni de la structure existante.'};}
+   lidWas?CUTOFF.add('lidar'):CUTOFF.delete('lidar');
    COUP.note='Coupes vectorielles tracées automatiquement perpendiculairement à chaque façade sur rue (bords de l\'emprise Apur donnant sur un espace hors parcelle cadastrale), de l\'immeuble d\'en face jusqu\'au fond de la parcelle. Calques et profondeur visible ('+(LDg<1?Math.round(LDg*100)+' cm':fr(LDg,LDg<10?1:0)+' m')+' derrière le plan) repris des réglages de la fenêtre Coupe. Méthodes et sources de chaque élément : voir « Coupe » dans les méthodes de calcul de Paris-graphie. Estimation sans valeur réglementaire.';}
   m.textContent='Assemblage du PDF…';await pdfAssets();
   const M_=docModel(PCTX.s,PCTX),IMG=captureParcel(PCTX.s),blob=await makePdf(M_,(IMG&&(IMG.layer=st.crit.id==='neu'?'':st.crit.name,IMG.leg=(()=>{const L=legendOf(PCTX.s);if(!L)return null;const c=L.c;return {name:c.name,items:c.grad?[[L.col,'Année de construction : '+L.lab,true]]:c.lab.map((lb,i)=>[c.col[i]||'#999',lb,i===L.i])};})(),IMG)),HIST,COUP),url=URL.createObjectURL(blob);

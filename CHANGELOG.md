@@ -8,7 +8,13 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ## 2026-12-01
 
+### Ajouté
+- Fiche : case « LiDAR dans les coupes » à côté du bouton PDF, décochée par défaut. Sans elle, les coupes du PDF sont tracées sans nuage de points LiDAR HD (aucun téléchargement LiDAR : environ 2 s au lieu de 40 s, PDF 4 fois plus léger) ; le faîtage de la surélévation indicative vient alors de la hauteur maximale Apur. Le réglage de la fenêtre Coupe n'est pas modifié.
+- Paris-graphie pour ArchiCAD 2.8 (dossier archicad/) : un calque par élément importé, rangés dans un dossier de calques Paris-graphie, statut de rénovation Existant ; plan 2D (emprises bâties, trottoirs et canopée en hachures, arbres, parcelles du cadastre, calques affichés) dans la feuille de travail choisie ; bâtiments en dalles et terrain, trottoirs en maillages, sur l'étage 0 et en surface « maquette blanche » ; gabarits-enveloppes sur voie du PLU en profils complexes ; coupes de la fiche créées en coupes ArchiCAD ; nuage de points LiDAR HD placé en objet GDL, sans fenêtre, avec barre de progression. Lancement depuis la palette Tapir, qui installe Python et les bibliothèques LiDAR toute seule.
+
 ### Modifié
+- Carte : plus aucun calcul au survol de la souris (ni surlignage du bâtiment, ni info-bulle des calques) ; tout se fait au clic. Allège nettement la carte sur les ordinateurs peu puissants.
+- Paris-graphie pour ArchiCAD : l'envoi de la coupe AA' en feuille de travail est retiré (les coupes sont créées dans ArchiCAD avec l'import de la zone).
 - Aperçu des liens partagés : image recentrée (logo au-dessus du titre, lisible dans les vignettes carrées), titre et description reformulés (« Les open data en une seule carte »).
 
 ## 2026-11-30
