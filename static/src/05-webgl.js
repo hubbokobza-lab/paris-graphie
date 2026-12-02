@@ -43,6 +43,7 @@ function render(){
  glSun();gl.useProgram(pFlat);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);bindPos(pFlat);
  const hs=sel>=0?sel:hov;
  if(hs>=0){gl.uniform4f(uc,1,1,1,sel>=0?.22:.3);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idxBuf);gl.drawElements(gl.TRIANGLES,triS[hs+1]-triS[hs],gl.UNSIGNED_INT,triS[hs]*4);}
+ if(PSEL&&CARDM){gl.uniform4f(uc,1,1,1,CARDM==='p'?.22:.1);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idxBuf);for(const t of PSEL.S)if(t!==hs)gl.drawElements(gl.TRIANGLES,triS[t+1]-triS[t],gl.UNSIGNED_INT,triS[t]*4);}   // tous les bâtiments de la parcelle
  scaleBar();drawLabels();
 }
 

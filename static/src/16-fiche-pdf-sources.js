@@ -111,22 +111,29 @@ function docModel(s,c){
  const sec=M.filter(x=>x.items.length).map(x=>({id:x.id,f:x.f,h:x.h+(x.n?' ('+nf.format(x.n)+')':''),items:x.items}));
  sec.push({id:'src',h:'Sources et licences',items:[{t:'Toutes les données proviennent de jeux de données ouverts (licence ODbL ou Licence Ouverte, selon le producteur). Les dossiers d\'urbanisme sont rattachés au bâtiment par leur adresse ou leur localisation : le rattachement est approximatif et ne remplace ni un extrait cadastral, ni une note de renseignements d\'urbanisme.',s:'',u:''},
   ...srcList().map(x=>({t:x[0],s:'',u:x[1]}))]});
+ const PG=c.pg;if(PG){const pAd=[...new Set([...ad,...PG.S.flatMap(t=>PG.A[t]||[])])],T=pRows(PG);
+  return {title:pAd[0]||'Parcelle '+pTxt(PG.id),sub:'Paris '+(ARR[s]?ARR[s]+'e':'')+' · '+pLab(PG),sec,pg:{lab:pLab(PG),ref:pTxt(PG.id),ct:PG.ct,n:PG.S.length,over:PG.over.length,main:s,T,adr:pAd}};}
  return {title:ad[0]||'Bâtiment sans adresse rattachée',sub:'Paris '+(ARR[s]?ARR[s]+'e':'')+(ad.length>1?' · '+(ad.length-1)+' autre'+(ad.length>2?'s':'')+' adresse'+(ad.length>2?'s':''):''),sec};
 }
 
-function captureParcel(s){
+function captureParcel(s,PG){
  try{
   const sv={cx:view.cx,cy:view.cy,k:view.k},ss=sel,sm=mark;
-  const bw=bbox[4*s+2]-bbox[4*s],bh=bbox[4*s+3]-bbox[4*s+1];
+  const fb=PG?PG.b:[bbox[4*s],bbox[4*s+1],bbox[4*s+2],bbox[4*s+3]],bw=fb[2]-fb[0],bh=fb[3]-fb[1];
   const cwC=Math.min(cv.width,Math.round(cv.height*1.5)),chC=Math.round(cwC/1.5);
   const cwCss=cwC/dpr;
   view.k=Math.max(.8,Math.min(8,cwCss*.5/Math.max(60,Math.max(bw,bh*1.5)*1.6)));
-  view.cx=(bbox[4*s]+bbox[4*s+2])/2;view.cy=(bbox[4*s+1]+bbox[4*s+3])/2;sel=s;mark=null;
+  view.cx=(fb[0]+fb[2])/2;view.cy=(fb[1]+fb[3])/2;sel=s;mark=null;
   render();
   const o=document.createElement('canvas');o.width=cwC;o.height=chC;const c=o.getContext('2d');
   const sx=Math.round((cv.width-cwC)/2),sy=Math.round((cv.height-chC)/2);
   c.fillStyle='#0f1a24';c.fillRect(0,0,cwC,chC);
   c.drawImage(cv,sx,sy,cwC,chC,0,0,cwC,chC);c.drawImage(lb,sx,sy,cwC,chC,0,0,cwC,chC);
+  if(PG){const kk=view.k*dpr,X=x=>(x-view.cx)*kk+cv.width/2-sx,Y=y=>cv.height/2-(y-view.cy)*kk-sy;   /* parcelle (tirets) et bâtiments numérotés comme le tableau */
+   if(PG.rs){c.beginPath();for(const a of PG.rs){for(let i=0;i<a.length;i+=2)i?c.lineTo(X(a[i]),Y(a[i+1])):c.moveTo(X(a[i]),Y(a[i+1]));c.closePath();}
+    c.lineJoin='round';c.strokeStyle='rgba(15,26,36,.9)';c.lineWidth=5*dpr;c.stroke();c.strokeStyle='#fff';c.lineWidth=2.2*dpr;c.setLineDash([7*dpr,4*dpr]);c.stroke();c.setLineDash([]);}
+   if(PG.S.length>1){c.font='600 '+Math.round(11*dpr)+'px Arial';c.textAlign='center';c.textBaseline='middle';
+    PG.S.forEach((t,i)=>{const p=bldLabelPt(t),x=X(p[0]),y=Y(p[1]),r=8*dpr;c.beginPath();c.arc(x,y,r,0,6.2832);c.fillStyle='#fff';c.fill();c.strokeStyle='#0f1a24';c.lineWidth=1.2*dpr;c.stroke();c.fillStyle='#0f1a24';c.fillText(String(i+1),x,y+.5);});}}
   const url=o.toDataURL('image/jpeg',.86);
   const wm=cwCss/view.k;
   view.cx=sv.cx;view.cy=sv.cy;view.k=sv.k;sel=ss;mark=sm;render();
@@ -260,15 +267,32 @@ async function makePdf(M_,IMG,HIST,COUP){
  text(MX,yy+6,M_.sub.replace(/^Paris (\d+)e/,'Paris $1e')+(QU?' · '+QU.v.replace(/\s*\(.*$/,''):'')+(SECT&&SECT!=='En limite du QCA'?' · '+SECT:''),'R',10.5,C.clair);
  rect(MX,yy+24,34,1.6,C.cuivre);
  if(LOGO){const lw=128;cur.ops.push('q '+lw+' 0 0 '+(lw*LOGO.h/LOGO.w).toFixed(2)+' '+(MX-14)+' '+Y(PH-106+lw*LOGO.h/LOGO.w).toFixed(2)+' cm /Lg Do Q');link(MX,PH-106,lw-20,30,'https://www.bouchaudarchitectes.com/');}
- text(MX,PH-56,'Fiche immeuble établie le '+dexp+' à partir des données ouvertes','R',7.5,'#8ea6b8');
+ text(MX,PH-56,(M_.pg?'Fiche parcelle':'Fiche immeuble')+' établie le '+dexp+' à partir des données ouvertes','R',7.5,'#8ea6b8');
  text(MX,PH-44,'paris-graphie.bouchaudarchitectes.com','R',7.5,'#8ea6b8',{u:SITEB});
 
  /* ===== 2. l'immeuble en bref ===== */
- newPage();let pn=2;
+ let pn=1;
+ /* ===== 2. la parcelle : tous ses bâtiments (fiche parcelle) ===== */
+ if(M_.pg){const G=M_.pg,T=G.T,h1=v=>v.toFixed(1).replace('.',',');
+  const head=suite=>{newPage();pn++;kick(MX,62,'La parcelle en bref');text(MX,96,'Parcelle '+G.ref+(suite?' (suite)':''),'B',24,C.bleu);text(MX,124,(G.ct?nf.format(G.ct)+' m², ':'')+G.n+' bâtiment'+(G.n>1?'s':'')+(T.an0?', construit'+(G.n>1?'s':'')+' '+(T.an0===T.an1?'vers '+T.an0:'entre '+T.an0+' et '+T.an1):''),'R',suite?14:18,C.bleu2);};
+  head(false);
+  const TL=[[G.ct?nf.format(G.ct)+' m²':'—','Surface de la parcelle (cadastre)'],[nf.format(T.emp)+' m²','Emprise bâtie'+(T.ces!=null?', '+Math.round(T.ces*100)+' % de la parcelle':'')],['≈ '+nf.format(Math.round(T.sdp/10)*10)+' m²','Surface de plancher estimée (somme des bâtiments)'],[h1(T.hx)+' m','Hauteur maximale (Apur)']];
+  TL.forEach((t,i)=>{const x=MX+(i%2)*180,yt=150+Math.floor(i/2)*76;hline(x,yt,160,C.trait);text(x,yt+30,t[0],'L',22,C.bleu);para(x,yt+46,t[1],'R',8,C.bleu2,160,10,{max:2});});
+  if(IMG){const bx=430,by=60,bw=PW-MX-bx,bh=250;cover('Im1',bx,by,bw,bh);cur.ops.push('q '+rgb(C.trait)+' RG .6 w '+bx+' '+Y(by+bh)+' '+bw+' '+bh+' re S Q');
+   text(bx,by+bh+12,'Parcelle en tirets'+(G.n>1?' ; bâtiments numérotés comme le tableau':''),'R',7,C.bleu2);}
+  const CO=[[MX,'N°',22],[MX+22,'Bâtiment',300],[MX+330,'Construction',70],[MX+405,'Niveaux',50],[MX+460,'Hauteur médiane / max.',120],[MX+590,'Emprise',70],[MX+665,'Surface de plancher estimée',175]];
+  let ty=G.n>1||!IMG?336:336;const rowH=15,th=()=>{for(const [x,l] of CO)text(x,ty,l,'B',7.5,C.bleu2);ty+=6;hline(MX,ty,PW-2*MX,C.trait);ty+=12;};th();
+  T.R.forEach((r,i)=>{if(ty>PH-60){foot(pn);head(true);ty=160;th();}
+   const v=[String(r.n),(r.adr||'Sans adresse')+(r.ext.length?' (déborde sur '+r.ext.join(', ')+')':''),r.an?String(r.an):'—',String(r.niv),h1(r.hm)+' / '+h1(r.hx)+' m',nf.format(r.emp)+' m²','≈ '+nf.format(Math.round(r.sdp/10)*10)+' m²'];
+   CO.forEach(([x,,w],k)=>{if(k===1)para(x,ty,v[k],'R',8,C.txt,w-8,10,{max:1});else text(x,ty,v[k],k===0?'B':'R',8,C.txt);});ty+=4;hline(MX,ty,PW-2*MX,C.trait,.3);ty+=rowH-4;});
+  ty+=6;if(ty>PH-70){foot(pn);head(true);ty=160;}
+  para(MX,ty,'Chaque bâtiment (emprise Apur) est rattaché à la parcelle cadastrale qui couvre la plus grande part de son emprise : un débord de dessin sur une parcelle voisine ne change pas ce rattachement.'+(G.over?' '+G.over+' bâtiment'+(G.over>1?'s':'')+' de parcelles voisines empiète'+(G.over>1?'nt':'')+' sur celle-ci et reste'+(G.over>1?'nt':'')+' rattaché'+(G.over>1?'s':'')+' à '+(G.over>1?'leur':'sa')+' parcelle principale.':'')+' Surfaces de plancher estimées d\'après l\'emprise et le nombre de niveaux (calcul Paris-graphie). Les pages suivantes détaillent le bâtiment principal (n° 1).','R',7,C.bleu2,PW-2*MX,9);
+  foot(pn);}
+ newPage();pn++;
  const AN=kv('Année de construction'),NV=kv('Niveaux'),HM=kv('Hauteur médiane / maximale'),EM=kv('Emprise au sol'),ZO=kv('Zone du PLU'),PE=kv('Périmètres'),US=kv('Usage principal');
  const yr=AN&&(AN.v.match(/\d{4}/)||[])[0],usg=US&&US.v.toLowerCase();
  const typ=!usg?'':/tertiaire|bureau/.test(usg)?'tertiaire':/résiden|logement/.test(usg)?'de logements':/mixte/.test(usg)?'mixte':'';
- kick(MX,62,'L\'immeuble en bref');
+ kick(MX,62,M_.pg&&M_.pg.n>1?'Le bâtiment principal (n° 1) en bref':'L\'immeuble en bref');
  text(MX,96,'Un immeuble'+(typ?' '+typ:'')+(yr?',':''),'B',24,C.bleu);
  const LOC=SB&&SB.tri?'dans le triangle d\'or':SB&&SB.qca==='in'?'dans le QCA':M_.sub.split(' · ')[0];
  if(yr)text(MX,124,'construit vers '+yr+', '+LOC,'R',24,C.bleu2);else if(LOC!==M_.sub.split(' · ')[0])text(MX,124,LOC.charAt(0).toUpperCase()+LOC.slice(1),'R',24,C.bleu2);
@@ -410,9 +434,9 @@ cb.addEventListener('click',async e=>{if(e.target&&e.target.id==='shb'&&PCTX){pe
   const HIST=await histCaptures(PCTX.s,PCTX.atl).catch(()=>[]);const COUP=[];
   /* LiDAR des coupes du PDF : selon la case de la fiche (décochée par défaut) ; le réglage de la fenêtre Coupe est rétabli ensuite */
   const lidC=$('#pdflid'),withLid=!!(lidC&&lidC.checked),lidWas=CUTOFF.has('lidar');withLid?CUTOFF.delete('lidar'):CUTOFF.add('lidar');
-  {const FC=await facadeCuts(PCTX.s).catch(()=>[]);
+  {const PG=PCTX.pg,FC=PG&&PG.S.length>1?await parcelCuts(PG).catch(()=>[]):(await facadeCuts(PCTX.s).catch(()=>[])).map(c=>Object.assign(c,{s:PCTX.s}));
    for(let i=0;i<FC.length;i++){const c=FC[i];m.textContent='Coupe sur rue '+(i+1)+' / '+FC.length+' (terrain, PLU, arbres'+(CUTOFF.has('lidar')?'':', LiDAR HD')+')…';
-    try{const r=await cutShow(c.A,c.B,{headless:true,s:PCTX.s}),J={elev:r.elev,st:c.st,vec:r.vec,vb:r.svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number)};J.cap='Coupe '+(i+1)+' : perpendiculaire à la façade sur '+(c.st||'rue')+' (façade de '+fr(c.L,0)+' m), de l\'immeuble en face (A) jusqu\'au fond de la parcelle (A\'), '+fr(r.L,0)+' m ; voie d\'environ '+(c.w?fr(c.w,1)+' m':'?')+' entre limites de parcelles'+(r.lid?' ; '+r.lid.toLocaleString('fr-FR')+' points LiDAR HD':'')+'. On regarde vers la gauche du trait AA\' (flèches rouges du plan de repérage).';COUP.push(J);}catch(e){}}
+    try{const r=await cutShow(c.A,c.B,{headless:true,s:c.s,pg:PG}),J={elev:r.elev,st:c.st,vec:r.vec,vb:r.svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number)};J.cap='Coupe '+(i+1)+' : perpendiculaire à la façade sur '+(c.st||'rue')+' (façade de '+fr(c.L,0)+' m), de l\'immeuble en face (A) jusqu\'au fond de la parcelle (A\')'+(PG?' ; traits verticaux dans le sol : limites de la parcelle':'')+', '+fr(r.L,0)+' m ; voie d\'environ '+(c.w?fr(c.w,1)+' m':'?')+' entre limites de parcelles'+(r.lid?' ; '+r.lid.toLocaleString('fr-FR')+' points LiDAR HD':'')+'. On regarde vers la gauche du trait AA\' (flèches rouges du plan de repérage).';COUP.push(J);}catch(e){}}
    {/* surélévation, indicatif : faîtage relevé comparé à l'enveloppe du PLU, coupe par coupe ; avertissement si l'immeuble est protégé */
     const f=PF[PCTX.s],prot=f&1?'monument historique':f&2?'immeuble protégé':f&4?'bâtiment protégé par le PLU':f&32?'volumétrie à conserver (PLU)':f&16?'bâtiment moderne signalé (PLU)':f&64?'parcelle signalée (PLU)':f&8?'dans un périmètre de protection de monument historique':'';
     const L_=[];COUP.forEach((c,i)=>{const e=c.elev;if(!e)return;const hs=fr(e.ridge-e.ground,1);
@@ -423,8 +447,8 @@ cb.addEventListener('click',async e=>{if(e.target&&e.target.id==='shb'&&PCTX){pe
    lidWas?CUTOFF.add('lidar'):CUTOFF.delete('lidar');
    COUP.note='Coupes vectorielles tracées automatiquement perpendiculairement à chaque façade sur rue (bords de l\'emprise Apur donnant sur un espace hors parcelle cadastrale), de l\'immeuble d\'en face jusqu\'au fond de la parcelle. Calques et profondeur visible ('+(LDg<1?Math.round(LDg*100)+' cm':fr(LDg,LDg<10?1:0)+' m')+' derrière le plan) repris des réglages de la fenêtre Coupe. Méthodes et sources de chaque élément : voir « Coupe » dans les méthodes de calcul de Paris-graphie. Estimation sans valeur réglementaire.';}
   m.textContent='Assemblage du PDF…';await pdfAssets();
-  const M_=docModel(PCTX.s,PCTX),IMG=captureParcel(PCTX.s),blob=await makePdf(M_,(IMG&&(IMG.layer=st.crit.id==='neu'?'':st.crit.name,IMG.leg=(()=>{const L=legendOf(PCTX.s);if(!L)return null;const c=L.c;return {name:c.name,items:c.grad?[[L.col,'Année de construction : '+L.lab,true]]:c.lab.map((lb,i)=>[c.col[i]||'#999',lb,i===L.i])};})(),IMG)),HIST,COUP),url=URL.createObjectURL(blob);
-  const nm='fiche-'+(M_.title.replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'batiment')+'.pdf';
+  const M_=docModel(PCTX.s,PCTX),IMG=captureParcel(PCTX.s,PCTX.pg),blob=await makePdf(M_,(IMG&&(IMG.layer=st.crit.id==='neu'?'':st.crit.name,IMG.leg=(()=>{const L=legendOf(PCTX.s);if(!L)return null;const c=L.c;return {name:c.name,items:c.grad?[[L.col,'Année de construction : '+L.lab,true]]:c.lab.map((lb,i)=>[c.col[i]||'#999',lb,i===L.i])};})(),IMG)),HIST,COUP),url=URL.createObjectURL(blob);
+  const nm=(M_.pg?'fiche-parcelle-':'fiche-')+(M_.title.replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'batiment')+'.pdf';
   await savePdf(blob,nm,(h,cb)=>{m.innerHTML=h;if(cb)cb(m);});
  }catch(err){m.textContent='Échec de la génération du PDF ('+err.message+').';}
 });

@@ -20,7 +20,7 @@ function drawArr(){
  lx.restore();
 }
 function drawSelOutline(){
- const s=sel>=0?sel:hov;if(s<0)return;const k=view.k;
+ const s=sel>=0?sel:hov;if(s<0||CARDM==='p')return;const k=view.k;   /* fiche parcelle : le contour est celui de la parcelle */
  lx.setTransform(dpr,0,0,dpr,0,0);const X=x=>(x-view.cx)*k+W/2,Y=y=>Hh/2-(y-view.cy)*k;
  lx.save();lx.beginPath();for(let e=edgS[s];e<edgS[s+1];e+=2){const a=edg[e],b=edg[e+1];lx.moveTo(X(pos[2*a]),Y(pos[2*a+1]));lx.lineTo(X(pos[2*b]),Y(pos[2*b+1]));}
  lx.lineCap='round';lx.strokeStyle='rgba(15,26,36,.9)';lx.lineWidth=sel>=0?5.5:4;lx.stroke();lx.strokeStyle='#fff';lx.lineWidth=sel>=0?2.6:1.8;lx.stroke();lx.restore();

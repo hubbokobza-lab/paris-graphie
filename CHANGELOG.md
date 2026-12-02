@@ -11,7 +11,9 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ### Ajouté
 - Calque « Bâti cadastral » (plan cadastral de la DGFiP, diffusé par Etalab ; bâti en dur et bâti léger), à côté des parcelles : contours seuls, à l'échelle du quartier, repris dans l'export DXF et le plan PDF quand il est affiché. Les emprises de l'Apur restent la base de la carte, de ses données et de la 3D.
 - Paris-graphie pour ArchiCAD 2.9 : bâti cadastral de la zone en traits sur le calque « PG - Bâti cadastral », dans la même feuille de travail que les emprises Apur.
-- Coupe AA′ : l'immeuble sélectionné sur la carte est repéré (contour rouge et mention « bâtiment sélectionné » dans la coupe, en rouge sur le plan de repérage, calque `BATI_SELECTION` du DXF) ; idem dans les coupes de la fiche PDF.
+- Fiche parcelle, comportement par défaut : un clic sur la carte sélectionne la parcelle cadastrale et tous ses bâtiments (contour en tirets, bâtiments surlignés), avec le bilan bâtiment par bâtiment (construction, niveaux, hauteurs, emprise) et les totaux (emprise bâtie et part de la parcelle, surface de plancher estimée). Un second clic, ou une ligne du tableau, ouvre la fiche d'un bâtiment ; « ← Parcelle » y revient. Un bâtiment est rattaché à la parcelle qui couvre la plus grande part de son emprise : un débord de dessin sur une parcelle voisine ne change pas ce rattachement (les débords sont signalés).
+- Fiche PDF de la parcelle : page « La parcelle en bref » (plan avec la parcelle et les bâtiments numérotés, tableau de tous les bâtiments, totaux), puis le détail du bâtiment principal ; coupes sur les façades sur rue de tous les bâtiments de la parcelle.
+- Coupe AA′ : la sélection est repérée par deux traits verticaux dans le sol, aux limites de la parcelle (fiche parcelle) ou aux bords du bâtiment (fiche bâtiment) ; calque `BATI_SELECTION` du DXF ; idem dans les coupes du PDF.
 
 ### Modifié
 - Carte : la fenêtre des projets Bouchaud (photo, intitulé, mission) réapparaît au survol de leurs points ; seuls ces calques sont examinés au survol, au plus une fois par image, le reste reste au clic.

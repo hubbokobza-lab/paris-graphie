@@ -278,24 +278,36 @@ function cardModel(s,c){
 function permalink(s){try{const u=new URL(location.href);u.searchParams.delete('adresses');u.searchParams.delete('accueil');
  if(s<0){u.searchParams.delete('b');u.searchParams.delete('c');}else{const [lo,la]=bldLonLat(s);u.searchParams.set('b',lo.toFixed(6)+','+la.toFixed(6));if(st.crit&&st.crit.id!=='neu')u.searchParams.set('c',st.crit.id);else u.searchParams.delete('c');}
  const q=u.searchParams.toString().replace(/%2C/g,','),t=u.pathname+(q?'?'+q:'')+u.hash;if(t!==location.pathname+location.search+location.hash)history.replaceState(null,'',t);}catch(e){}}
-async function showCard(s,pin){
+let PTOK=0,CTOK=0;
+/* fiche : par défaut la parcelle du bâtiment (tous ses bâtiments) ; {bld:true} : la fiche d'un seul bâtiment */
+async function showCard(s,pin,o={}){const tk=++PTOK;
+ if(s<0||!pin){PSEL=null;CARDM='';return showCardB(s,pin,o);}
+ if(o.bld){CARDM='b';if(PSEL&&!PSEL.S.includes(s))PSEL=null;return showCardB(s,pin,{});}
+ const P=o.pg||await parcelOfB(s).catch(()=>null);if(tk!==PTOK)return;
+ if(!P||P.main==null){PSEL=null;CARDM='b';return showCardB(s,pin,{});}
+ PSEL=P;CARDM='p';const f=(typeof ADPREF!=='undefined'&&ADPREF&&ADPREF.s===s&&P.S.includes(s))?s:P.main;sel=f;draw();
+ return showCardB(f,pin,{pg:P});}
+async function showCardB(s,pin,o={}){const ct=++CTOK;
  if(s<0){card.hidden=true;cardFor=-1;document.body.classList.remove('cardon','cardv');permalink(-1);return;}
  if(pin)permalink(s);
  card.hidden=false;if(cardFor!==s)card.classList.remove('big');document.body.classList.toggle('cardv',!isMob());card.classList.toggle('pin',!!pin);cardFor=s;
  if(isMob()){document.body.classList.add('cardon');card.scrollTop=0;if(pin){const bx=(bbox[4*s]+bbox[4*s+2])/2,by=(bbox[4*s+1]+bbox[4*s+3])/2,[,sy]=w2s(bx,by);if(sy>innerHeight*.34||sy<40){view.cx=bx;view.cy=by-innerHeight*.31/view.k;draw();}}}
  const lim=pin?60:3;
- const body=h=>{if(cardFor!==s)return;cb.innerHTML=h;};
+ const body=h=>{if(cardFor!==s||ct!==CTOK)return;cb.innerHTML=h;};
  body(baseInfo(s,undefined,null)+'<div class="k" style="margin-top:8px">Chargement…</div>');
  const [D,C,SR,,AT]=await Promise.all([loadArr(ARR[s]),CN[s]?loadCvp():null,(SNE[s]||SCL[s])?loadSir(ARR[s]):null,(PF[s]&3)?loadMhd():null,loadAtl(),Promise.race([walkFor(s),new Promise(r=>setTimeout(r,3500))])]);
- if(cardFor!==s)return;
+ if(cardFor!==s||ct!==CTOK)return;
  const A=D?D.a:{},P=D?D.p:{};
  // l'adresse recherchée passe en tête (titre de la fiche et du PDF)
  if(ADPREF&&ADPREF.s===s&&A&&A[s]){const i=A[s].findIndex(a=>nz(a)===nz(ADPREF.t));if(i>0)A[s]=[A[s][i],...A[s].filter((_,k)=>k!==i)];}
  const M=cardModel(s,{A,P,D,C,SR,AT}),ad=A&&A[s]||[];
- PCTX={s,A,P,D,C,SR,atl:AT,M};
- let out=(ad.length?'<div class="t">'+esc(ad[0])+'</div>':'<div class="t">Pas d\'adresse rattachée</div><div class="k adl">Annexe, cour ou bâtiment sans numéro dans la Base Adresse Nationale</div>')
-  +'<div class="sb">'+(AN[s]?'Construit en '+AN[s]:'Date de construction inconnue')+' · Paris '+(ARR[s]?ARR[s]+'e':'')+(ad.length>1?' · '+ad.length+' adresses':'')+'</div>'+legendHtml(s)
-  +'<div class="pdfrow"><button id="pdfb" type="button" class="pdfb">Exporter la fiche en PDF</button><button id="shb" type="button" class="shb" title="Copier un lien vers cette fiche">Partager</button> <label class="k pdflid" title="Ajoute le nuage de points LiDAR HD aux coupes du PDF : plus long à préparer et plus lourd"><input type="checkbox" id="pdflid"> LiDAR dans les coupes</label> <span id="pdfm" class="k"></span></div>'+'<a class="ctaf" href="'+CTA_URL+'&utm_medium=fiche" target="_blank" rel="noopener"><b>'+CTA_TXT+' →</b><span>'+CTA_SUB+'</span></a>';
+ PCTX={s,A,P,D,C,SR,atl:AT,M,pg:o.pg||null};const PG=o.pg,many=PG&&PG.S.length>1;
+ const pAd=PG?[...new Set([...ad,...PG.S.flatMap(t=>PG.A[t]||[])])]:[];
+ let out=(PG?'<div class="t">'+esc(pAd[0]||'Parcelle '+pTxt(PG.id))+'</div>'+(pAd.length>1?'<div class="k adl">'+esc(pAd.slice(1,6).join(' · '))+(pAd.length>6?' …':'')+'</div>':''):(ad.length?'<div class="t">'+esc(ad[0])+'</div>':'<div class="t">Pas d\'adresse rattachée</div><div class="k adl">Annexe, cour ou bâtiment sans numéro dans la Base Adresse Nationale</div>'))
+  +(PG?'<div class="sb">'+esc(pLab(PG))+' · '+PG.S.length+' bâtiment'+(PG.S.length>1?'s':'')+' · Paris '+(ARR[s]?ARR[s]+'e':'')+'</div>'+parcelHtml(PG,-1)
+   :(CARDM==='b'&&PSEL?'<a href="#" class="pgback">← '+esc(pLab(PSEL))+' ('+PSEL.S.length+' bâtiment'+(PSEL.S.length>1?'s':'')+')</a>':'')+'<div class="sb">'+(AN[s]?'Construit en '+AN[s]:'Date de construction inconnue')+' · Paris '+(ARR[s]?ARR[s]+'e':'')+(ad.length>1?' · '+ad.length+' adresses':'')+'</div>'+legendHtml(s))
+  +'<div class="pdfrow"><button id="pdfb" type="button" class="pdfb">'+(PG?'Exporter la fiche de la parcelle en PDF':'Exporter la fiche en PDF')+'</button><button id="shb" type="button" class="shb" title="Copier un lien vers cette fiche">Partager</button> <label class="k pdflid" title="Ajoute le nuage de points LiDAR HD aux coupes du PDF : plus long à préparer et plus lourd"><input type="checkbox" id="pdflid"> LiDAR dans les coupes</label> <span id="pdfm" class="k"></span></div>'+'<a class="ctaf" href="'+CTA_URL+'&utm_medium=fiche" target="_blank" rel="noopener"><b>'+CTA_TXT+' →</b><span>'+CTA_SUB+'</span></a>';
+ if(many)out+='<div class="ffam pgmain">Bâtiment principal'+(ad[0]?' : '+esc(ad[0]):'')+' (le plus grand, n° 1)</div>';
  out+=M.map((x,i)=>(x.f&&x.f!==(M[i-1]||{}).f?'<div class="ffam">'+FAM[x.f]+'</div>':'')+'<details class="fsec" data-id="'+x.id+'"'+(SEC_OPEN.has(x.id)?' open':'')+'><summary><span class="chev"></span>'+esc(x.h)+(x.n?'<span class="gn">'+nf.format(x.n)+'</span>':'')+'</summary><div class="fbody">'+x.html+'</div></details>').join('');
  body(out);
  cb.querySelectorAll('details.fsec').forEach(d=>d.addEventListener('toggle',()=>{d.open?SEC_OPEN.add(d.dataset.id):SEC_OPEN.delete(d.dataset.id);}));
