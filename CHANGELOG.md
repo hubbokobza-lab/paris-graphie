@@ -6,6 +6,11 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
+## 2026-12-02
+
+### Modifié
+- Carte : la fenêtre des projets Bouchaud (photo, intitulé, mission) réapparaît au survol de leurs points ; seuls ces calques sont examinés au survol, au plus une fois par image, le reste reste au clic.
+
 ## 2026-12-01
 
 ### Ajouté

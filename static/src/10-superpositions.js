@@ -184,14 +184,17 @@ function drawOv(){
 function inRings(R,x,y){let c=false;for(const a of R){for(let i=0,j=a.length-2;i<a.length;j=i,i+=2){const xi=a[i],yi=a[i+1],xj=a[j],yj=a[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}}return c;}
 const tip=$('#tip');
 let tipXY=[0,0];function ovTipFit(){if(tip.hidden)return;const [x,y]=tipXY,w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-8,x+14)+'px';tip.style.top=Math.min(innerHeight-h-8,y+14)+'px';}
-function ovTip(x,y){
+/* only : au survol, seulement ces calques (projets Bouchaud) ; une fenêtre ouverte au clic sur un autre calque n'est pas refermée par la souris */
+let tipHov=false;
+function ovTip(x,y,only){
  const [wx,wy]=s2w(x,y),tol=7/view.k,L=[];
  for(const o of OVO){
-  if(!o.on||!o.d)continue;const d=o.d;
+  if(!o.on||!o.d||(only&&!only.has(o.id)))continue;const d=o.d;
   if(d.k==='pt'){let best=null,bd=tol*tol;for(const p of d.pts){const dx=p[0]-wx,dy=p[1]-wy,dd=dx*dx+dy*dy;if(dd<bd){bd=dd;best=p;}}if(best&&best[3])L.push(best[5]?[best[5],best[3],best[6],best[7]]:[o.n,best[3]]);}
   else if(d.k==='poly'){for(const h of d.hit){if(wx<h.b[0]||wx>h.b[2]||wy<h.b[1]||wy>h.b[3])continue;if(inRings(h.r,wx,wy)){L.push([o.n,h.p]);break;}}}
  }
- if(!L.length){tip.hidden=true;return;}
+ if(!L.length){if(!only||tipHov)tip.hidden=true;tipHov=false;return;}
+ tipHov=!!only;
  tip.innerHTML=L.slice(0,5).map(e=>(e[2]?'<img src="'+esc(e[2])+'" alt="" style="display:block;width:200px;aspect-ratio:2/3;object-fit:cover;border-radius:3px;margin-bottom:5px;background:var(--line)" onload="ovTipFit()">':'')+'<b>'+esc(e[0])+'</b><br>'+esc(e[1])+(e[3]?'<br><span style="color:var(--ink2)">'+esc(e[3])+'</span>':'')).join('<hr>');tipXY=[x,y];tip.hidden=false;
  const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-8,x+14)+'px';tip.style.top=Math.min(innerHeight-h-8,y+14)+'px';
 }

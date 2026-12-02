@@ -52,8 +52,10 @@ cv.addEventListener('pointermove',e=>{
   const o=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
   if(pts.size===2){const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);const f=d/pinch0*k0/view.k;zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,f);moved=true;return;}
   const dx=e.clientX-o[0],dy=e.clientY-o[1];if(Math.abs(dx)+Math.abs(dy)>0){moved=true;view.cx-=dx/view.k;view.cy+=dy/view.k;draw();}
- }   /* survol : rien n'est calculé ni redessiné au passage de la souris (ordinateurs peu puissants) ; bâtiment et infos des calques au clic */
+ }else if(e.pointerType==='mouse'&&!hovQ&&OVO.some(o=>o.on&&BOA_IDS.has(o.id))){   /* survol : seulement la fenêtre des projets Bouchaud, une fois par image ; le reste (bâtiment, autres calques) au clic */
+  const x=e.clientX,y=e.clientY;hovQ=true;requestAnimationFrame(()=>{hovQ=false;ovTip(x,y,BOA_IDS);});}
 });
+var hovQ=false;const BOA_IDS=new Set(['boa0','boa1','boa2']);
 function urlClick(wx,wy){const tol=9/view.k;for(const o of OVO){if(!o.on||!o.d||!o.d.pts||!o.raw||!o.raw.u)continue;let best=null,bd=tol*tol;for(const p of o.d.pts){const dx=p[0]-wx,dy=p[1]-wy,dd=dx*dx+dy*dy;if(dd<bd&&p[4]){bd=dd;best=p;}}if(best){window.open(best[4],'_blank','noopener');return true;}}return false;}
 function p70Click(wx,wy){const o=OVO.find(o=>o.id==='p70');if(!o||!o.on)return false;const q=p70Of(H.lon0+wx/(111320*Math.cos(H.lat0*Math.PI/180)),H.lat0+wy/110574);if(!q)return false;window.open('https://paris1970.fr/carre/'+q[0],'_blank','noopener');return true;}
 function end(e){const was=pts.size===1&&!moved;pts.delete(e.pointerId);if(was){if(urlClick(...s2w(e.clientX,e.clientY))||p70Click(...s2w(e.clientX,e.clientY)))return;ovTip(e.clientX,e.clientY);const [wx,wy]=s2w(e.clientX,e.clientY);const s=pick(wx,wy);if(s>=0&&s!==sel){sel=s;showCard(s,true);}else{sel=-1;hov=-1;showCard(e.pointerType==='mouse'?pick(wx,wy):-1,false);}draw();}}
