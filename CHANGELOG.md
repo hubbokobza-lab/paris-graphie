@@ -17,6 +17,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 - Coupe AA′ : le bâtiment ou la parcelle sélectionnés sont détourés comme sur la carte (trait blanc cerné de sombre, en tirets pour une parcelle), sur le plan de repérage et autour de leur volume dans la coupe (profil LiDAR HD quand il est chargé, sinon emprise Apur à la hauteur médiane).
 
 ### Modifié
+- Carte : zoom fluide à l'échelle de la rue et de la parcelle ; les limites d'arrondissements et de quartiers ne sont plus tracées hors de l'écran (jusqu'à 200 ms gagnées par image au zoom maximal).
 - Carte : la fenêtre des projets Bouchaud (photo, intitulé, mission) réapparaît au survol de leurs points ; seuls ces calques sont examinés au survol, au plus une fois par image, le reste reste au clic.
 
 ## 2026-12-01
