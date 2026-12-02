@@ -63,6 +63,22 @@ def run(st):
     st.set_arr('c', {b: [[geo[p_][1], int(geo[p_][2])] for a, p_ in sorted(L, reverse=True)[:4]] for b, L in acc.items()})
     log('cadastre : %d bâtiments rattachés' % len(acc))
 
+ETALAB_BAT = 'https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/departements/75/cadastre-75-batiments.json.gz'
+BAT_TYPE = {'01': 0, '02': 1}       # bâti dur, bâti léger (codes du plan cadastral)
+
+def batiments(st):
+    """Bâti cadastral (DGFiP, diffusé par Etalab) : calque de contours, à côté des emprises Apur qui portent les données de la carte."""
+    src = fetch(ETALAB_BAT, 'cadastre-75-batiments.json', min_size=10_000_000)
+    feats = []
+    for x in json.load(open(src))['features']:
+        q = x.get('properties') or {}
+        if not x.get('geometry'): continue
+        t = str(q.get('type') or '01').zfill(2)
+        feats.append((proj(shape(x['geometry'])), (BAT_TYPE.get(t, 0), 'Bâti cadastral %s' % ('léger' if t == '02' else 'en dur'))))
+    log('  bâti cadastral Etalab :', len(feats), 'bâtiments')
+    if len(feats) < 50000: raise RuntimeError('bâti cadastral incomplet (%d bâtiments)' % len(feats))
+    overlay(st, 'cadb', feats, 'poly', lambda p: p[0], lambda p: p[1], tol=0.15)
+
 def voirie(st):
     """Trottoirs, terre-pleins et passages piétons (plan de voirie de la Ville de Paris)."""
     for oid, ds in [('trot', 'plan-de-voirie-trottoirs-emprises'), ('tpl', 'plan-de-voirie-terre-pleins'), ('ppi', 'plan-de-voirie-passages-pietons')]:

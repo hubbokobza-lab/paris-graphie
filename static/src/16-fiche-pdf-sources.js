@@ -3,6 +3,7 @@ const SRC={
  quart:['Ville de Paris, « Quartiers administratifs », Open Data','https://opendata.paris.fr/explore/dataset/quartier_paris/'],
  voir:['Ville de Paris, « Plan de voirie » (trottoirs, terre-pleins, passages piétons), Open Data','https://opendata.paris.fr/explore/?q=plan-de-voirie'],
  cad:['DGFiP, plan cadastral, diffusé par l\'IGN (Parcellaire Express, Licence Ouverte)','https://geoservices.ign.fr/parcellaire-express-pci'],
+ cadb:['DGFiP, bâti du plan cadastral, diffusé par Etalab (Licence Ouverte)','https://cadastre.data.gouv.fr/datasets/cadastre-etalab'],
  atl:['Michel Huard, Atlas historique de Paris (cartes calées automatiquement sur le plan actuel, précision indicative)','https://paris-atlas-historique.fr/'],
  apur:['Apur, « Emprise bâtie Paris », Open Data (licence ODbL)','https://www.apur.org/en/open-data-maps/open-data/built-areas-paris-and-metropolis-reading-urban-fabric'],
  ban:['Base Adresse Nationale (BAN)','https://adresse.data.gouv.fr/'],

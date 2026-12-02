@@ -8,6 +8,10 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ## 2026-12-02
 
+### Ajouté
+- Calque « Bâti cadastral » (plan cadastral de la DGFiP, diffusé par Etalab ; bâti en dur et bâti léger), à côté des parcelles : contours seuls, à l'échelle du quartier, repris dans l'export DXF et le plan PDF quand il est affiché. Les emprises de l'Apur restent la base de la carte, de ses données et de la 3D.
+- Paris-graphie pour ArchiCAD 2.9 : bâti cadastral de la zone en traits sur le calque « PG - Bâti cadastral », dans la même feuille de travail que les emprises Apur.
+
 ### Modifié
 - Carte : la fenêtre des projets Bouchaud (photo, intitulé, mission) réapparaît au survol de leurs points ; seuls ces calques sont examinés au survol, au plus une fois par image, le reste reste au clic.
 

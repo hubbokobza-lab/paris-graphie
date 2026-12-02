@@ -99,6 +99,7 @@ const OVL=[
 {g:'Voirie',items:[
  {id:'ppi',n:'Passages piétons',k:'poly',a:.75,cols:['#f2f2f2'],lab:['Passage piéton'],minK:.8}]},
 {g:'Cadastre',items:[
+ {id:'cadb',n:'Bâti cadastral',k:'poly',a:0,cols:['#e0b8a0','#a7b0b8'],lab:['Bâti en dur (plan cadastral)','Bâti léger (plan cadastral)'],minK:.6},
  {id:'cad',n:'Parcelles cadastrales',k:'poly',a:0,cols:['#f3e2a9'],lab:['Limite de parcelle (survol : numéro et contenance, à l\'échelle du quartier)'],minK:.6}]},
 {g:'Commerces',items:[
  {id:'com',n:'Commerces en rez-de-chaussée (BDCOM 2017)',k:'pt',cols:COM_COL,lab:COM_LAB}]},

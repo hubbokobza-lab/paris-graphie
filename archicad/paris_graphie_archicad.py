@@ -27,7 +27,7 @@ Données ouvertes : Apur (ODbL), Ville de Paris, IGN (Licence Ouverte), BAN. Con
 import json, math, re, subprocess, sys, threading, urllib.error, urllib.parse, urllib.request
 from datetime import date
 
-VERSION = '2.8'
+VERSION = '2.9'
 UA = {'User-Agent': 'Paris-graphie-ArchiCAD/%s (Bouchaud Architectes)' % VERSION}
 APUR = 'https://carto2.apur.org/apur/rest/services/OPENDATA/EMPRISE_BATIE_PARIS/MapServer/0/query'
 GEOCODE = 'https://data.geopf.fr/geocodage/search'
@@ -41,7 +41,7 @@ WHITE = 'PG - Maquette blanche'  # surface de tous les éléments 3D
 DXF_NAMES = {'BATI': 'Emprises bâties', 'BATI_HORS_FILTRE': 'Emprises bâties - hors filtre', 'SEINE_ET_CANAUX': 'Seine et canaux',
              'LIMITES_ARRONDISSEMENTS': 'Limites des arrondissements', 'LIMITES_QUARTIERS': 'Limites des quartiers',
              'NOMS_QUARTIERS': 'Noms des quartiers', 'NOMS_DE_RUES': 'Noms de rues', 'NUMEROS': 'Numéros', 'PLAN_PARCELLES': 'Parcelles',
-             'PLAN_PARCELLES_NUMEROS': 'Parcelles - numéros', 'VEG_ARBRES': 'Végétation - arbres'}
+             'PLAN_PARCELLES_NUMEROS': 'Parcelles - numéros', 'VEG_ARBRES': 'Végétation - arbres', 'PLAN_BATI_CADASTRAL': 'Bâti cadastral'}
 
 def layer_name(dxf_layer, prefix='PG - '):
     """Nom de calque ArchiCAD lisible pour un calque du DXF de Paris-graphie."""
@@ -430,6 +430,22 @@ def site_overlay(oid, bbox):
     return out
 
 # ------------------------------------------------------------------ parcelles (cadastre IGN, Parcellaire Express)
+def cadastral_buildings(bbox):
+    """Bâti du plan cadastral (DGFiP, Parcellaire Express de l'IGN) qui touche la zone -> [(anneaux L93, type)]."""
+    x0, y0, x1, y1 = bbox; out = []; start = 0
+    while True:
+        q = urllib.parse.urlencode({'SERVICE': 'WFS', 'VERSION': '2.0.0', 'REQUEST': 'GetFeature', 'TYPENAMES': 'CADASTRALPARCELS.PARCELLAIRE_EXPRESS:batiment',
+                                    'SRSNAME': 'EPSG:2154', 'BBOX': '%.2f,%.2f,%.2f,%.2f,urn:ogc:def:crs:EPSG::2154' % (x0, y0, x1, y1),
+                                    'OUTPUTFORMAT': 'application/json', 'COUNT': 1000, 'STARTINDEX': start})
+        fs = get(WFS + '?' + q).get('features', [])
+        for f in fs:
+            g = f.get('geometry') or {}
+            polys = g.get('coordinates', []) if g.get('type') == 'MultiPolygon' else [g.get('coordinates', [])] if g.get('type') == 'Polygon' else []
+            rings = [[(c[0], c[1]) for c in r] for poly in polys for r in poly]
+            if rings: out.append((rings, (f.get('properties') or {}).get('type')))
+        if len(fs) < 1000 or start > 20000: return out
+        start += 1000
+
 def parcels(bbox):
     """Parcelles qui touchent la zone (Lambert 93) -> [(anneaux, libellé « section numéro »)]."""
     x0, y0, x1, y1 = bbox; out = []; start = 0
@@ -1123,7 +1139,14 @@ def import_plan(ac, q):
     # ---- 2D : emprises bâties (hachures), trottoirs et terre-pleins (hachures), parcelles, calques affichés, dans la feuille choisie
     if q.get('dxf'):
         if V: polys = [p for p in polys if not re.search('TROTTOIR|TERRE.?PLEIN', p[2] or '', re.I)]     # remplacés par les surfaces de la Ville
-        if q.get('parcelles', True) and not any(re.search('PARCEL|CADASTR', lay or '', re.I) for _, _, lay in polys):
+        if q.get('bati_cadastral', True) and not any(re.search('B.?TI.?CADASTRAL', lay or '', re.I) for _, _, lay in polys):
+            bb = zone_bbox(q, polys)
+            try:
+                for rings, _ in (cadastral_buildings(bb) if bb else []):
+                    for r in rings: polys.append((r[:-1] if len(r) > 1 and r[0] == r[-1] else r, True, 'PLAN_BATI_CADASTRAL'))
+                    out['bati_cadastral'] = out.get('bati_cadastral', 0) + 1
+            except Exception as e: print('Bâti cadastral non chargé (cadastre IGN injoignable : %s)' % e)
+        if q.get('parcelles', True) and not any(re.search('PARCEL', lay or '', re.I) for _, _, lay in polys):
             bb = zone_bbox(q, polys)
             try:
                 for rings, lab in parcels(bb) if bb else []:
@@ -1213,7 +1236,7 @@ PAGE_JS = r'''<script>/* Paris-graphie pour ArchiCAD (relais local) */
  const deco=w=>{if(w.dataset.pgr)return;w.dataset.pgr=1;
   T(w.querySelector('.acz'),'Tout va dans le calque ArchiCAD, sans géoréférencement.','Un calque par élément, dans le dossier de calques Paris-graphie, statut Existant, sans géoréférencement.');
   const l2=w.querySelector('.ac2d'),l3=w.querySelector('.ac3d'),lt=w.querySelector('.actr');
-  if(l2)T(l2.parentNode,'Plan 2D : bâtiments, calques affichés, noms de rues','Plan 2D : emprises bâties, trottoirs et végétation hachurés, arbres, parcelles, calques affichés');
+  if(l2)T(l2.parentNode,'Plan 2D : bâtiments, calques affichés, noms de rues','Plan 2D : emprises bâties (Apur) et trottoirs hachurés, bâti cadastral, parcelles, végétation, calques affichés');
   if(l3)T(l3.parentNode,'Bâtiments en volumes (hauteur médiane)','Bâtiments en dalles (hauteur médiane), trottoirs en maillages, maquette blanche');
   if(lt)T(lt.parentNode,'Terrain (relief au pas de 10 m)','Terrain en maillage (relief au pas de 10 m)');
   const after=lt?lt.parentNode:(l3?l3.parentNode:null);if(!after)return;

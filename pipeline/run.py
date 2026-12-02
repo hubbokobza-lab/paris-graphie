@@ -38,6 +38,7 @@ STEPS = [
     Step('usage', lambda st, c: step_usage.run(st), 'full', dates=['typ', 'com'], critical=True, label='Usages et commerces'),
     Step('bdnb', lambda st, c: step_bdnb.run(st), 'full', dates=['bdnb', 'dpe'], critical=True, label='BDNB'),
     Step('cad', lambda st, c: step_cad.run(st), 'full', dates=['cad'], arr={'c': 'b'}, files=['ov_cad.json'], label='Cadastre'),
+    Step('cadb', lambda st, c: step_cad.batiments(st), 90, dates=['cadb'], files=['ov_cadb.json'], label='Bâti cadastral'),
     Step('voirie', lambda st, c: step_cad.voirie(st), 'full', dates=['voir'], critical=True, label='Plan de voirie'),
     Step('transport', lambda st, c: step_transport.run(st), 'full', dates=['tcf'], files=['ov_tcf.json', 'ov_bus.json', 'ov_gare.json', 'ov_acc.json', 'gares.json'], label='Transports'),
     Step('tour', lambda st, c: step_tour.run(st, c['ban'], c['done']), 'full', files=['ov_hot.json', 'ov_cu.json', 'ov_abnb.json'], label='Hébergement touristique'),
