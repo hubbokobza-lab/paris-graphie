@@ -72,6 +72,12 @@ def grand_paris(site, out):
         page_carte(dst); n += 1
     if os.path.exists(os.path.join(site, 'gp.json')): shutil.copy(os.path.join(site, 'gp.json'), out)
     if n: log('Grand Paris : %d cartes reprises du site publié' % n)
+    sm = os.path.join(out, 'sitemap.xml')      # plan du site : une entrée par carte du Grand Paris reprise
+    if n and os.path.exists(sm):
+        t, today = open(sm, encoding='utf-8').read(), time.strftime('%Y-%m-%d')
+        add = ''.join('<url><loc>%s%s/</loc><lastmod>%s</lastmod></url>\n' % (SITE_URL, c, today) for c in CARTES_GP
+                      if os.path.exists(os.path.join(out, c, 'index.html')) and ('%s%s/<' % (SITE_URL, c)) not in t)
+        open(sm, 'w', encoding='utf-8').write(t.replace('</urlset>', add + '</urlset>'))
 
 def page_carte(d):
     """Page et fichiers statiques d'une carte du Grand Paris déjà calculée (même page que Paris, données du dossier)."""
@@ -80,7 +86,49 @@ def page_carte(d):
     h = hashlib.sha1()
     for f in sorted(os.listdir(d)):
         if (f.endswith('.json') and f != 'maj.json') or f in ASSETS: h.update(f.encode()); h.update(open(os.path.join(d, f), 'rb').read())
-    open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(html(dv=h.hexdigest()[:12]))
+    open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(seo_carte(html(dv=h.hexdigest()[:12]), os.path.basename(os.path.normpath(d))))
+
+# référencement des cartes du Grand Paris : titre, description, lien canonique, données structurées et texte lisible sans JavaScript
+# propres à chaque carte (sans cela, les trois cartes reprennent la page de Paris et son lien canonique)
+CARTES_SEO = {
+    '92': ('Hauts-de-Seine et Argenteuil', "des Hauts-de-Seine et d'Argenteuil", 'Boulogne-Billancourt, Issy-les-Moulineaux, Nanterre, Courbevoie, Puteaux, Neuilly-sur-Seine, Levallois-Perret, Clichy, Montrouge, Malakoff, Gennevilliers et Argenteuil'),
+    '93': ('Seine-Saint-Denis', 'de la Seine-Saint-Denis', 'Saint-Denis, Saint-Ouen-sur-Seine, Aubervilliers, Montreuil, Pantin, Bagnolet, Noisy-le-Sec et Bobigny'),
+    '94': ('Val-de-Marne et Essonne (6 communes)', "du Val-de-Marne et de 6 communes de l'Essonne", 'Vincennes, Saint-Mandé, Ivry-sur-Seine, Vitry-sur-Seine, Créteil, Charenton-le-Pont, Gentilly, Arcueil et Le Kremlin-Bicêtre')}
+
+def seo_carte(t, code):
+    meta = CARTES_SEO.get(code)
+    if not meta: return t
+    nom, de, communes = meta
+    url = SITE_URL + code + '/'
+    titre = 'Paris-graphie : immeubles %s, open data' % de
+    desc = 'Immeubles %s sur une carte : âge, hauteur, PLU, patrimoine, DPE, autorisations d\'urbanisme et DVF. Fiche PDF, API et serveur MCP.' % de
+    og = 'Âge, hauteur, PLU, patrimoine, DPE : les données ouvertes d\'un immeuble %s.' % de
+    esc = lambda x: x.replace('&', '&amp;').replace('"', '&quot;')
+    def un(pat, rep, n=1):
+        nonlocal t
+        t, k = re.subn(pat, lambda m: rep, t, count=n, flags=re.S)
+        assert k == n, 'balise introuvable : ' + pat
+    un(r'<title>.*?</title>', '<title>%s · Bouchaud Architectes</title>' % esc(titre))
+    un(r'<meta name="description" content="[^"]*">', '<meta name="description" content="%s">' % esc(desc))
+    un(r'<link rel="canonical" href="[^"]*">', '<link rel="canonical" href="%s">' % url)
+    un(r'<meta property="og:url" content="[^"]*">', '<meta property="og:url" content="%s">' % url)
+    un(r'<meta property="og:title" content="[^"]*">', '<meta property="og:title" content="%s">' % esc(titre))
+    un(r'<meta property="og:description" content="[^"]*">', '<meta property="og:description" content="%s">' % esc(og))
+    # données structurées
+    m = re.search(r'(<script type="application/ld\+json">\n)(.*?)(\n</script>)', t, re.S)
+    ld = json.loads(m.group(2)); ld['url'] = url; ld['name'] = 'Paris-graphie, %s' % nom
+    ld['description'] = 'Carte interactive des immeubles %s (Métropole du Grand Paris), construite à partir de données ouvertes : âge du bâti, hauteur, usages, DPE, patrimoine, zonage du PLU, autorisations d\'urbanisme, transactions DVF.' % de
+    ld['areaServed'] = {'@type': 'AdministrativeArea', 'name': nom}
+    t = t[:m.start(2)] + json.dumps(ld, ensure_ascii=False, separators=(',', ':')) + t[m.end(2):]
+    # texte lisible sans JavaScript
+    ns = ('<noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;font-family:sans-serif;color:#1A486A;background:#F9FAFB">'
+          '<h1>Paris-graphie : immeubles %s</h1>'
+          '<p>Un outil de Bouchaud Architectes, construit à partir de données ouvertes : pour chaque immeuble de la carte (%s), l\'âge du bâti, la hauteur, les usages, le DPE, le patrimoine protégé, le zonage du PLU, les autorisations d\'urbanisme (Sitadel) et les transactions DVF. Fiche PDF par immeuble, export de plans DXF et PDF, coupes et nuage LiDAR HD de l\'IGN.</p>'
+          '<p><a href="../">Paris</a> · <a href="../92/">Hauts-de-Seine</a> · <a href="../93/">Seine-Saint-Denis</a> · <a href="../94/">Val-de-Marne</a></p>'
+          '<p>La carte nécessite JavaScript. <a href="https://www.bouchaudarchitectes.com/hors-piste/paris-graphie">Présentation</a> · <a href="llms.txt">Notice pour les IA</a></p>'
+          '</div></noscript>') % (esc(de), esc(communes))
+    un(r'<noscript>.*?</noscript>', ns)
+    return t
 
 def run(st, out):
     os.makedirs(out, exist_ok=True)
