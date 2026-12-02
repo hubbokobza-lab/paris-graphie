@@ -1,4 +1,6 @@
 """Accès statique pour les IA et les scripts : un fichier JSON par voie (api/voies/<slug>.json), un index et llms.txt.
+Cartes du Grand Paris : les voies sont regroupées par paquets d'environ 500 ko dans chaque commune (api/lots/<commune>-<n>.json),
+pour rester sous la limite de 20 000 fichiers par site de Cloudflare Pages (plan gratuit).
 Les indicateurs sont calculés par la page elle-même (même logique que la carte), dans un Chromium sans écran."""
 import json, os, re, sys, threading, unicodedata, functools, http.server, time
 
@@ -31,22 +33,58 @@ def run(site, base='https://paris-graphie.bouchaudarchitectes.com/'):
             r = pg.evaluate('([a,b])=>parisGraphie.dumpStreets(a,b)', [i, i + step]); tot = r['total']
             for v in r['out']:
                 if not v['numeros']: continue
-                sg = slug(v['voie']); nb += len(v['batiments'])
+                com = v.get('commune') or ''           # Grand Paris : une voie par commune (la « rue de Paris » existe dans des dizaines de communes)
+                sg = (slug(com) + '--' if com else '') + slug(v['voie']); nb += len(v['batiments'])
                 K = []
                 for r in v['batiments'].values():
                     for k in r:
                         if k not in K and k not in DROP: K.append(k)
                 bat = {b: [r.get(k) for k in K] for b, r in v['batiments'].items()}
-                json.dump({'voie': v['voie'], 'carte': base, 'sources': base + 'api/sources.json', 'licence': 'données ouvertes (ODbL ou Licence Ouverte selon le producteur), voir sources', 'numeros': v['numeros'], 'champs': K, 'batiments': bat},
+                D = {'voie': v['voie']}
+                if com: D['commune'] = com
+                D.update({'carte': base, 'sources': base + 'api/sources.json', 'licence': 'données ouvertes (ODbL ou Licence Ouverte selon le producteur), voir sources', 'numeros': v['numeros'], 'champs': K, 'batiments': bat})
+                json.dump(D,
                           open(os.path.join(d, sg + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
-                idx.append([v['voie'], sg])
+                idx.append([v['voie'], sg] + ([com] if com else []))
             i += step
         br.close()
     srv.shutdown()
     json.dump(dict({'maj': time.strftime('%Y-%m-%d')}, **SRCS), open(os.path.join(site, 'api', 'sources.json'), 'w'), ensure_ascii=False, indent=1)
     json.dump({'maj': time.strftime('%Y-%m-%d'), 'sources': base + 'api/sources.json', 'voies': idx}, open(os.path.join(site, 'api', 'voies.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    if any(len(x) > 2 for x in idx):
+        lots(site); print('accès IA (carte %s) : %d voies, %d bâtiments' % (base, len(idx), nb), flush=True); return   # carte du Grand Paris : llms.txt est celui de la racine
     open(os.path.join(site, 'llms.txt'), 'w').write(LLMS.replace('{B}', base).replace('{N}', str(len(idx))).replace('{D}', time.strftime('%Y-%m-%d')))
     print('accès IA : %d voies, %d bâtiments' % (len(idx), nb), flush=True)
+
+def lots(site, taille=500000):
+    """Regroupe api/voies/<commune>--<voie>.json en api/lots/<commune>-<n>.json (paquets d'environ `taille` octets par commune).
+    voies.json devient une liste de [voie, identifiant, commune, paquet] ; le paquet contient {"voies": {identifiant: fichier de la voie}}."""
+    import shutil
+    a = os.path.join(site, 'api'); dv, dl = os.path.join(a, 'voies'), os.path.join(a, 'lots')
+    I = json.load(open(os.path.join(a, 'voies.json')))
+    if os.path.exists(dl): shutil.rmtree(dl)
+    os.makedirs(dl)
+    par = {}
+    for v in I['voies']: par.setdefault(v[2], []).append(v)
+    out, n = [], 0
+    def ecrire(nom, P):
+        D = dict(P[0][1], voies={})
+        for k in ('voie', 'numeros', 'champs', 'batiments'): D.pop(k, None)
+        for sg, V in P:
+            for k in ('commune', 'carte', 'sources', 'licence'): V.pop(k, None)
+            D['voies'][sg] = V
+        json.dump(D, open(os.path.join(dl, nom + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    for com, L in par.items():
+        k, P, t = 1, [], 0
+        for v in sorted(L, key=lambda x: x[1]):
+            f = os.path.join(dv, v[1] + '.json'); sz = os.path.getsize(f)
+            if P and t + sz > taille: ecrire('%s-%d' % (slug(com), k), P); n += 1; k, P, t = k + 1, [], 0
+            P.append((v[1], json.load(open(f)))); t += sz; out.append(v[:3] + ['%s-%d' % (slug(com), k)])
+        if P: ecrire('%s-%d' % (slug(com), k), P); n += 1
+    I['voies'] = out
+    json.dump(I, open(os.path.join(a, 'voies.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    shutil.rmtree(dv)
+    print('%s : %d voies regroupées en %d paquets' % (site, len(out), n), flush=True)
 
 LLMS = """# Paris-graphie (Bouchaud Architectes)
 
@@ -54,24 +92,36 @@ Outil conçu et édité par Bouchaud Architectes (Paris). Présentation : https:
 Contact (anomalie, réclamation, question) : h.bokobza@bouchaudarchitectes.com
 API : https://paris-graphie-api.hub-bokobza.workers.dev/ · Code source : https://github.com/hubbokobza-lab/paris-graphie
 
-> Carte des immeubles de Paris intra-muros : âge, hauteur, niveaux, surface de plancher estimée, usages, DPE, patrimoine, PLU, autorisations d'urbanisme, sous-sol. Données ouvertes (Apur, Ville de Paris, BDNB, ADEME, IGN...), mises à jour chaque semaine. Données du {D}.
+> Carte des immeubles de Paris et de la Métropole du Grand Paris (130 communes) : âge, hauteur, niveaux, surface de plancher estimée, usages, DPE, patrimoine, PLU, autorisations d'urbanisme, sous-sol. Données ouvertes (Apur, Ville de Paris, BDNB, ADEME, IGN...), mises à jour chaque semaine. Données du {D}.
+
+## Quatre cartes, mêmes indicateurs
+
+- Paris (20 arrondissements) : {B}
+- Hauts-de-Seine et Argenteuil : {B}92/
+- Seine-Saint-Denis : {B}93/
+- Val-de-Marne et 6 communes de l'Essonne : {B}94/
+Liste des cartes, communes et codes postaux : {B}gp.json (routage : code INSEE ou code postal vers la carte).
+Hors de Paris, certaines couches propres à la Ville de Paris n'existent pas (PLU bioclimatique chiffré, Commission du Vieux Paris, registre détaillé des permis : Sitadel à la place).
 
 ## API (recommandé)
 
 - {B} est la carte. L'API se trouve à https://paris-graphie-api.hub-bokobza.workers.dev/ :
-  /adresse?q=40 rue Laffitte (un immeuble, avec métro et RER à pied), /adresses?q=a|b|c (25 au plus), /voie?nom=rue Laffitte, /sources.
+  /adresse?q=40 rue Laffitte (un immeuble, avec métro et RER à pied), /adresses?q=a|b|c (10 au plus), /voie?nom=rue Laffitte, /sources.
 - Serveur MCP pour assistants IA : https://paris-graphie-api.hub-bokobza.workers.dev/mcp (HTTP, outils immeuble_paris, immeubles_paris, sources_paris_graphie).
 
 ## Interroger une adresse sans navigateur (fichiers statiques)
 
-1. Index des voies ({N} voies) : {B}api/voies.json, liste de [nom de la voie, identifiant].
+1. Index des voies de Paris ({N} voies) : {B}api/voies.json, liste de [nom de la voie, identifiant].
 2. Fichier d'une voie : {B}api/voies/<identifiant>.json, par exemple {B}api/voies/rue-de-rivoli.json
    L'identifiant est le nom de la voie en minuscules, sans accents, mots séparés par des tirets.
+   Grand Paris : {B}92/api/voies.json, {B}93/api/voies.json, {B}94/api/voies.json, liste de [nom de la voie, identifiant, commune, paquet].
+   Les voies y sont regroupées par commune dans des paquets : {B}93/api/lots/<paquet>.json, dont "voies" associe chaque identifiant
+   (« commune--voie », par exemple montreuil--rue-de-paris) au contenu décrit ci-dessous.
 3. Dans ce fichier, "numeros" associe chaque numéro (ex. "12", "12 bis") à un identifiant de bâtiment ; "batiments" donne pour chaque bâtiment la liste des valeurs, dans l'ordre des noms de "champs".
 
 ## Interroger une liste d'adresses avec un navigateur
 
-- Ouvrir {B}?adresses=12 rue de Rivoli|3 boulevard Haussmann (adresses séparées par |) : le tableau s'affiche et s'exporte en CSV.
+- Ouvrir {B}?adresses=12 rue de Rivoli|3 boulevard Haussmann|5 rue de Paris, Montreuil (adresses séparées par |, Paris et Grand Paris mêlés) : le tableau s'affiche et s'exporte en CSV.
 - Ou, dans la page : await window.parisGraphie.analyse(["12 rue de Rivoli", "3 boulevard Haussmann"]) renvoie un tableau d'objets.
 - Un bâtiment précis : {B}?b=<longitude>,<latitude>
 
@@ -86,4 +136,5 @@ Toutes les sources (producteur, jeu de données, date d'extraction, lien) : {B}a
 """
 
 if __name__ == '__main__':
-    run(sys.argv[1])
+    if sys.argv[1] == 'lots': [lots(d) for d in sys.argv[2:]]; sys.exit()     # step_api.py lots site/92 site/93 site/94 (regroupement seul)
+    run(sys.argv[1], *sys.argv[2:3])     # carte du Grand Paris : step_api.py site/93 https://paris-graphie.bouchaudarchitectes.com/93/

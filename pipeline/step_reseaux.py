@@ -2,7 +2,7 @@
 tracés du réseau de chaleur parisien (CPCU jusqu'au 31/12/2026, puis Énergies du Grand Paris), du réseau de froid
 Fraîcheur de Paris, des autres réseaux qui entrent dans Paris, des réseaux en construction, et zone de développement
 prioritaire (obligation de raccordement). Les tracés sont découpés à l'emprise de Paris (avec une marge de 300 m)."""
-import json, zipfile
+import json, zipfile, shapely
 from shapely.geometry import shape
 from core import *
 
@@ -37,6 +37,7 @@ def _feats(zf, name):
 def _clip(feats, B):
     out = []
     for g, p in feats:
+        if g is not None and not g.is_valid: g = shapely.make_valid(g)
         if g is None or g.is_empty or not g.intersects(B): continue
         g = g.intersection(B)
         if not g.is_empty: out.append((g, p))
@@ -45,8 +46,11 @@ def _clip(feats, B):
 def run(st):
     zf = zipfile.ZipFile(fetch(FCU, 'fcu.zip', min_size=10_000_000))
     import shapely
-    arr = load_geojson(ods('arrondissements', name='arrondissements.geojson'))
-    B = shapely.union_all([g for g, _ in arr]).buffer(300)   # Paris (bois compris), marge de 300 m
+    if T.PARIS:
+        arr = load_geojson(ods('arrondissements', name='arrondissements.geojson'))
+        B = shapely.union_all([g for g, _ in arr]).buffer(300)   # Paris (bois compris), marge de 300 m
+    else:
+        B = proj(T.zone_ll()).buffer(300)
 
     def l_chaud(p):
         nom = p.get('nom_reseau') or 'Réseau de chaleur'
@@ -81,4 +85,4 @@ def run(st):
     pdp = _clip(_feats(zf, 'pdp.geojson'), B)
     overlay(st, 'pdp', pdp, 'poly', lambda p: 0 if p.get('Identifiant reseau') == CHAUD else 1,
             lambda p: 'Périmètre de développement prioritaire' + (' du réseau de chaleur de Paris' if p.get('Identifiant reseau') == CHAUD else ' (%s)' % (p.get('communes') or '').replace(',', ', ')), tol=1.0)
-    if not any(p.get('Identifiant reseau') == CHAUD for _, p in ch): raise RuntimeError('FCU : réseau de chaleur de Paris absent')
+    if T.PARIS and not any(p.get('Identifiant reseau') == CHAUD for _, p in ch): raise RuntimeError('FCU : réseau de chaleur de Paris absent')

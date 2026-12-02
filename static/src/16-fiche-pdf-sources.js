@@ -42,6 +42,14 @@ const SRC={
  sir:['Insee, base Sirene (stock du 01/11/2026)','https://www.data.gouv.fr/fr/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret/']
 };
 
+/* cartes du Grand Paris : sources équivalentes hors Paris ; les sources propres à Paris (sans lien) sortent de la liste */
+if(GPX){Object.assign(SRC,{
+ apur:['Apur, « Emprise bâtie Paris et petite couronne », Open Data (licence ODbL)','https://opendata.apur.org/'],
+ urb:['SDES, base Sitadel, « Liste des permis de construire et autres autorisations d\'urbanisme » (Licence Ouverte)','https://www.statistiques.developpement-durable.gouv.fr/liste-des-permis-de-construire-et-autres-autorisations-durbanisme'],
+ plu:['Géoportail de l\'urbanisme (État), PLU et PLUi en vigueur','https://www.geoportail-urbanisme.gouv.fr/'],
+ typ:['Apur, « Typologie du bâti hors Paris », Open Data (licence ODbL)','https://opendata.apur.org/'],
+ sir:['Insee, base Sirene (Métropole du Grand Paris)',SRC.sir[1]]});
+ for(const k of ['quart','voir','atl','arch','cvp','reg','com','cu','abnb','p70','frais'])if(SRC[k])SRC[k]=[SRC[k][0],''];}
 let SRCD={};
 const fd10=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
 function srcLabel(k){const d=SRCD[k];return SRC[k][0]+(d?', données extraites le '+fd10(d):'');}
@@ -54,7 +62,7 @@ function llToW(lo,la){return [(lo-H.lon0)*111320*Math.cos(H.lat0*Math.PI/180),(l
 function bldLonLat(s){const wx=(bbox[4*s]+bbox[4*s+2])/2,wy=(bbox[4*s+1]+bbox[4*s+3])/2;return [H.lon0+wx/(111320*Math.cos(H.lat0*Math.PI/180)),H.lat0+wy/110574];}
 const OPD='https://opendata.paris.fr/explore/dataset/',
  dossUrl=n=>{const y=+(n.split(' ')[3]||0),rec=y>=24&&y<=40;return OPD+(rec?'dossiers-recents-durbanisme':'autorisations-durbanisme-h')+'/table/?q='+encodeURIComponent('"'+n+'"');},
- banUrl=(a,arr)=>'https://api-adresse.data.gouv.fr/search/?limit=1&q='+encodeURIComponent(a+' 750'+String(arr||0).padStart(2,'0')+' Paris');
+ banUrl=(a,arr)=>'https://api-adresse.data.gouv.fr/search/?limit=1&q='+encodeURIComponent(GPX?a+' '+unitName(arr):a+' 750'+String(arr||0).padStart(2,'0')+' Paris');
 let GARES=null;const GARESP=getJson('gares.json').then(v=>{GARES=v;return v;}).catch(()=>null);
 // distance à pied (itinéraire piéton IGN Géoplateforme) vers les stations de métro et de RER les plus proches
 const WALK={},w2ll=(x,y)=>[H.lon0+x/(111320*Math.cos(H.lat0*Math.PI/180)),H.lat0+y/110574];
@@ -99,6 +107,7 @@ function extLinks(s,A,U){
   ['OpenStreetMap','https://www.openstreetmap.org/?mlat='+f5(la)+'&mlon='+f5(lo)+'#map=19/'+f5(la)+'/'+f5(lo)],
   ['Google Maps','https://www.google.com/maps/search/?api=1&query='+f5(la)+','+f5(lo)]
  ];
+ if(GPX)for(let i=L.length-1;i>=0;i--)if(/paris\.fr|Vasserot|immeubles de Paris|Vieux Paris|vergue\.com|Vergue|bioclimatique/i.test(L[i][0]+' '+L[i][1]))L.splice(i,1);
  if(U&&U.mh)for(const m of mhUniq(U.mh))if(m[2])L.unshift(['Notice Mérimée '+m[2]+' (base POP, ministère de la Culture)','https://www.pop.culture.gouv.fr/notice/merimee/'+encodeURIComponent(m[2])]);
  return L;
 }
@@ -112,8 +121,8 @@ function docModel(s,c){
  sec.push({id:'src',h:'Sources et licences',items:[{t:'Toutes les données proviennent de jeux de données ouverts (licence ODbL ou Licence Ouverte, selon le producteur). Les dossiers d\'urbanisme sont rattachés au bâtiment par leur adresse ou leur localisation : le rattachement est approximatif et ne remplace ni un extrait cadastral, ni une note de renseignements d\'urbanisme.',s:'',u:''},
   ...srcList().map(x=>({t:x[0],s:'',u:x[1]}))]});
  const PG=c.pg;if(PG){const pAd=[...new Set([...ad,...PG.S.flatMap(t=>PG.A[t]||[])])],T=pRows(PG);
-  return {title:pAd[0]||'Parcelle '+pTxt(PG.id),sub:'Paris '+(ARR[s]?ARR[s]+'e':'')+' · '+pLab(PG),sec,pg:{lab:pLab(PG),ref:pTxt(PG.id),ct:PG.ct,n:PG.S.length,over:PG.over.length,main:s,T,adr:pAd}};}
- return {title:ad[0]||'Bâtiment sans adresse rattachée',sub:'Paris '+(ARR[s]?ARR[s]+'e':'')+(ad.length>1?' · '+(ad.length-1)+' autre'+(ad.length>2?'s':'')+' adresse'+(ad.length>2?'s':''):''),sec};
+  return {title:pAd[0]||'Parcelle '+pTxt(PG.id),sub:unitName(ARR[s])+' · '+pLab(PG),sec,pg:{lab:pLab(PG),ref:pTxt(PG.id),ct:PG.ct,n:PG.S.length,over:PG.over.length,main:s,T,adr:pAd}};}
+ return {title:ad[0]||'Bâtiment sans adresse rattachée',sub:unitName(ARR[s])+(ad.length>1?' · '+(ad.length-1)+' autre'+(ad.length>2?'s':'')+' adresse'+(ad.length>2?'s':''):''),sec};
 }
 
 function captureParcel(s,PG){

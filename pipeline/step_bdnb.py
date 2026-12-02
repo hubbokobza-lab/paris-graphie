@@ -1,5 +1,5 @@
 """Base de données nationale des bâtiments (CSTB), département 75."""
-import numpy as np, pandas as pd, shapely, zipfile, pyproj
+import glob, numpy as np, pandas as pd, shapely, zipfile, pyproj
 from core import *
 
 S3 = 'https://open-data.s3.fr-par.scw.cloud/bdnb_millesime_{m}/millesime_{m}_dep75/open_data_millesime_{m}_dep75_csv'
@@ -17,18 +17,28 @@ def bdnb_url():
 
 def run(st):
     g = st.geo(); polys, rp, N = g.polys, g.rp, st.N
-    url, mil = bdnb_url(); log('BDNB millésime', mil)
-    z = fetch(url, 'bdnb_%s_dep75.zip' % mil, max_age_h=24 * 365, min_size=50_000_000)
-    zf = zipfile.ZipFile(z); names = {os.path.basename(n)[:-4]: n for n in zf.namelist() if n.endswith('.csv')}
-    rd = lambda f, cols: pd.read_csv(zf.open(names[f]), sep=';', dtype=str, usecols=cols, encoding='utf-8')
+    if T.PARIS:
+        url, mil = bdnb_url(); log('BDNB millésime', mil)
+        zips = [fetch(url, 'bdnb_%s_dep75.zip' % mil, max_age_h=24 * 365, min_size=50_000_000)]
+    else:      # Grand Paris : un fichier par département de la carte (Grand-Paris/sources)
+        zips = [sorted(glob.glob(T.src(d, 'bdnb_*_dep%s.zip' % d)))[-1] for d in T.DEPS]
+        log('BDNB :', ', '.join(os.path.basename(z) for z in zips))
+    ZF = [zipfile.ZipFile(z) for z in zips]
+    NM = [{os.path.basename(n)[:-4]: n for n in zf.namelist() if n.endswith('.csv')} for zf in ZF]
+    names = NM[0]
+    def rd(f, cols):
+        fr = [pd.read_csv(zf.open(nm[f]), sep=';', dtype=str, usecols=cols, encoding='utf-8') for zf, nm in zip(ZF, NM) if f in nm]
+        return pd.concat(fr, ignore_index=True)
     tr = pyproj.Transformer.from_crs(2154, 4326, always_xy=True)
     gdf = rd('batiment_groupe', ['batiment_groupe_id', 'geom_groupe'])
     geo = shapely.from_wkt(gdf.geom_groupe.values)
     def f(c):
         lo, la = tr.transform(c[:, 0], c[:, 1]); return np.c_[(np.asarray(lo) - LON0) * KX, (np.asarray(la) - LAT0) * KY]
-    geo = shapely.transform(geo, f); T = shapely.STRtree(geo)
-    pi, gi = T.query(rp, predicate='within'); grp = np.full(N, -1); grp[pi] = gi
-    un = np.where(grp < 0)[0]; qi, gj = T.query_nearest(rp[un], max_distance=3, all_matches=False); grp[un[qi]] = gj
+    geo = shapely.transform(geo, f)
+    bad = ~shapely.is_valid(geo); geo[bad] = shapely.make_valid(geo[bad])     # géométries invalides (rares à Paris, plus fréquentes ailleurs)
+    TR = shapely.STRtree(geo)
+    pi, gi = TR.query(rp, predicate='within'); grp = np.full(N, -1); grp[pi] = gi
+    un = np.where(grp < 0)[0]; qi, gj = TR.query_nearest(rp[un], max_distance=3, all_matches=False); grp[un[qi]] = gj
     log('bâtiments rattachés à un groupe BDNB :', int((grp >= 0).sum()), '/', N)
     ids = gdf.batiment_groupe_id.values; idx = {k: i for i, k in enumerate(ids)}
     def tbl(name, cols):

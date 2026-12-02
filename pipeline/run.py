@@ -8,6 +8,8 @@ import argparse, sys, os, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import *
 from engine import Step, Engine
+import territoire as T
+import step_gp
 import step_base, step_ban, step_urba, step_misc, step_plu, step_usage, step_bdnb, step_cad, step_climat, step_tour, step_transport, step_osm_metro, step_culture, step_bouchaud, step_reseaux, step_dvf, step_sirene, step_proprio, step_site
 
 def check(st, prev=None):
@@ -15,10 +17,12 @@ def check(st, prev=None):
     req = ['nr', 'rl', 'ab', 'dl', 'arr', 'n_tot', 'n_adr', 'zo', 'pf', 'ty', 'bn', 'zg', 'dvf_n', 's_ne']
     miss = [k for k in req if k not in st.S]
     assert not miss, 'flux manquants : %s' % miss
-    assert st.N > 110000, 'trop peu de bâtiments : %d' % st.N
     nz = lambda k: int((st.s(k) > 0).sum())
-    assert nz('n_tot') > 50000, 'trop peu de bâtiments avec dossiers : %d' % nz('n_tot')
-    assert nz('n_adr') > 60000, 'trop peu d\'adresses : %d' % nz('n_adr')
+    # seuils : Paris (registre complet des autorisations) ; cartes du Grand Paris (Sitadel, plus de bâtiments légers)
+    mini = {'75': (110000, 50000, 60000), '92': (150000, 6000, 60000), '93': (150000, 6000, 60000), '94': (150000, 6000, 60000)}[T.CODE]
+    assert st.N > mini[0], 'trop peu de bâtiments : %d' % st.N
+    assert nz('n_tot') > mini[1], 'trop peu de bâtiments avec dossiers : %d' % nz('n_tot')
+    assert nz('n_adr') > mini[2], 'trop peu d\'adresses : %d' % nz('n_adr')
     if prev is not None and 'n_tot' in prev.S:
         assert nz('n_tot') > 0.9 * int((prev.s('n_tot') > 0).sum()), 'chute anormale du nombre de dossiers'
     log('contrôles OK :', st.N, 'bâtiments,', nz('n_tot'), 'avec dossiers,', nz('pf'), 'protégés,', nz('bn'), 'BDNB')
@@ -34,6 +38,7 @@ STEPS = [
     Step('urba', lambda st, c: step_urba.run(st, c['ban']), 'always', dates=['urb', 'cvp'], critical=True, label='Urbanisme et CVP'),
     Step('prive', lambda st, c: step_misc.private_zero(st), 'always', critical=True, label='Flux privés (version publique)'),
     Step('relief', lambda st, c: step_misc.relief(st), 'full', critical=True, label='Altitude du sol'),
+    Step('fond', lambda st, c: step_gp.fond(st), 'full', files=['base.json'], label='Fond de plan (Grand Paris)'),
     Step('plu', lambda st, c: step_plu.run(st), 'full', dates=['plu', 'pat', 'arch', 'reg', 'gpu'], critical=True, label='PLU, patrimoine, risques'),
     Step('usage', lambda st, c: step_usage.run(st), 'full', dates=['typ', 'com'], critical=True, label='Usages et commerces'),
     Step('bdnb', lambda st, c: step_bdnb.run(st), 'full', dates=['bdnb', 'dpe'], critical=True, label='BDNB'),
@@ -54,6 +59,19 @@ STEPS = [
     Step('bouchaud', lambda st, c: step_bouchaud.run(st), 'always', dates=['boa0', 'boa1', 'boa2'], files=['ov_boa0.json', 'ov_boa1.json', 'ov_boa2.json'], label='Projets Bouchaud'),
 ]
 
+# Grand Paris (PG_CARTE=92|93|94) : mêmes flux et mêmes fichiers, d'autres sources (step_gp) ; sans les couches
+# qui n'existent qu'à Paris (registre des autorisations, CVP, PLU bioclimatique, voirie, îlots de fraîcheur, meublés, filets).
+SANS_GP = {'voirie', 'climat', 'filet'}
+if T.PARIS: STEPS = [s for s in STEPS if s.id != 'fond']     # Paris : fond de plan figé (static/base.json)
+GP = {'base': lambda st, c: step_gp.base(st), 'relief': lambda st, c: step_gp.relief(st), 'urba': lambda st, c: step_gp.urba(st, c['ban']),
+      'plu': lambda st, c: step_gp.plu(st), 'usage': lambda st, c: step_gp.usage(st)}
+if not T.PARIS:
+    STEPS = [s for s in STEPS if s.id not in SANS_GP]
+    for s in STEPS:
+        if s.id in GP: s.run = GP[s.id]
+        if s.id == 'urba': s.label = 'Autorisations d\'urbanisme (Sitadel)'
+        if s.id == 'plu': s.label = 'Zonage PLU (GPU) et patrimoine (Apur)'
+
 def migrate(SD):
     """Anciennes marques de recalcul unique (avant le registre) -> versions d'étapes."""
     if '_v' in SD: return
@@ -73,7 +91,9 @@ def main():
     if a.mode == 'site':      # interface seulement : on republie les données telles quelles avec la nouvelle page
         if os.path.exists(a.out): shutil.rmtree(a.out)
         shutil.copytree(a.site, a.out, ignore=shutil.ignore_patterns('.git', 'index.html', 'CNAME'))
-        step_site.write_page(a.out); return
+        step_site.write_page(a.out)
+        if T.PARIS: step_site.grand_paris(a.site, a.out)
+        return
     prev = State(a.site) if a.site else None
     # dates d'extraction par source (affichées dans le site et les PDF) et versions des étapes
     SD = json.load(open(os.path.join(STATIC, 'sources_init.json')))
@@ -98,6 +118,7 @@ def main():
     check(st, prev)
     if os.path.exists(a.out): shutil.rmtree(a.out)
     step_site.run(st, a.out)
+    if T.PARIS: step_site.grand_paris(a.site, a.out)
 
 if __name__ == '__main__':
     import traceback

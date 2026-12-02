@@ -20,6 +20,7 @@ def parcelles():
     """Parcelles de Paris : fichier Etalab (un seul téléchargement), sinon service WFS de l'IGN par tuiles."""
     p = os.path.join(RAW, 'parcelles.json')
     if os.path.exists(p) and time.time() - os.path.getmtime(p) < 20 * 3600: return json.load(open(p))
+    if not T.PARIS: return parcelles_locales(p)
     L = None
     try:
         src = fetch(ETALAB, 'cadastre-75-parcelles.json', min_size=20_000_000)
@@ -46,6 +47,19 @@ def parcelles():
     if len(L) < 60000: raise RuntimeError('cadastre incomplet (%d parcelles)' % len(L))
     json.dump(L, open(p, 'w')); return L
 
+def parcelles_locales(p):
+    """Grand Paris : parcelles Etalab des départements de la carte, communes de la carte seulement."""
+    L = []
+    for d in T.DEPS:
+        for x in json.load(gzip.open(T.src(d, 'cadastre-%s-parcelles.json.gz' % d)))['features']:
+            q = x['properties']
+            if q.get('commune') not in T.INSEE: continue
+            x['properties'] = {'idu': q['id'], 'code_arr': q['commune'], 'section': q['section'], 'numero': q['numero'], 'contenance': int(q.get('contenance') or 0)}
+            L.append(x)
+    log('  cadastre Etalab (%s) : %d parcelles' % (T.NOM, len(L)))
+    if len(L) < 20000: raise RuntimeError('cadastre incomplet (%d parcelles)' % len(L))
+    json.dump(L, open(p, 'w')); return L
+
 def run(st):
     g = st.geo(); polys, areas, N = g.polys, g.areas, st.N
     feats = []; geo = []
@@ -68,9 +82,12 @@ BAT_TYPE = {'01': 0, '02': 1}       # bâti dur, bâti léger (codes du plan cad
 
 def batiments(st):
     """Bâti cadastral (DGFiP, diffusé par Etalab) : calque de contours, à côté des emprises Apur qui portent les données de la carte."""
-    src = fetch(ETALAB_BAT, 'cadastre-75-batiments.json', min_size=10_000_000)
+    if T.PARIS:
+        F = json.load(open(fetch(ETALAB_BAT, 'cadastre-75-batiments.json', min_size=10_000_000)))['features']
+    else:
+        F = [x for d in T.DEPS for x in json.load(gzip.open(T.src(d, 'cadastre-%s-batiments.json.gz' % d)))['features'] if (x.get('properties') or {}).get('commune') in T.INSEE]
     feats = []
-    for x in json.load(open(src))['features']:
+    for x in F:
         q = x.get('properties') or {}
         if not x.get('geometry'): continue
         t = str(q.get('type') or '01').zfill(2)

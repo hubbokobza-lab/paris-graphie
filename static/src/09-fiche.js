@@ -1,5 +1,5 @@
 /* appel à l'action : page « réhabilitation » du site de l'agence (bouton « Demander une étude de faisabilité ») */
-const CTA_URL='https://www.bouchaudarchitectes.com/welcome/architecte-rehabilitation-paris?utm_source=paris-graphie',CTA_TXT='Demandez-nous une étude',CTA_SUB='Un projet sur cet immeuble ? Bouchaud Architectes, réhabilitation et restructuration à Paris.';
+const CTA_URL='https://www.bouchaudarchitectes.com/welcome/architecte-rehabilitation-paris?utm_source=paris-graphie',CTA_TXT='Demandez-nous une étude',CTA_SUB='Un projet sur cet immeuble ? Bouchaud Architectes, réhabilitation et restructuration à Paris et dans le Grand Paris.';
 const TNAME={PC:'Permis de construire',PD:'Permis de démolir',PA:"Permis d'aménager",DP:'Déclaration préalable',DT:'Déclaration de travaux',RV:'Ravalement'};
 const fdate=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
 const NAFD={"01": "Culture et production animale", "02": "Sylviculture", "03": "Pêche et aquaculture", "05": "Extraction de houille", "06": "Extraction d'hydrocarbures", "07": "Extraction de minerais métalliques", "08": "Autres industries extractives", "09": "Soutien aux industries extractives", "10": "Industries alimentaires", "11": "Fabrication de boissons", "12": "Produits à base de tabac", "13": "Fabrication de textiles", "14": "Industrie de l'habillement", "15": "Cuir et chaussure", "16": "Travail du bois", "17": "Papier et carton", "18": "Imprimerie", "19": "Cokéfaction et raffinage", "20": "Industrie chimique", "21": "Industrie pharmaceutique", "22": "Caoutchouc et plastiques", "23": "Produits minéraux non métalliques", "24": "Métallurgie", "25": "Produits métalliques", "26": "Informatique, électronique, optique", "27": "Équipements électriques", "28": "Machines et équipements", "29": "Industrie automobile", "30": "Autres matériels de transport", "31": "Fabrication de meubles", "32": "Autres industries manufacturières", "33": "Réparation et installation de machines", "35": "Électricité, gaz, vapeur", "36": "Eau", "37": "Eaux usées", "38": "Déchets", "39": "Dépollution", "41": "Construction de bâtiments", "42": "Génie civil", "43": "Travaux de construction spécialisés", "45": "Commerce et réparation automobile", "46": "Commerce de gros", "47": "Commerce de détail", "49": "Transports terrestres", "50": "Transports par eau", "51": "Transports aériens", "52": "Entreposage et auxiliaires de transport", "53": "Poste et courrier", "55": "Hébergement", "56": "Restauration", "58": "Édition", "59": "Cinéma, vidéo, télévision, musique", "60": "Programmation et diffusion", "61": "Télécommunications", "62": "Programmation et conseil informatique", "63": "Services d'information", "64": "Services financiers", "65": "Assurance", "66": "Auxiliaires financiers et d'assurance", "68": "Activités immobilières", "69": "Juridique et comptable", "70": "Sièges sociaux, conseil de gestion", "71": "Architecture et ingénierie", "72": "Recherche-développement", "73": "Publicité et études de marché", "74": "Autres activités spécialisées et techniques", "75": "Vétérinaires", "77": "Location et location-bail", "78": "Activités liées à l'emploi", "79": "Agences de voyage", "80": "Enquêtes et sécurité", "81": "Services aux bâtiments, paysagisme", "82": "Soutien administratif aux entreprises", "84": "Administration publique", "85": "Enseignement", "86": "Santé humaine", "87": "Hébergement médico-social", "88": "Action sociale sans hébergement", "90": "Arts et spectacle", "91": "Bibliothèques, musées", "92": "Jeux d'argent", "93": "Sport, loisirs", "94": "Organisations associatives", "95": "Réparation d'ordinateurs et biens personnels", "96": "Autres services personnels", "97": "Ménages employeurs", "98": "Ménages, activités indifférenciées", "99": "Extra-territoriales"},TRN={"NN": "effectif non renseigné", "00": "0 salarié", "01": "1 à 2 salariés", "02": "3 à 5 salariés", "03": "6 à 9 salariés", "11": "10 à 19 salariés", "12": "20 à 49 salariés", "21": "50 à 99 salariés", "22": "100 à 199 salariés", "31": "200 à 249 salariés", "32": "250 à 499 salariés", "41": "500 à 999 salariés", "42": "1 000 à 1 999 salariés", "51": "2 000 à 4 999 salariés", "52": "5 000 à 9 999 salariés", "53": "10 000 salariés et plus"},GNM=["Autre", "Bureaux, conseil, finance, numérique", "Immobilier", "Commerce", "Hôtellerie, restauration", "Santé et social", "Enseignement", "Administration, associations, culture, loisirs", "Construction, industrie, transport, services aux bâtiments", "Services personnels et autres"];
@@ -22,14 +22,14 @@ function baseInfo(s,A,P){
  else if(A===undefined)head='<div class="t">Adresse…</div>';
  else head='<div class="t">Pas d\'adresse rattachée</div><div class="k adl">Annexe, cour ou bâtiment sans numéro dans la Base Adresse Nationale</div>';
  const pl=P&&P[s];
- return head+'<div class="sb">'+(AN[s]?'Construit en '+AN[s]:'Date de construction inconnue')+' · Paris '+(ARR[s]?ARR[s]+'e':'')+'</div>'+legendHtml(s)
+ return head+'<div class="sb">'+(AN[s]?'Construit en '+AN[s]:'Date de construction inconnue')+' · '+unitName(ARR[s])+'</div>'+legendHtml(s)
   +row('Période APUR',per)+row('Réhabilitation',RE[s]>=1900?RE[s]:'—')+row('Surélévation',SU[s]?SU[s]:'—')
   +row('Hauteur médiane / max',(HM[s]/10).toFixed(1).replace('.',',')+' m / '+(HX[s]/10).toFixed(1).replace('.',',')+' m')
   +row('Niveaux',niv+(nivFF(s)?' (fichiers fonciers)':' (estimé : hauteur médiane ÷ 3 m)'))
   +row('Emprise au sol',nf.format(Math.round(area[s]))+' m²')+row('Surface de plancher estimée',sdpTxt(s))
   +(TYP[s]?row('Typologie (Apur)',TY_LAB[TYP[s]]):'')+(vacOf(s).c?row('Suspicion de vacance',vacTxt(s)):'')+(vacOf(s).c&&vacOf(s).c<6&&occOf(s)?row('Occupation apparente',occTxt(s)):'')+row('Toiture',toit)+(IG[s]?row('Immeuble de grande hauteur','oui'):'')
   +(pl&&pl.length?row('Parcelle'+(pl.length>1?'s':'')+' cadastrale'+(pl.length>1?'s':''),pl.slice(0,4).map(x=>esc(x.slice(8,10)+' '+x.slice(10).replace(/^0+/,''))).join(', ')+(pl.length>4?' …':'')):'')
-  +(ad&&ad.length?'<div style="margin-top:5px"><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ad[0]+', Paris')+'" target="_blank" rel="noopener">Voir sur Google Maps</a></div>':'');
+  +(ad&&ad.length?'<div style="margin-top:5px"><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ad[0]+', '+unitLieu(ARR[s]))+'" target="_blank" rel="noopener">Voir sur Google Maps</a></div>':'');
 }
 function dvfHtml(L,lim,pin){
  return L.slice(0,lim).map(e=>{
@@ -84,7 +84,7 @@ function urbHtml(s,U,pin){
  if(bd.length)o+='<div class="up">'+bd.map(b=>'<span class="bdg" style="color:'+b[1]+'">'+esc(b[0])+'</span>').join('')+'</div>';
  if(ARN[s])o+=row('Fouilles archéologiques à moins de 40 m',ARN[s]);
  if(pin){const [lo,la]=bldLonLat(s),a=(u,x)=>'<div class="dm" style="margin:2px 0"><a href="'+u+'" target="_blank" rel="noopener">'+x+'</a></div>';
-  o+=a(REGL,'Règlement du PLU bioclimatique (texte, portail de la Ville de Paris)')+a(gpuUrl(lo,la),'Plan de zonage sur le Géoportail de l\'urbanisme, centré sur le bâtiment')+a(CARTO,'Cartographie des règles à l\'adresse (portail de la Ville de Paris, saisir l\'adresse ou la parcelle)');}
+  o+=(GPX?a(gpuUrl(lo,la),'PLU ou PLUi en vigueur sur le Géoportail de l\'urbanisme (zonage et règlement), centré sur le bâtiment'):a(REGL,'Règlement du PLU bioclimatique (texte, portail de la Ville de Paris)')+a(gpuUrl(lo,la),'Plan de zonage sur le Géoportail de l\'urbanisme, centré sur le bâtiment')+a(CARTO,'Cartographie des règles à l\'adresse (portail de la Ville de Paris, saisir l\'adresse ou la parcelle)'));}
  if(!pin)return o;
  if(!U&&(f||RS[s]||ARN[s]))return o+'<div class="k">Détail en cours de chargement…</div>';
  if(!U)return o;
@@ -130,13 +130,13 @@ function cardModel(s,c){
  const q0=ad[0]?'ce site n\'a pas de lien direct vers un lieu : chercher « '+ad[0]+' » ou se repérer sur la carte':'';
  // 1. Adresse et parcelle
  {const q=quartierOf(s),Cc=D&&D.c&&D.c[s],pl=P&&P[s]||[];
-  let h=row('Arrondissement',ARR[s]?ARR[s]+'e':'—')+(q?row('Quartier administratif',esc(q)):'');
+  let h=row(GPX?'Commune':'Arrondissement',unitName(ARR[s])||'—')+(q?row('Quartier administratif',esc(q)):'');
   if(ad.length>1)h+=row('Adresses ('+ad.length+')',ad.map(esc).join(' · '));
   if(Cc&&Cc.length)h+=row(Cc.length>1?'Parcelles cadastrales':'Parcelle cadastrale',Cc.map(c=>'<a href="'+cadUrl(c[0])+'" target="_blank" rel="noopener">'+esc(cadTxt(c))+'</a>').join(' · '));
   else if(pl.length)h+=row('Parcelle'+(pl.length>1?'s':''),pl.slice(0,4).map(x=>esc(x.slice(8,10)+' '+x.slice(10).replace(/^0+/,''))).join(', '));
-  const gm='https://www.google.com/maps/search/?api=1&query='+(ad[0]?encodeURIComponent(ad[0]+', Paris'):f5(la)+','+f5(lo)),osm='https://www.openstreetmap.org/?mlat='+f5(la)+'&mlon='+f5(lo)+'#map=19/'+f5(la)+'/'+f5(lo);
+  const gm='https://www.google.com/maps/search/?api=1&query='+(ad[0]?encodeURIComponent(ad[0]+', '+unitLieu(ARR[s])):f5(la)+','+f5(lo)),osm='https://www.openstreetmap.org/?mlat='+f5(la)+'&mlon='+f5(lo)+'#map=19/'+f5(la)+'/'+f5(lo);
   h+=sub('Voir le lieu')+lk(gm,'Google Maps')+lk(osm,'OpenStreetMap');
-  const items=[it('Adresse'+(ad.length>1?'s':'')+' : '+(ad.length?ad.join(' ; '):'aucune adresse rattachée'),'ban',ad.length?banUrl(ad[0],ARR[s]):''),it('Arrondissement : '+(ARR[s]?ARR[s]+'e':'—'),'apur')];
+  const items=[it('Adresse'+(ad.length>1?'s':'')+' : '+(ad.length?ad.join(' ; '):'aucune adresse rattachée'),'ban',ad.length?banUrl(ad[0],ARR[s]):''),it((GPX?'Commune : ':'Arrondissement : ')+(unitName(ARR[s])||'—'),'apur')];
   if(q)items.push(it('Quartier administratif : '+q,'quart'));
   if(Cc&&Cc.length)items.push(...Cc.map(c=>it('Parcelle cadastrale '+cadTxt(c),'cad',cadUrl(c[0]))));
   items.push(L_('Voir le lieu sur Google Maps',gm),L_('Voir le lieu sur OpenStreetMap',osm));
@@ -174,7 +174,7 @@ function cardModel(s,c){
      +(e[4]?'<div class="ds">'+esc(e[4])+'</div>':'')+'<div class="dm"><a href="'+esc(dossUrl(e[0]))+'" target="_blank" rel="noopener">'+esc(e[0])+'</a>'+(e[5]?' · maître d\'ouvrage : '+esc(e[5]):'')+'</div></div>';}).join('')+(L.length>60?'<div class="k" style="padding-top:4px">'+nf.format(L.length-60)+' dossiers plus anciens non affichés.</div>':'');
    items=L.slice(0,60).map(e=>{const dec=e[3]>=0?D.d[e[3]]:'En instruction';return it(TNAME[D.t[e[2]]]+', '+fdate(e[1])+', '+dec+(e[6]>0?', obtenu en '+dur(e[6]):'')+(e[4]?' : '+e[4]:'')+' (dossier '+e[0]+(e[5]?', maître d\'ouvrage : '+e[5]:'')+')','urb',dossUrl(e[0]));});}
   else h='<div class="k">Aucun dossier rattaché à ce bâtiment depuis 1990.</div>';
-  if(ad[0]){const u=archTopo(ad[0]);h+=sub('Dossiers plus anciens')+lk(u,'Archives de Paris, recherche à l\'adresse : permis de construire anciens, casier sanitaire, calepins du cadastre, sommier foncier','résultats à trier, la recherche inclut des adresses voisines');
+  if(ad[0]&&!GPX){const u=archTopo(ad[0]);h+=sub('Dossiers plus anciens')+lk(u,'Archives de Paris, recherche à l\'adresse : permis de construire anciens, casier sanitaire, calepins du cadastre, sommier foncier','résultats à trier, la recherche inclut des adresses voisines');
    items.push(L_('Archives de Paris, recherche à l\'adresse « '+ad[0]+' » : permis de construire anciens, casier sanitaire, calepins du cadastre, sommier foncier',u,'résultats à trier'));}
   sec('aut','Autorisations d\'urbanisme',h,items,NT[s]);}
  // 5. Patrimoine
@@ -200,14 +200,14 @@ function cardModel(s,c){
     +(e[3]&&e[3]!=='Aucune'?'<div class="dm">'+esc(e[3])+'</div>':'')+(e[4]?'<div class="ds">'+esc(e[4])+'</div>':'')+(e[5]?'<div class="dm"><a href="'+esc(e[5])+'" target="_blank" rel="noopener">Compte rendu de séance (PDF)</a></div>':'')+'</div>').join('');
    items.push(...L.slice(0,20).map(e=>it('Commission du Vieux Paris, '+fdate(e[0])+', '+(e[1]||'sans résolution')+(e[2]?', '+e[2]:'')+(e[3]&&e[3]!=='Aucune'?', '+e[3]:'')+(e[4]?' : '+e[4]:''),'cvp',e[5]||'')));}
   const cvph='https://fnp.huma-num.fr/adws/app/515ec27b-90ce-11ec-a660-af5a22dfde2b/';
-  h+=sub('Photographies')+lk(cvph,'Photographies de la Commission du Vieux Paris depuis 1916, carte interactive',q0);items.push(L_('Photographies de la Commission du Vieux Paris depuis 1916, carte interactive',cvph,q0));
+  if(!GPX)h+=sub('Photographies')+lk(cvph,'Photographies de la Commission du Vieux Paris depuis 1916, carte interactive',q0);if(!GPX)items.push(L_('Photographies de la Commission du Vieux Paris depuis 1916, carte interactive',cvph,q0));
   sec('pat','Patrimoine',bd.length||U||CN[s]?h:h,items,(f&3?1:0)+(CN[s]||0));}
  // 6. Urbanisme (PLU)
  {let h='',items=[];
   if(ZO[s]){h+=row('Zone du PLU',ZL[ZO[s]]);items.push(it('Zone du PLU : '+ZL[ZO[s]],'plu',OPD+'plub_zonage/'));}
   if(HP[s]){const hx=HX[s]/10,m=HP[s]-hx;h+=row('Plafond de hauteur du PLU',HP[s]+' m <span class="k">(hauteur max existante '+hx.toFixed(1).replace('.',',')+' m, '+(m<0?'dépasse de '+(-m).toFixed(1).replace('.',',')+' m':'marge '+m.toFixed(1).replace('.',',')+' m')+', indicatif)</span>');
    items.push(it('Plafond de hauteur du PLU : '+HP[s]+' m (hauteur maximale existante '+dm(HX[s])+' m ; comparaison indicative)','plu',OPD+'plub_hauteur/'));}
-  h+=sub('Règles applicables')+lk(REGL,'Règlement du PLU bioclimatique (texte, portail de la Ville de Paris)')+lk(gpuUrl(lo,la),'Plan de zonage sur le Géoportail de l\'urbanisme, centré sur le bâtiment')+lk(CARTO,'Cartographie des règles à l\'adresse (portail de la Ville de Paris)','saisir l\'adresse ou la parcelle');
+  h+=sub('Règles applicables')+(GPX?'':lk(REGL,'Règlement du PLU bioclimatique (texte, portail de la Ville de Paris)'))+lk(gpuUrl(lo,la),'Plan de zonage sur le Géoportail de l\'urbanisme, centré sur le bâtiment')+(GPX?'':lk(CARTO,'Cartographie des règles à l\'adresse (portail de la Ville de Paris)','saisir l\'adresse ou la parcelle'));
   items.push(it('Règlement du PLU bioclimatique (texte)','reg',REGL),it('Plan de zonage sur le Géoportail de l\'urbanisme, centré sur le bâtiment','gpu',gpuUrl(lo,la)),it('Cartographie des règles à l\'adresse : saisir l\'adresse ou la parcelle','reg',CARTO));
   sec('plu','Urbanisme (PLU)',h,items);}
  // 7. Sous-sol, risques et fouilles
@@ -225,7 +225,7 @@ function cardModel(s,c){
   const vn=vergNear(lo,la);
   h+=sub('Photographies anciennes');
   if(vn.length)for(const d of vn){const t='Photographie ancienne (Vergue) : '+vergTitle(d[1][3])+(d[1][2]>=1800?', '+d[1][2]:'')+', prise à '+Math.round(d[0])+' m',u='https://vergue.com/post/'+d[1][3]+'.html';h+=lk(u,t);items.push(L_(t,u));}
-  else{h+=lk('https://vergue.com/carto-vergue-paris/','Photographies du Paris du XIXe siècle (Vergue), carte','aucune photographie à moins de 80 m du bâtiment');}
+  else if(!GPX){h+=lk('https://vergue.com/carto-vergue-paris/','Photographies du Paris du XIXe siècle (Vergue), carte','aucune photographie à moins de 80 m du bâtiment');}
   if(FEM){const wx=(bbox[4*s]+bbox[4*s+2])/2,wy=(bbox[4*s+1]+bbox[4*s+3])/2,rr=Math.max(35,Math.hypot(bbox[4*s+2]-bbox[4*s],bbox[4*s+3]-bbox[4*s+1])/2+15);
    const F=FEM.map(f=>[Math.hypot(f[0]-wx,f[1]-wy),f]).filter(x=>x[0]<=rr).sort((a,b)=>a[0]-b[0]);
    if(F.length){h+=sub('Femmes illustres');for(const [,f] of F){const t='Femme illustre : '+f[2]+' ('+f[3].replace('77 Illustres Parisiennes','illustre Parisienne').toLowerCase()+'), '+f[4];h+='<div class="dm"><b>'+esc(f[2])+'</b> · '+esc(f[4])+'<div class="k" style="font-size:var(--fs-s);margin-top:2px">'+esc(f[5])+'</div></div>';items.push(it(t+' : '+f[5],'fem','https://opendata.paris.fr/explore/dataset/femmes-illustres-a-paris-portraits/'));}}}
@@ -233,12 +233,12 @@ function cardModel(s,c){
    const u0='https://paris1970.fr/carre/'+n;h+=lk(u0,t,'concours photo amateur de 1970 (Bibliothèque historique de la Ville de Paris) ; carroyage approché à ± 50 m, vérifier sur le plan du carré');items.push(L_(t,u0));
    const t2='Même carré sur paris1970.jeantho.eu (planche du plan de 1970)';h+=lk(u,t2);items.push(L_(t2,u));}}
   const voie=ad[0]?ad[0].replace(/^\d+\s*(bis|ter|quater|[a-z])?\s+/i,''):'';
-  if(voie){const u=archPhoto(voie);h+=lk(u,'Archives de Paris, photographies de la voie « '+voie+' »');items.push(L_('Archives de Paris, photographies de la voie « '+voie+' »',u));}
+  if(voie&&!GPX){const u=archPhoto(voie);h+=lk(u,'Archives de Paris, photographies de la voie « '+voie+' »');items.push(L_('Archives de Paris, photographies de la voie « '+voie+' »',u));}
   const P2=[['Remonter le temps (IGN) : cartes et photos aériennes anciennes','https://remonterletemps.ign.fr/comparer?lon='+f5(lo)+'&lat='+f5(la)+'&z=18'],
    ['Cassini | Grand Paris (Apur) : plans historiques de 1728 à nos jours','https://www.apur.org/fr/geo-data/cassini-grand-paris-plans-historiques-1728-nos-jours'],
    ['Plan parcellaire de Paris en ligne (Ville de Paris, Vasserot et plans modernes)','https://www.paris.fr/pages/plans-donnees-et-documents-d-urbanisme-3708'],
    ['Plans cadastraux des immeubles de Paris 1809-1856 (Archives nationales)','https://www.data.gouv.fr/datasets/plans-cadastraux-des-immeubles-de-paris-1809-1856'],
-   ['Plans d\'îlots Vasserot, projet Paris Time Machine','https://paris-timemachine.huma-num.fr/en/old-parcel-plans/']];
+   ['Plans d\'îlots Vasserot, projet Paris Time Machine','https://paris-timemachine.huma-num.fr/en/old-parcel-plans/']].filter(x=>!GPX||!/Paris en ligne|immeubles de Paris|Vasserot/.test(x[0]));
   h+=sub('Cartes et plans anciens');for(const [t,u] of P2){h+=lk(u,t);items.push(L_(t,u));}
   sec('hist','Histoire : cartes et photos anciennes',h,items,M.filter(m=>!m.g).length);}
 
@@ -304,8 +304,8 @@ async function showCardB(s,pin,o={}){const ct=++CTOK;
  PCTX={s,A,P,D,C,SR,atl:AT,M,pg:o.pg||null};const PG=o.pg,many=PG&&PG.S.length>1;
  const pAd=PG?[...new Set([...ad,...PG.S.flatMap(t=>PG.A[t]||[])])]:[];
  let out=(PG?'<div class="t">'+esc(pAd[0]||'Parcelle '+pTxt(PG.id))+'</div>'+(pAd.length>1?'<div class="k adl">'+esc(pAd.slice(1,6).join(' · '))+(pAd.length>6?' …':'')+'</div>':''):(ad.length?'<div class="t">'+esc(ad[0])+'</div>':'<div class="t">Pas d\'adresse rattachée</div><div class="k adl">Annexe, cour ou bâtiment sans numéro dans la Base Adresse Nationale</div>'))
-  +(PG?'<div class="sb">'+esc(pLab(PG))+' · '+PG.S.length+' bâtiment'+(PG.S.length>1?'s':'')+' · Paris '+(ARR[s]?ARR[s]+'e':'')+'</div>'+parcelHtml(PG,-1)
-   :(CARDM==='b'&&PSEL?'<a href="#" class="pgback">← '+esc(pLab(PSEL))+' ('+PSEL.S.length+' bâtiment'+(PSEL.S.length>1?'s':'')+')</a>':'')+'<div class="sb">'+(AN[s]?'Construit en '+AN[s]:'Date de construction inconnue')+' · Paris '+(ARR[s]?ARR[s]+'e':'')+(ad.length>1?' · '+ad.length+' adresses':'')+'</div>'+legendHtml(s))
+  +(PG?'<div class="sb">'+esc(pLab(PG))+' · '+PG.S.length+' bâtiment'+(PG.S.length>1?'s':'')+' · '+unitName(ARR[s])+'</div>'+parcelHtml(PG,-1)
+   :(CARDM==='b'&&PSEL?'<a href="#" class="pgback">← '+esc(pLab(PSEL))+' ('+PSEL.S.length+' bâtiment'+(PSEL.S.length>1?'s':'')+')</a>':'')+'<div class="sb">'+(AN[s]?'Construit en '+AN[s]:'Date de construction inconnue')+' · '+unitName(ARR[s])+(ad.length>1?' · '+ad.length+' adresses':'')+'</div>'+legendHtml(s))
   +'<div class="pdfrow"><button id="pdfb" type="button" class="pdfb">'+(PG?'Exporter la fiche de la parcelle en PDF':'Exporter la fiche en PDF')+'</button><button id="shb" type="button" class="shb" title="Copier un lien vers cette fiche">Partager</button> <label class="k pdflid" title="Ajoute le nuage de points LiDAR HD aux coupes du PDF : plus long à préparer et plus lourd"><input type="checkbox" id="pdflid"> LiDAR dans les coupes</label> <span id="pdfm" class="k"></span></div>'+'<a class="ctaf" href="'+CTA_URL+'&utm_medium=fiche" target="_blank" rel="noopener"><b>'+CTA_TXT+' →</b><span>'+CTA_SUB+'</span></a>';
  if(many)out+='<div class="ffam pgmain">Bâtiment principal'+(ad[0]?' : '+esc(ad[0]):'')+' (le plus grand, n° 1)</div>';
  out+=M.map((x,i)=>(x.f&&x.f!==(M[i-1]||{}).f?'<div class="ffam">'+FAM[x.f]+'</div>':'')+'<details class="fsec" data-id="'+x.id+'"'+(SEC_OPEN.has(x.id)?' open':'')+'><summary><span class="chev"></span>'+esc(x.h)+(x.n?'<span class="gn">'+nf.format(x.n)+'</span>':'')+'</summary><div class="fbody">'+x.html+'</div></details>').join('');

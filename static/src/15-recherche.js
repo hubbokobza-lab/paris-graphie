@@ -6,7 +6,10 @@ const qi=$('#q'),sg=$('#sg');let sug=[],sgi=-1;
 const Q_ABR={bd:'boulevard',bld:'boulevard',boul:'boulevard',av:'avenue',ave:'avenue',pl:'place',fg:'faubourg',fbg:'faubourg',st:'saint',ste:'sainte',imp:'impasse',pass:'passage',sq:'square',r:'rue',ch:'chemin',crs:'cours',all:'allee',vla:'villa',cite:'cite',pte:'porte',qu:'quai'};
 const Q_TYP=new Set(['rue','avenue','boulevard','place','quai','impasse','passage','square','villa','cite','allee','cours','chemin','porte','faubourg','sentier','cour','galerie','hameau','port','pont','rond','point','voie','route','parvis','esplanade','promenade','jardin','carrefour']),Q_STOP=new Set(['de','du','des','la','le','les','l','d','et','a','au','aux','en','sur']);
 /* adresse collée en entier : « 65 bis, rue La Fayette, 75009 Paris » → « 65 bis rue la fayette » */
-const qClean=q=>q.replace(/,/g,' ').replace(/\b75\d{3}\b/g,' ').replace(/\bparis(\s+\d{1,2}\s*(e|er|eme|ème))?\b/g,' ').replace(/\b\d{1,2}\s*(e|er|eme)\s*(arr\w*)?$/,' ').replace(/\bfrance\b/g,' ').split(' ').filter(Boolean).map(t=>Q_ABR[t.replace(/\.$/,'')]||t).join(' ');
+const UNZ=GPX?UNITES.map(nz).sort((a,b)=>b.length-a.length):[];
+let QU=0;   /* commune tapée en fin d'adresse (cartes du Grand Paris) : 1..n, 0 sinon */
+const qUnit=q=>{QU=0;for(const u of UNZ)if(q.endsWith(' '+u)){QU=UNITES.map(nz).indexOf(u)+1;return q.slice(0,-u.length);}return q;};   /* « 12 rue x, montreuil » : la commune n'est pas dans le nom de voie */
+const qClean=q=>GPX?qUnit(q.replace(/,/g,' ').replace(/\b9[1-5]\d{3}\b/g,' ').replace(/\bfrance\b/g,' ').replace(/\s+/g,' ').trim()).split(' ').filter(Boolean).map(t=>Q_ABR[t.replace(/\.$/,'')]||t).join(' '):qUnit(q.replace(/,/g,' ').replace(/\b9[1-5]\d{3}\b/g,' ').replace(/\s+/g,' ').trim()).replace(/\b75\d{3}\b/g,' ').replace(/\bparis(\s+\d{1,2}\s*(e|er|eme|ème))?\b/g,' ').replace(/\b\d{1,2}\s*(e|er|eme)\s*(arr\w*)?$/,' ').replace(/\bfrance\b/g,' ').split(' ').filter(Boolean).map(t=>Q_ABR[t.replace(/\.$/,'')]||t).join(' ');
 function qNear(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,e=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++e>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++;}}return e+(a.length-i)+(b.length-j)<=1;}
 async function suggest(){
  const raw=nz(qi.value);if(raw.length<2){sg.hidden=true;return;}
@@ -22,21 +25,29 @@ async function suggest(){
   if(!c.length&&w2.length)c=A.filter(s=>w2.every(w=>has(s,w)||(w.length>=4&&s.w.some(x=>qNear(x,w)))));}
  c.sort((a,b)=>((a.z.startsWith(joined)?0:a.z.includes(joined)?1:2)-(b.z.startsWith(joined)?0:b.z.includes(joined)?1:2))||a.n.length-b.n.length);
  sug=[];
+ if(QU)c=c.filter(s=>s.a.some(e=>e[3]===QU));
  for(const s of c.slice(0,14)){
   if(num){
    const nn=num.replace(/(bis|ter|quater)$/,m=>' '+m).replace(/(\d)(b|t|q)$/,(m,d,l)=>d+' '+({b:'bis',t:'ter',q:'quater'}[l]));
-   for(const e of s.a){if(nz(e[0])===nn){sug.push({t:e[0]+' '+s.n,s:'Paris '+(e[3]?(e[3]===1?'1er':e[3]+'e'):''),x:e[1],y:e[2],k:7});break;}}
+   for(const e of s.a){if(nz(e[0])===nn&&(!QU||e[3]===QU)){sug.push({t:e[0]+' '+s.n,s:unitName(e[3]),x:e[1],y:e[2],k:7});break;}}
   }else{
    let sx=0,sy=0;for(const e of s.a){sx+=e[1];sy+=e[2];}const m=s.a[s.a.length>>1];
-   sug.push({t:s.n,s:s.a.length+' numéros',x:m[1],y:m[2],k:1.8,street:true});
+   sug.push({t:s.n,s:(GPX?unitName(s.a[0][3])+' · ':'')+s.a.length+' numéros',x:m[1],y:m[2],k:1.8,street:true});
   }
   if(sug.length>=8)break;
  }
  sg.innerHTML=sug.length?'':'<div class="k">Aucune adresse trouvée</div>';
  sug.forEach((r,i)=>{const d=document.createElement('div');d.innerHTML=esc(r.t)+' <span class="k">'+esc(r.s)+'</span>';d.onmousedown=e=>{e.preventDefault();goTo(r);};sg.appendChild(d);});
  sgi=-1;sg.hidden=false;
+ /* adresse hors de cette carte (ou introuvable ici) : géocodeur IGN et lien vers la bonne carte du Grand Paris */
+ const q0=qi.value,n0=sug.length,G=await gpGeocode(q0,n0);
+ if(!G||!G.length||qi.value!==q0)return;
+ if(!n0)sg.innerHTML='';
+ for(const r of G){sug.push(r);const d=document.createElement('div');d.innerHTML=esc(r.t)+' <span class="k">'+esc(r.s)+'</span>';d.onmousedown=e=>{e.preventDefault();goTo(r);};sg.appendChild(d);}
+ sg.hidden=false;
 }
 function goTo(r){
+ if(r.href){location.href=r.href;return;}
  sg.hidden=true;qi.value=r.t;qi.blur();
  const wx=r.x/2,wy=r.y/2,pw=isMob()?0:340-(r.street?0:422);
  if(isMob())$('#panel').classList.add('min'),syncTog();

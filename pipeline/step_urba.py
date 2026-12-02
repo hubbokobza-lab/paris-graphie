@@ -108,7 +108,7 @@ def run(st, ban=None):
     for s, nm, dd, t, dc, ds, dl_ in zip(h.sh.values, h.numero_dossier.values, h.date_depot.values, h.t.values, h.decision_autorite.values, h.description_travaux.values, h.dl.values):
         det[int(s)].append([nm, dd, TI[t], DI.get(dc, -1), clip(ds, 90 if t in ('RV', 'DT') else 260), dem(nm), int(dl_)])
     st.set_arr('b', det)
-    for a_ in range(21): st.arr[a_]['t'] = TL; st.arr[a_]['d'] = DEC; st.arr[a_]['med'] = MED
+    for a_ in range(NARR): st.arr[a_]['t'] = TL; st.arr[a_]['d'] = DEC; st.arr[a_]['med'] = MED
     # Commission du Vieux Paris
     cv = json.load(open(ods('commission-du-vieux-paris-adresses-instruites', 'json', 'cvp.json', min_size=100_000)))
     cv = [c for c in cv if c.get('geo_point_2d')]

@@ -113,6 +113,7 @@ const OVL=[
 {g:'Mobilité',items:[
  {id:'mob',n:'Comptages de trafic (vélo, voiture, etc.)',k:'pt',cols:['#7fb2d6','#4cc9f0','#ffd166','#ef476f'],lab:['Moins de 500 vélos par jour ou pas de comptage vélo','500 à 1 500 vélos par jour','1 500 à 4 000 vélos par jour','Plus de 4 000 vélos par jour']}]}
 ];
+gpFiltreOv(OVL);
 const OVO=[];for(const g of OVL)for(const o of g.items){o.on=false;o.d=null;OVO.push(o);}
 const BASEOV=[{id:'trot',n:'Trottoirs',k:'poly',a:.11,noline:true,cols:['#c3c9cf'],lab:['Emprise des trottoirs (plan de voirie)'],minK:.45,base:true},{id:'tpl',n:'Terre-pleins',k:'poly',a:.14,noline:true,cols:['#9fb59a'],lab:['Terre-plein'],minK:.45,base:true}];
 for(const o of BASEOV.slice().reverse()){o.on=true;o.d=null;OVO.unshift(o);}

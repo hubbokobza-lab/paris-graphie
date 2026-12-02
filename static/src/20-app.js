@@ -32,3 +32,6 @@
  if(window.__wantInst){window.__wantInst=0;go();}
  addEventListener('appinstalled',()=>{const b_=$('#instb'),a_=$('#acci');if(b_)b_.hidden=true;if(a_)a_.hidden=true;});
 }
+
+/* Grand Paris : minimap des cartes (03b-territoire.js) */
+gpNav();

@@ -296,6 +296,10 @@ async function cutShow(A,B,opt={}){await loadLbl();
    const t1=(a[i]-ax)*ux+(a[i+1]-ay)*uy,t2=(a[j]-ax)*ux+(a[j+1]-ay)*uy,t=t1+(t2-t1)*d1/(d1-d2);if(t>=0&&t<=L)SELT.push(t);}}
   SELT.sort((p,q)=>p-q);}
  else if(hsB.length)SELT.push(Math.min(...hsB.map(b=>b.t0)),Math.max(...hsB.map(b=>b.t1)));
+ /* intervalles de la sélection le long de AA' (parcelle : entre ses limites ; bâtiment : ses tronçons coupés) et détourage blanc comme sur la carte */
+ const SELI=[];if(HPG&&HPG.rs){const T_=SELT.slice();if(T_.length%2){if(pip(HPG.rs,A[0],A[1]))T_.unshift(0);else T_.push(L);}for(let i=0;i+1<T_.length;i+=2)if(T_[i+1]-T_[i]>.3)SELI.push([T_[i],T_[i+1]]);}
+ else for(const b of hsB)SELI.push([b.t0,b.t1]);
+ const HALO=d=>d?'<path d="'+d+'" fill="none" stroke="rgb(15,26,36)" stroke-opacity=".9" stroke-width="4.5" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"'+(HPG?' stroke-dasharray="6 3"':'')+'><title>'+(HPG?'Parcelle sélectionnée':'Bâtiment sélectionné')+'</title></path>':'';
  const allZ=[...PLAF.flat(),...G.flatMap(g=>g.pts),...B15.flat()].map(p=>p[1]);
  let zmin=Math.min(...T.map(p=>p[1]),...C.map(c=>c[1]),...K.map(c=>c[1]),...NIV.flat().map(p=>p[1]),1e9),zmax=Math.max(...Bt.map(b=>b.zb+b.hx),...Tr.map(a=>a.z+a.h),...T.map(p=>p[1]),...allZ,-1e9);
  {const NT=(D.NET||[]).filter(n=>!CUTOFF.has(n.k==='egout'?'egouts':n.k==='metro'?'metro':'reseaux'));if(NT.length)zmin=Math.min(zmin,...NT.map(n=>n.z1-1));}
@@ -346,7 +350,8 @@ async function cutShow(A,B,opt={}){await loadLbl();
  S.push('</g><g data-ly="b15">');for(const P of B15)S.push('<path d="'+pth(P)+'" fill="none" stroke="#8a6fb5" stroke-width="1" stroke-dasharray="4 3"><title>15 m au-dessus de la surface de nivellement, au-delà de la bande de constructibilité principale de 18 m</title></path>');
  S.push('</g><g data-ly="plafond">');for(const P of PLAF)S.push('<path d="'+pth(P)+'" fill="none" stroke="#d9544d" stroke-width="1.2" stroke-dasharray="7 3"><title>Plafond des hauteurs (Plan général des hauteurs) au-dessus de la surface de nivellement</title></path>');
  S.push('</g><g data-ly="hmc">');for(const P of HMC)S.push('<path d="'+pth(P)+'" fill="none" stroke="#e07fb0" stroke-width="1.2" stroke-dasharray="2 2"><title>Hauteur maximale constructible (cote NGF)</title></path>');
- S.push('</g><g data-ly="lidbat"></g><g data-ly="gabarits">');
+ const SELO=HALO(Bt.filter(b=>SELI.some(([a,c])=>b.t1>a+.1&&b.t0<c-.1)).map(b=>{const a=Math.max(b.t0,...SELI.filter(([a,c])=>b.t1>a&&b.t0<c).map(v=>v[0])),c=Math.min(b.t1,...SELI.filter(([a,c])=>b.t1>a&&b.t0<c).map(v=>v[1]));return 'M'+f(X(a))+' '+f(Y(b.zb))+' V'+f(Y(b.zb+b.hm))+' H'+f(X(c))+' V'+f(Y(b.zb))+' Z';}).join(' '));
+ S.push('</g><g data-ly="lidbat"></g><g data-ly="selo">'+SELO+'</g><g data-ly="gabarits">');
  for(const g of G){S.push('<path d="'+pth(g.pts)+'" fill="none" stroke="'+(g.fil?'#e07a1f':'#1f6fd0')+'" stroke-width="1.5"><title>'+esc('Gabarit-enveloppe, '+g.txt+'. Point d\'attache : '+g.zn+' m NGF')+'</title></path>');
   const [tp,zp]=g.pts[1],co=g.fil?'#e07a1f':'#1f6fd0';S.push('<text x="'+f(X(tp)+(g.dir>0?3:-3))+'" y="'+f(Y(zp/2+g.z0/2))+'" text-anchor="'+(g.dir>0?'start':'end')+'" fill="'+co+'" font-size="8">H '+fr(g.H)+'</text>');}
  const RT=[];for(const l of RL){const g=l.g,co=g.fil?'#e07a1f':'#1f6fd0',zt=g.pts[g.pts.length-1][1],[tp]=g.pts[1],yb=8+l.r*RLRH,yl=yb+g.rule.length*RLH,xa=X(tp),xc=Math.min(Math.max(xa,l.x0+3),l.x0+l.w-3);
@@ -373,6 +378,9 @@ async function cutShow(A,B,opt={}){await loadLbl();
   for(let s_=0;s_<N;s_++){if(bbox[4*s_+2]<x0||bbox[4*s_]>x1||bbox[4*s_+3]<y0||bbox[4*s_+1]>y1)continue;let q=[],prev=-1;const rs=[];
    for(let e=edgS[s_];e<edgS[s_+1];e+=2){const a_=edg[e],b_=edg[e+1];if(a_!==prev){if(q.length)rs.push(q);q=[pj(pos[2*a_],pos[2*a_+1])];}else q.push(pj(pos[2*a_],pos[2*a_+1]));prev=b_;}if(q.length)rs.push(q);
    if(!rs.some(r=>r.some(v=>inW(...v))))continue;const c=cutS.has(s_);P_.push('<path d="'+rs.map(ring).join(' ')+'" fill="'+(c?'#55606b':'#cfd5db')+'" fill-rule="evenodd" stroke="#55606b" stroke-width=".5"/>');for(const r of rs)DXP.push([c?'PLAN_BATI_COUPE':'PLAN_BATI',r]);}
+  {let d='';if(HPG&&HPG.rs)d=HPG.rs.map(a=>{const q=[];for(let i=0;i<a.length;i+=2)q.push(pj(a[i],a[i+1]));return ring(q);}).join(' ');
+   else if(HS>=0){let q=[],prev=-1;const rs=[];for(let e=edgS[HS];e<edgS[HS+1];e+=2){const a_=edg[e],b_=edg[e+1];if(a_!==prev){if(q.length)rs.push(q);q=[pj(pos[2*a_],pos[2*a_+1])];}else q.push(pj(pos[2*a_],pos[2*a_+1]));prev=b_;}if(q.length)rs.push(q);d=rs.map(ring).join(' ');}
+   if(d)P_.push(HALO(d));}
   for(const a of Tr)if(a.k==='arbre')P_.push('<circle cx="'+f(X(a.t))+'" cy="'+f(PD(a.d))+'" r="'+f(Math.max(1.5,TK[a.f].w*a.h/2*sc*.5))+'" fill="#6fb35a" fill-opacity=".45" stroke="#3f7f47" stroke-width=".4"/>');
   if(LBL)for(const l of LBL.s||[]){const [t,d]=pj(l[0],l[1]);if(!inW(t,d))continue;let an=-(l[2]||0)+Math.atan2(uy,ux)*180/Math.PI;an=((an%360)+540)%360-180;if(an>90)an-=180;if(an<-90)an+=180;P_.push('<text x="'+f(X(t))+'" y="'+f(PD(d))+'" transform="rotate('+f(an)+' '+f(X(t))+' '+f(PD(d))+')" text-anchor="middle" fill="#6a7681" font-size="7.5" font-style="italic">'+esc(l[3])+'</text>');}
   P_.push('</g><path d="M'+f(X(0))+' '+f(PD(0))+' H'+f(X(L))+'" stroke="#d4462f" stroke-width="1.6"/><path d="M'+f(X(0))+' '+f(PD(0)-7)+' v14 M'+f(X(L))+' '+f(PD(0)-7)+' v14" stroke="#d4462f" stroke-width="1.6"/>');
@@ -481,12 +489,18 @@ async function cutShow(A,B,opt={}){await loadLbl();
     H.push('<path d="'+segL.join('')+'" stroke="#55606b" stroke-width=".55" stroke-opacity=".8" fill="none"/>');
     H.push('<path d="M'+f(x0)+' '+f(yb(x0))+' L'+f(x0)+' '+f(ys(x0))+' '+p.map(q=>'L'+f(X(q[0]-BIN/2))+' '+f(Y(q[1]))+' L'+f(X(q[0]+BIN/2))+' '+f(Y(q[1]))).join(' ')+' L'+f(x1)+' '+f(yb(x1))+'" stroke="#55606b" stroke-width="1" fill="none"><title>Profil du bâti relevé par le LiDAR HD (points « bâtiment » jusqu\'à '+fd(DB)+' derrière le plan)</title></path>');}
    H.push(...BAL);
+   {const SD=[];for(const sg of segs){if(sg.p.length<3)continue;const p=sg.p.map((q,i,a)=>{const v=[a[i-1],q,a[i+1]].filter(Boolean).map(r=>r[1]).sort((x,y)=>x-y);return [q[0],v[v.length>>1]];});
+     for(const [a,c] of SELI){const t0=Math.max(a,p[0][0]-BIN/2),t1=Math.min(c,p[p.length-1][0]+BIN/2);if(t1-t0<.5)continue;const pts=[];
+      for(const q of p){const u0=Math.max(t0,q[0]-BIN/2),u1=Math.min(t1,q[0]+BIN/2);if(u1<=u0)continue;pts.push([u0,q[1]],[u1,q[1]]);}if(!pts.length)continue;
+      const gr=[];for(let t=t1;t>t0;t-=1)gr.push([t,D.zAt(t)]);gr.push([t0,D.zAt(t0)]);
+      SD.push('M'+f(X(t0))+' '+f(Y(D.zAt(t0)))+' '+pts.concat(gr).map(v=>'L'+f(X(v[0]))+' '+f(Y(v[1]))).join(' ')+' Z');}}
+    if(SD.length){const so=HALO(SD.join(' '));svg=svg.replace(/<g data-ly="selo">[\s\S]*?<\/g><g data-ly="gabarits">/,'<g data-ly="selo">'+so+'</g><g data-ly="gabarits">');const gs=box.querySelector('.cutsvg [data-ly=selo]');if(gs)gs.innerHTML=cutDark(so);}}
    /* sous le terrain : points relevés plus bas que le sol (cour anglaise, rampe, sous-sol ouvert), simple polyligne du point le plus bas par tranche, raccordée au terrain */
    {const DL=Math.min(Math.max(LD,.1),3),low=new Map();for(let i=0;i<P.t.length;i++){const cl=P.c[i];if(cl===7||cl===18||cl===9||P.d[i]<-PTOL||P.d[i]>DL)continue;const t=P.t[i]*k;if(t<0||t>L)continue;const z=P.z[i];if(z>D.zAt(t)-.6)continue;const b=Math.floor(t/BIN);if(!(low.get(b)<=z))low.set(b,z);}
     const ks=[...low.keys()].sort((a,b)=>a-b),runs=[];let r=null;for(const b of ks){if(r&&b-r.b1<=2){r.p.push([(b+.5)*BIN,low.get(b)]);r.b1=b;}else{r={b1:b,p:[[(b+.5)*BIN,low.get(b)]]};runs.push(r);}}
     for(const rn of runs){if(rn.p.length<3)continue;const p=rn.p.map((q,i,a)=>{const v=[a[i-1],q,a[i+1]].filter(Boolean).map(r=>r[1]).sort((x,y)=>x-y);return [q[0],v[v.length>>1]];}),t0=p[0][0]-BIN/2,t1=p[p.length-1][0]+BIN/2;
      H.push('<path d="M'+f(X(t0))+' '+f(Y(D.zAt(t0)))+' '+p.map(q=>'L'+f(X(q[0]))+' '+f(Y(q[1]))).join(' ')+' L'+f(X(t1))+' '+f(Y(D.zAt(t1)))+'" stroke="#55606b" stroke-width="1" stroke-dasharray="4 2" fill="none"><title>Points LiDAR HD relevés sous le niveau du terrain (jusqu\'à '+fd(DL)+' derrière le plan) : cour ou niveau bas ouvert</title></path>');}}
-   svg=svg.replace(/<g data-ly="lidbat">[\s\S]*?<\/g><g data-ly="gabarits">/,'<g data-ly="lidbat">'+H.join('')+'</g><g data-ly="gabarits">');const gb=box.querySelector('.cutsvg [data-ly=lidbat]');if(gb)gb.innerHTML=cutDark(H.join(''));}
+   svg=svg.replace(/<g data-ly="lidbat">[\s\S]*?<\/g><g data-ly="selo">/,'<g data-ly="lidbat">'+H.join('')+'</g><g data-ly="selo">');const gb=box.querySelector('.cutsvg [data-ly=lidbat]');if(gb)gb.innerHTML=cutDark(H.join(''));}
   // profondeur reportée sur le plan de repérage
   const pr=box.querySelector('.cutsvg #pband'),Hv=Math.min(LD,Hw);if(pr){pr.setAttribute('y',f(PD(Hv)));pr.setAttribute('height',f(Math.max(.5,Hv*sc)));}
   lidMsg('LiDAR HD : '+ord.length.toLocaleString('fr-FR')+' points affichés, de 0 à '+fd(LD)+' derrière le plan ('+LIDR.tiles.join(', ')+')'+(LIDR.partial?', niveau de détail réduit sur cette surface':'')+'.');};

@@ -10,7 +10,7 @@ def idfm(ds, min_size=50_000):
     return json.load(open(fetch(IDFM % ds, 'idfm_%s.geojson' % ds, min_size=min_size)))['features']
 
 def zone():
-    a = proj(box(2.2241, 48.8155, 2.4699, 48.9022)); return a.buffer(600)
+    a = proj(box(2.2241, 48.8155, 2.4699, 48.9022) if T.PARIS else T.zone_ll()); return a.buffer(600)
 
 def nom_ligne(p):
     m = MODE.get(str(p.get('mode') or '').upper(), (p.get('mode') or '').title())

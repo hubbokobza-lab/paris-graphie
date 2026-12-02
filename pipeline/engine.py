@@ -21,7 +21,7 @@ puis une ligne Step(...) dans le registre de run.py.
 """
 import datetime, os
 import numpy as np
-from core import log
+from core import log, NARR
 
 class Step:
     def __init__(self, id, run, cadence='full', version=1, dates=(), critical=False, streams=None, arr=None, files=(), force=None, label=None, rebuild=False):
@@ -70,7 +70,7 @@ class Engine:
             if same and k in p.S: st.put(k, p.s(k), t)
             elif k not in st.S or len(st.s(k)) != st.N: st.zero(k, t)
         for k, kind in s.arr.items():
-            for a in range(21):
+            for a in range(NARR):
                 if p is not None and (kind == 'g' or same) and k in p.arr.get(a, {}): st.arr.setdefault(a, {})[k] = p.arr[a][k]
                 elif kind == 'b': st.arr.setdefault(a, {}).setdefault(k, {})
         self.restore_files(s)

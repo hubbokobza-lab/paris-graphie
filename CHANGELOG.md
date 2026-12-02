@@ -9,13 +9,23 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ## 2026-12-02
 
 ### Ajouté
+- **Grand Paris** : trois nouvelles cartes, avec les mêmes indicateurs, fiches, outils et exports que Paris : Hauts-de-Seine et Argenteuil (`/92/`), Seine-Saint-Denis (`/93/`), Val-de-Marne et 6 communes de l'Essonne (`/94/`), soit les 130 communes de la Métropole. Paris reste à la racine. « Commune » y remplace « Arrondissement » ; les autorisations d'urbanisme viennent de Sitadel (SDES) et le zonage du Géoportail de l'urbanisme.
+- Minimap en haut à gauche, à droite du panneau : les 4 cartes, la carte courante en bleu clair ; un clic ouvre une autre carte.
+- Recherche d'adresse : une adresse située dans une autre carte est proposée avec un lien qui ouvre directement son bâtiment (`?b=lon,lat`).
+- Analyse d'une liste d'adresses : une même liste peut mêler Paris et le Grand Paris ; chaque adresse est lue sur sa carte. Colonnes « Carte » et « Commune ».
+- API et serveur MCP : adresses du Grand Paris (`/adresse`, `/adresses`, `/voie?nom=…&commune=…`), avec la commune et la carte dans la réponse. Les outils MCP gardent leurs noms. Fichiers statiques par carte : `92/api/voies.json`, `93/api/…`, `94/api/…`, voies regroupées par commune dans `api/lots/`. `llms.txt` décrit les 4 cartes.
 - Calque « Bâti cadastral » (plan cadastral de la DGFiP, diffusé par Etalab ; bâti en dur et bâti léger), à côté des parcelles : contours seuls, à l'échelle du quartier, repris dans l'export DXF et le plan PDF quand il est affiché. Les emprises de l'Apur restent la base de la carte, de ses données et de la 3D.
 - Paris-graphie pour ArchiCAD 2.9 : bâti cadastral de la zone en traits sur le calque « PG - Bâti cadastral », dans la même feuille de travail que les emprises Apur.
 - Fiche parcelle, comportement par défaut : un clic sur la carte sélectionne la parcelle cadastrale et tous ses bâtiments (contour en tirets, bâtiments surlignés), avec le bilan bâtiment par bâtiment (construction, niveaux, hauteurs, emprise) et les totaux (emprise bâtie et part de la parcelle, surface de plancher estimée). Un second clic, ou une ligne du tableau, ouvre la fiche d'un bâtiment ; « ← Parcelle » y revient. Un bâtiment est rattaché à la parcelle qui couvre la plus grande part de son emprise : un débord de dessin sur une parcelle voisine ne change pas ce rattachement (les débords sont signalés).
 - Fiche PDF de la parcelle : page « La parcelle en bref » (plan avec la parcelle et les bâtiments numérotés, tableau de tous les bâtiments, totaux), puis le détail du bâtiment principal ; coupes sur les façades sur rue de tous les bâtiments de la parcelle.
 - Coupe AA′ : la sélection est repérée par deux traits verticaux dans le sol, aux limites de la parcelle (fiche parcelle) ou aux bords du bâtiment (fiche bâtiment) ; calque `BATI_SELECTION` du DXF ; idem dans les coupes du PDF.
+- Coupe AA′ : le bâtiment ou la parcelle sélectionnés sont détourés comme sur la carte (trait blanc cerné de sombre, en tirets pour une parcelle), sur le plan de repérage et autour de leur volume dans la coupe (profil LiDAR HD quand il est chargé, sinon emprise Apur à la hauteur médiane).
 
 ### Modifié
+- Prix au m² : une seule échelle pour les 4 cartes (de moins de 4 000 € à plus de 15 000 €), pour comparer Paris et la petite couronne.
+- API : `/adresses` et l'outil MCP `immeubles_paris` traitent 10 adresses par appel au lieu de 15.
+- Fiche hors Paris : les liens propres à Paris (Archives de Paris, Commission du Vieux Paris, Vergue, Vasserot, PLU bioclimatique) ne sont pas proposés ; le lien du Géoportail de l'urbanisme mène au PLU ou PLUi de la commune.
+- Carte : zoom fluide à l'échelle de la rue et de la parcelle ; les limites d'arrondissements et de quartiers ne sont plus tracées hors de l'écran (jusqu'à 200 ms gagnées par image au zoom maximal).
 - Carte : la fenêtre des projets Bouchaud (photo, intitulé, mission) réapparaît au survol de leurs points ; seuls ces calques sont examinés au survol, au plus une fois par image, le reste reste au clic.
 
 ## 2026-12-01

@@ -21,7 +21,8 @@ def basilic_url():
 
 def culture(st):
     df = pd.read_csv(fetch(basilic_url(), 'basilic.csv', min_size=10_000_000), sep=None, engine='python', dtype=str, encoding='utf-8-sig')
-    df = df[df.code_insee.fillna('').str.startswith('751') & df['Type équipement ou lieu'].isin(TY)].copy()
+    dans = df.code_insee.fillna('').str.startswith('751') if T.PARIS else df.code_insee.fillna('').isin(T.INSEE)
+    df = df[dans & df['Type équipement ou lieu'].isin(TY)].copy()
     g = st.geo(); F = []; card = {}
     for _, r in df.iterrows():
         try: lo, la = float(r.Longitude), float(r.Latitude)
@@ -34,8 +35,8 @@ def culture(st):
         F.append((proj(Point(lo, la)), {'c': TY[t], 'l': lab}))
         s = int(g.locate([lo], [la])[0])
         if s >= 0: card.setdefault(str(s), []).append(['cult', lab])
-    log('  lieux culturels à Paris :', len(F))
-    if len(F) < 500: raise RuntimeError('Basilic : trop peu de lieux')
+    log('  lieux culturels (%s) :' % T.NOM, len(F))
+    if len(F) < (500 if T.PARIS else 50): raise RuntimeError('Basilic : trop peu de lieux')
     overlay(st, 'cult', F, 'pt', lambda p: p['c'], lambda p: p['l'])
     st.put_file('cult.json', card)
 

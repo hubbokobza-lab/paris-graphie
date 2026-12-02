@@ -20,7 +20,10 @@ class Geocoder:
         n = int(m.group(1)); sf = SUF.get((m.group(2) or '').lower(), (m.group(2) or '').lower())
         vn = ' '.join(ABR.get(w, w) for w in norm(m.group(3)).split())
         if ins is None and cp:
-            cp = str(cp).strip(); ins = '75116' if cp == '75116' else ('751' + cp[-2:] if cp[:3] == '750' else None)
+            cp = str(cp).strip()
+            if T.PARIS: ins = '75116' if cp == '75116' else ('751' + cp[-2:] if cp[:3] == '750' else None)
+            else:
+                cs = [c['insee'] for c in T.COMMUNES if cp in c['cp']]; ins = cs[0] if len(cs) == 1 else None
         if ins:
             p = self.k.get((ins, vn, n, sf)) or self.k0.get((ins, vn, n))
             if p: return p
@@ -30,7 +33,10 @@ class Geocoder:
 def hotels(st, geo, card):
     df = pd.read_csv(io.BytesIO(open(fetch(AF_URL, 'hebergements_classes.csv', min_size=500_000), 'rb').read()), sep=';', dtype=str, encoding='utf-8-sig')
     df.columns = [c.strip().upper() for c in df.columns]
-    df = df[df['CODE POSTAL'].fillna('').str.strip().str.match(r'^75(0\d\d|116)$')].copy()
+    if T.PARIS: df = df[df['CODE POSTAL'].fillna('').str.strip().str.match(r'^75(0\d\d|116)$')].copy()
+    else:
+        cps = {cp for c in T.COMMUNES for cp in c['cp']}
+        df = df[df['CODE POSTAL'].fillna('').str.strip().isin(cps)].copy()
     g = st.geo(); feats = []; nok = 0
     TY = lambda t, c: (5 if 'RÉSIDENCE' in t else 6 if 'AUBERGE' in t else 4 if ('5' in c or 'alace' in c) else 3 if '4' in c else 2 if '3' in c else 1 if 'HÔTEL' in t else 6)
     for _, r in df.iterrows():
@@ -43,8 +49,8 @@ def hotels(st, geo, card):
         feats.append((shapely_point(p), {'c': TY(t, c) - 1, 'l': lab}))
         s = int(g.locate([p[0]], [p[1]])[0])
         if s >= 0: card.setdefault(s, []).append(['hot', lab])
-    log('  hôtels et hébergements classés à Paris :', len(df), 'localisés :', nok)
-    if nok < 0.7 * len(df): raise RuntimeError('géocodage des hôtels insuffisant')
+    log('  hôtels et hébergements classés (%s) :' % T.NOM, len(df), 'localisés :', nok)
+    if nok < (0.7 if T.PARIS else 0.5) * len(df): raise RuntimeError('géocodage des hôtels insuffisant')
     overlay(st, 'hot', [(proj(f), p) for f, p in feats], 'pt', lambda p: p['c'], lambda p: p['l'])
 
 def meubles(st, geo, card):
@@ -93,9 +99,10 @@ def shapely_point(p):
 def run(st, ban=None, done=lambda *k: None):
     if ban is None: ban = load_ban()
     geo = Geocoder(ban); card = {}; err = []
-    for f, k in ((hotels, 'hot'), (meubles, 'cu')):
+    for f, k in ((hotels, 'hot'), (meubles, 'cu')) if T.PARIS else ((hotels, 'hot'),):   # meublés : registre de la Ville de Paris
         try: f(st, geo, card); done(k)
         except Exception as e: err.append('%s : %s' % (k, str(e)[:200]))
+    if not T.PARIS: st.put_file('tour.json', {str(k): v for k, v in card.items()}); return err   # Inside Airbnb : Paris seulement
     try: airbnb(st); done('abnb')
     except Exception as e: err.append('abnb : %s' % str(e)[:200])
     st.put_file('tour.json', {str(k): v for k, v in card.items()})

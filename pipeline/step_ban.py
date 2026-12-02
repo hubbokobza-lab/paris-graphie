@@ -7,8 +7,17 @@ from core import *
 
 BAN_URL = 'https://adresse.data.gouv.fr/data/ban/adresses/latest/csv-bal/adresses-75.csv.gz'
 
+def ban_locale():
+    """Grand Paris : adresses des départements de la carte (Grand-Paris/sources), communes de la carte seulement."""
+    p = os.path.join(RAW, 'adresses-ban.csv')
+    if not os.path.exists(p):
+        fr = [pd.read_csv(T.src(d, 'ban_adresses-%s.csv.gz' % d), sep=';', dtype=str, encoding='utf-8-sig') for d in T.DEPS]
+        df = pd.concat(fr, ignore_index=True); df = df[df.commune_insee.isin(T.INSEE)]
+        df.to_csv(p, sep=';', index=False)
+    return p
+
 def load_ban():
-    p = fetch(BAN_URL, 'adresses-ban.csv', min_size=10_000_000)
+    p = fetch(BAN_URL, 'adresses-ban.csv', min_size=10_000_000) if T.PARIS else ban_locale()
     ban = pd.read_csv(p, sep=';', dtype={'suffixe': str, 'commune_insee': str, 'numero': 'Int64', 'cad_parcelles': str}, encoding='utf-8-sig')
     ban = ban.dropna(subset=['long', 'lat', 'numero', 'voie_nom']); ban = ban[ban.numero < 9000].reset_index(drop=True)
     ban['sf'] = ban.suffixe.fillna('').str.strip()
@@ -62,7 +71,8 @@ def run(st, ban=None):
     # index de recherche d'adresses
     idx = collections.defaultdict(list)
     for n, s, v, lo, la, ins in zip(ban.numero, ban.suffixe.fillna(''), ban.voie_nom, ban.long, ban.lat, ban.commune_insee):
-        idx[v].append([lab(n, s), int(round((lo - LON0) * KX * 2)), int(round((la - LAT0) * KY * 2)), int(str(ins)[-2:]) if str(ins).startswith('751') else 0])
-    st.put_file('addr.json', [[k, sorted(v, key=lambda e: (int(re.match(r'\d+', e[0]).group()), e[0]))] for k, v in sorted(idx.items())])
+        idx[v if T.PARIS else (v, ins)].append([lab(n, s), int(round((lo - LON0) * KX * 2)), int(round((la - LAT0) * KY * 2)), T.arr_of(ins)])
+    # Grand Paris : une entrée par voie et par commune (la « rue de Paris » existe dans des dizaines de communes)
+    st.put_file('addr.json', [[k if T.PARIS else k[0], sorted(v, key=lambda e: (int(re.match(r'\d+', e[0]).group()), e[0]))] for k, v in sorted(idx.items(), key=lambda kv: str(kv[0]))])
     log('rues', len(labels), 'étiquettes ;', len(idx), 'voies dans l\'index')
     return ban

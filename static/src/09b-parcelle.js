@@ -4,8 +4,11 @@
    sur une parcelle voisine ne le rattache donc pas à celle-ci ; il est seulement signalé. */
 let PSEL=null,CARDM='';   // PSEL : parcelle sélectionnée ; CARDM : 'p' fiche parcelle, 'b' fiche d'un bâtiment de la parcelle
 const PGC=new Map();
-const pParse=l=>{const m=String(l||'').match(/^Parcelle (\d{3}) (\w+) (\d+),/);return m?{a:m[1],sec:m[2].replace(/^0+/,''),num:m[3].replace(/^0+/,'')}:null;};
-const pIdu=q=>'75'+q.a+'000'+q.sec.padStart(2,'0')+q.num.padStart(4,'0');
+const pParse=l=>{const m=String(l||'').match(/^Parcelle (\d{2})?(\d{3}) (\w+) (\d+),/);return m?{d:m[1]||'',a:m[2],sec:m[3].replace(/^0+/,''),num:m[4].replace(/^0+/,'')}:null;};   /* Paris : « Parcelle 102 AB 80 » ; Grand Paris : « Parcelle 93048 AR 92 » */
+/* identifiant cadastral : code INSEE (5) + préfixe (000) + section (2) + numéro (4). Le libellé ne donne que les 3 derniers chiffres
+   du code INSEE : à Paris 75 + arrondissement (101 à 120) ; dans une carte du Grand Paris, la commune de la carte qui finit ainsi. */
+const pDep=a=>{if(typeof GPX==='undefined'||!GPX)return '75';const i=(H.insee||[]).find(x=>x.slice(2)===a);return i?i.slice(0,2):'75';};
+const pIdu=q=>(q.d||pDep(q.a))+q.a+'000'+q.sec.padStart(2,'0')+q.num.padStart(4,'0');
 const pTxt=id=>id.slice(2,5)+' '+id.slice(8,10).replace(/^0/,'')+' '+id.slice(10).replace(/^0+/,'');
 async function parcelOfB(s){if(s<0)return null;const D=await loadArr(ARR[s]);const c=D&&D.c&&D.c[s];return c&&c.length?parcelGroup(c[0][0],c[0][1],s):null;}
 async function parcelAtPt(x,y){const cad=await ovRings('cad').catch(()=>null);if(!cad)return null;

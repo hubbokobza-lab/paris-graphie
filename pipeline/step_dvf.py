@@ -15,9 +15,15 @@ NUMC = ['valeur_fonciere', 'surface_reelle_bati', 'nombre_pieces_principales', '
 def run(st, ban):
     y1 = datetime.date.today().year; frames = []; years = []
     for y in range(y1 - 6, y1 + 1):
-        try: p = fetch(URL % y, 'dvf_75_%d.csv' % y, max_age_h=24 * 20, min_size=100_000)
-        except Exception as e: log('  DVF %d indisponible' % y); continue
-        frames.append(pd.read_csv(p, dtype=str)); years.append(y)
+        if T.PARIS:
+            try: p = fetch(URL % y, 'dvf_75_%d.csv' % y, max_age_h=24 * 20, min_size=100_000)
+            except Exception as e: log('  DVF %d indisponible' % y); continue
+            frames.append(pd.read_csv(p, dtype=str)); years.append(y)
+        else:
+            fs = [T.src(dep, 'dvf_%d.csv.gz' % y) for dep in T.DEPS if os.path.exists(T.src(dep, 'dvf_%d.csv.gz' % y))]
+            if not fs: log('  DVF %d indisponible' % y); continue
+            df_ = pd.concat([pd.read_csv(f, dtype=str) for f in fs], ignore_index=True)
+            frames.append(df_[df_.code_commune.isin(T.INSEE)]); years.append(y)
     if not frames: raise RuntimeError('aucun millésime DVF téléchargé')
     d = pd.concat(frames, ignore_index=True)
     for c in NUMC: d[c] = pd.to_numeric(d[c], errors='coerce')

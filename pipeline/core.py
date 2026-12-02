@@ -6,13 +6,15 @@ Chaque module lit ses sources, remplace ses propres flux et clés, et laisse le 
 """
 import gzip, json, os, re, struct, time, math, unicodedata, collections, subprocess, urllib.parse, urllib.request
 import numpy as np
+import territoire as T
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RAW = os.environ.get('PG_RAW', os.path.join(ROOT, 'work', 'raw'))
+RAW = os.environ.get('PG_RAW', os.path.join(ROOT, 'work', 'raw', *([] if T.PARIS else [T.CODE])))
 STATIC = os.path.join(ROOT, 'static')
 os.makedirs(RAW, exist_ok=True)
+NARR = T.NARR       # nombre de fichiers arr_XX (arrondissements à Paris, communes ailleurs, plus l'indice 0)
 
-LON0, LAT0, Q = 2.2255, 48.8162, 5e-6
+LON0, LAT0, Q = T.LON0, T.LAT0, 5e-6
 KX = 111320 * math.cos(math.radians(LAT0)); KY = 110574
 DT = {'B': 'u1', 'H': '<u2', 'h': '<i2', 'I': '<u4'}
 UA = {'User-Agent': 'paris-graphie-maj/1.0 (+https://hubbokobza-lab.github.io/paris-graphie/)'}
@@ -77,6 +79,7 @@ def arcgis(service, fields='*', where='1=1', geometry=True, page=2000, extra='')
 class State:
     def __init__(self, d=None):
         self.H = {'n': 0, 'lon0': LON0, 'lat0': LAT0, 'q': Q}
+        if not T.PARIS: self.H.update(T.info())
         self.S = collections.OrderedDict()   # nom -> (type, ndarray)
         self.arr = {}                         # a -> dict
         self.files = {}                       # nom de fichier publié -> bytes (gz) à écrire
@@ -90,14 +93,16 @@ class State:
         for k, t, n in H.pop('streams'):
             a = np.frombuffer(raw, dtype=DT[t], count=n, offset=o).copy(); o += a.nbytes; self.S[k] = (t, a)
         self.H.update(H)
-        for a in range(21):
+        for a in range(NARR):
             p = os.path.join(d, 'arr_%02d.json' % a)
             if os.path.exists(p): self.arr[a] = json.loads(gzip.decompress(open(p, 'rb').read()))
         log('état chargé :', self.N, 'bâtiments,', len(self.S), 'flux')
 
     def save(self, d):
         os.makedirs(d, exist_ok=True)
-        hj = json.dumps(dict(self.H, streams=[[k, t, len(a)] for k, (t, a) in self.S.items()])).encode()
+        H = dict(self.H)
+        if not T.PARIS: H['ov'] = sorted(f[3:-5] for f in self.files if f.startswith('ov_') and f.endswith('.json'))   # calques présents (le front masque les autres)
+        hj = json.dumps(dict(H, streams=[[k, t, len(a)] for k, (t, a) in self.S.items()])).encode()
         body = b''.join(a.astype(np.dtype(DT[t])).tobytes() for k, (t, a) in self.S.items())
         open(os.path.join(d, 'data.json'), 'wb').write(gzip.compress(struct.pack('<I', len(hj)) + hj + body, 9))
         for a, v in self.arr.items():
@@ -118,7 +123,7 @@ class State:
         """per_building : {indice bâtiment: valeur} -> clé `key` de chaque arr_XX."""
         ARR = self.s('arr'); by = collections.defaultdict(dict)
         for b, v in per_building.items(): by[int(ARR[int(b)])][str(int(b))] = v
-        for a in range(21):
+        for a in range(NARR):
             self.arr.setdefault(a, {})[key] = by.get(a, {})
     def put_file(self, name, obj):
         self.files[name] = gzip.compress(json.dumps(obj, ensure_ascii=False, separators=(',', ':')).encode(), 9)
@@ -219,7 +224,7 @@ def overlay(st, oid, feats, kind, cls=lambda p: 0, prop=lambda p: 0, tol=0.3, bb
     st.put_file('ov_%s.json' % oid, {'k': kind, 'f': out})
     log('  calque %-9s %6d objets' % (oid, len(out)))
 
-PARIS_ENV = json.dumps({"xmin": 2.2241, "ymin": 48.8155, "xmax": 2.4699, "ymax": 48.9022, "spatialReference": {"wkid": 4326}})
+PARIS_ENV = T.env()      # emprise du territoire (Paris : 2.2241, 48.8155, 2.4699, 48.9022)
 
 def arcgis_geojson(service, where='1=1', page=1000, paris=True):
     """Couche ArcGIS Apur au format GeoJSON (WGS84), toutes pages, limitée à l'emprise de Paris."""

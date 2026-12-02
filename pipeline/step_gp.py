@@ -1,0 +1,350 @@
+"""Étapes propres aux cartes du Grand Paris (PG_CARTE=92|93|94), là où la source parisienne n'a pas d'équivalent direct.
+Les sources brutes viennent de Grand-Paris/sources/ (voir territoire.py).
+
+  base    emprise bâtie Apur petite couronne (et bâti cadastral pour les communes que l'Apur ne couvre pas)
+  relief  altitude du sol par bâtiment (al_med_mnt Apur) et grille mnt.json interpolée
+  urba    permis de construire, d'aménager et de démolir (Sitadel, SDES) : le registre détaillé de la Ville de Paris n'existe pas ailleurs
+  plu     zonage des PLU et PLUi en vigueur (Géoportail de l'urbanisme) et patrimoine protégé (Apur)
+  usage   typologie du bâti (Apur)
+"""
+import glob, gzip, struct
+import numpy as np, pandas as pd, shapely
+from shapely.geometry import shape, Point, box
+from core import *
+import territoire as T
+
+PER = [(1800, 1), (1850, 2), (1914, 3), (1939, 5), (1967, 6), (1975, 7), (1981, 8), (1989, 9), (1999, 10), (2007, 11), (9999, 12)]   # codes c_perconst de l'Apur
+
+
+def per_code(an):
+    if not an or an != an or an < 1000: return 13
+    for lim, c in PER:
+        if an <= lim: return c
+    return 13      # année aberrante (saisie erronée)
+
+
+def lignes_geojson(path):
+    """Objets d'un GeoJSON écrit un objet par ligne (scripts/sources.py), sans tout charger en mémoire."""
+    with open(path) as fh:
+        for line in fh:
+            line = line.strip().strip(',')
+            if line.startswith('{"type":"Feature"'): yield json.loads(line)
+
+
+def communes():
+    """Contours des communes de la carte (WGS84) et arbre de recherche ; indice i -> unité i+1."""
+    geoms = [shape(T._f[i]['geometry']) for i in T.INSEE]
+    return geoms, shapely.STRtree(geoms)
+
+
+def unite(lon, lat, geoms=None, tree=None):
+    """Indice d'unité (1..n, 0 hors carte) de chaque point WGS84."""
+    if geoms is None: geoms, tree = communes()
+    pts = shapely.points(np.asarray(lon, float), np.asarray(lat, float)); r = np.zeros(len(pts), int)
+    pi, gi = tree.query(pts, predicate='within'); r[pi] = gi + 1
+    return r
+
+
+# ---------------------------------------------------------------- base
+def base(st):
+    geoms, tree = communes(); bb = T.BBOX
+    sans_apur = [i for i in T.INSEE if i[:2] in ('91', '95')]
+    rows = []      # (anneaux lon/lat, attributs, unité)
+
+    def add(rings_ll, attrs):
+        r0 = np.asarray(rings_ll[0], float)
+        if not len(r0): return
+        x, y = r0[:, 0].mean(), r0[:, 1].mean()
+        if not (bb[0] - .01 <= x <= bb[2] + .01 and bb[1] - .01 <= y <= bb[3] + .01): return
+        rows.append((rings_ll, attrs, x, y))
+
+    src = T.src('apur', 'emprise_batie_petite_couronne.geojson')
+    for f in lignes_geojson(src):
+        g = f.get('geometry') or {}; c = g.get('coordinates') or []
+        if not c or not c[0]: continue
+        parts = [c] if g['type'] == 'Polygon' else c
+        rings = [r for p in parts for r in p]
+        add(rings, f['properties'])
+    log('  Apur petite couronne : %d emprises dans l\'emprise de la carte' % len(rows))
+    for d in sorted({i[:2] for i in sans_apur}):
+        for f in json.load(gzip.open(T.src(d, 'cadastre-%s-batiments.json.gz' % d)))['features']:
+            q = f.get('properties') or {}
+            if q.get('commune') not in sans_apur or not f.get('geometry'): continue
+            g = f['geometry']; parts = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
+            add([r for p in parts for r in p], {'dur_code': str(q.get('type') or '01').zfill(2), 'source_bati': 'cadastre'})
+    un = unite([r[2] for r in rows], [r[3] for r in rows], geoms, tree)
+    nr, rl, ab, dl = [], [], [], []
+    keep = []; ar = []
+    for (rings_ll, a, _, _), u in zip(rows, un):
+        if u == 0: continue
+        rings = []
+        for r in rings_ll:
+            q = np.round((np.asarray(r, float)[:, :2] - [LON0, LAT0]) / Q).astype(np.int64)
+            if len(q) > 1 and (q[0] == q[-1]).all(): q = q[:-1]
+            dd = np.diff(q, axis=0); m = np.r_[True, np.any(dd != 0, axis=1)]; q = q[m]
+            if len(q) >= 3: rings.append(q)
+        if not rings: continue
+        def area2(q):
+            b = (q - q[0]).astype(np.float64); c = np.roll(b, -1, axis=0)
+            return abs(float(np.sum(b[:, 0] * c[:, 1] - c[:, 0] * b[:, 1])))
+        rings.sort(key=lambda q: -area2(q))
+        keep.append(a); ar.append(u); nr.append(min(255, len(rings)))
+        for q in rings[:255]:
+            assert q.min() >= 0 and q.max() < 65536, 'coordonnées hors du codage 16 bits'
+            rl.append(len(q)); ab += [int(q[0, 0]), int(q[0, 1])]
+            dl += np.clip(np.diff(q, axis=0), -32768, 32767).ravel().tolist()
+    N = len(keep)
+    st.__init__(); st.H['n'] = N
+    def v(k, f=None):
+        if f is not None: return np.array([f(a.get(k)) for a in keep])
+        return pd.to_numeric(pd.Series([a.get(k) for a in keep], dtype=object), errors='coerce').fillna(0).to_numpy(float)
+    st.put('nr', np.array(nr, np.uint8)); st.put('rl', np.array(rl, np.uint16)); st.put('ab', np.array(ab, np.uint16)); st.put('dl', np.array(dl, np.int16))
+    an = v('an_const').astype(float)
+    st.put('an_const', an.astype(np.uint16)); st.put('an_rehab', v('an_rehab').astype(np.uint16)); st.put('an_surel', v('an_surelevation').astype(np.uint16))
+    st.put('h_med', np.clip(np.round(v('h_med').astype(float) * 10), 0, 65535).astype(np.uint16))
+    st.put('h_max', np.clip(np.round(v('h_max').astype(float) * 10), 0, 65535).astype(np.uint16))
+    st.zero('ens', 'H'); st.zero('veg', 'H'); st.zero('area', 'H')
+    st.put('per', np.array([per_code(int(x)) for x in an.tolist()], np.uint8))
+    st.put('igh', (v('b_igh', lambda x: x or '') == 'O').astype(np.uint8)); st.zero('ter', 'B'); st.zero('sol', 'B')
+    st.put('arr', np.array(ar, np.uint8))
+    st.arr = {a: {} for a in range(NARR)}
+    # altitude médiane du sol (Apur), pour l'étape relief
+    st._alt = v('al_med_mnt').astype(float)
+    st._sp = np.clip(np.round(v('m2_planchers').astype(float)), 0, 4e9)
+    log('base Grand Paris (%s) : %d bâtiments, dont %d du cadastre (communes hors Apur), %d datés'
+        % (T.NOM, N, sum(1 for a in keep if a.get('source_bati') == 'cadastre'), int((an > 0).sum())))
+
+
+# ---------------------------------------------------------------- relief
+def relief(st):
+    """zg (dm NGF) par bâtiment depuis l'altitude médiane au sol de l'Apur ; mnt.json : grille de 10 m interpolée
+    (plus proches voisins pondérés) à partir de ces mêmes points. Les bâtiments sans altitude Apur reçoivent la valeur de la grille."""
+    from scipy.spatial import cKDTree
+    g = st.geo(); rp = g.rp; px = shapely.get_x(rp); py = shapely.get_y(rp)
+    alt = getattr(st, '_alt', None)
+    if alt is None or len(alt) != st.N: raise RuntimeError('altitudes Apur absentes (étape base non exécutée)')
+    ok = alt > 0
+    P = np.c_[px[ok], py[ok]]; Z = alt[ok]; tr = cKDTree(P)
+    x0, y0, x1, y1 = shapely.total_bounds(g.polys); r = 10.0
+    x0 -= 200; y0 -= 200; nx = int((x1 + 200 - x0) / r) + 1; ny = int((y1 + 200 - y0) / r) + 1
+    gx, gy = np.meshgrid(x0 + np.arange(nx) * r, y0 + np.arange(ny) * r)
+    Gp = np.c_[gx.ravel(), gy.ravel()]
+    q = np.zeros(len(Gp))
+    for i in range(0, len(Gp), 500_000):
+        d, j = tr.query(Gp[i:i + 500_000], k=8); w = 1 / np.maximum(d, 1) ** 2
+        q[i:i + 500_000] = (Z[j] * w).sum(1) / w.sum(1)
+    q = np.clip(np.round(q * 10), 0, 65535).astype('<u2').reshape(ny, nx)
+    h = json.dumps({'x0': float(x0), 'y0': float(y0), 'r': r, 'nx': nx, 'ny': ny}).encode()
+    st.files['mnt.json'] = gzip.compress(struct.pack('<I', len(h)) + h + q.tobytes(), 9)
+    zg = np.where(ok, np.round(alt * 10), 0)
+    ix = np.clip(((px - x0) / r).astype(int), 0, nx - 1); iy = np.clip(((py - y0) / r).astype(int), 0, ny - 1)
+    zg[~ok] = q[iy[~ok], ix[~ok]]
+    st.put('zg', zg.astype(np.uint16))
+    log('relief : %d bâtiments avec altitude Apur, grille %d x %d au pas de %d m' % (ok.sum(), nx, ny, r))
+
+
+def parcelles_points():
+    """Point intérieur (WGS84) de chaque parcelle Etalab des communes de la carte, par identifiant (14 caractères)."""
+    out = {}
+    for d in T.DEPS:
+        for f in json.load(gzip.open(T.src(d, 'cadastre-%s-parcelles.json.gz' % d)))['features']:
+            q = f['properties']
+            if q.get('commune') not in T.INSEE or not f.get('geometry'): continue
+            try: r = shape(f['geometry']).representative_point()
+            except Exception: continue
+            out[q['id']] = (r.x, r.y)
+    return out
+
+
+# ---------------------------------------------------------------- urbanisme (Sitadel)
+TYPS = {'PC': 0, 'PD': 1, 'PA': 2, 'DP': 3}
+ETATS = {'2': 'Accordé', '4': 'Annulé', '5': 'Commencé', '6': 'Terminé'}
+
+
+def urba(st, ban):
+    """Autorisations ayant créé ou démoli de la surface depuis 2013 (Sitadel : logements et locaux), rattachées par adresse BAN.
+    Remplit les mêmes flux que le registre parisien ; la Commission du Vieux Paris n'a pas d'équivalent (flux à zéro)."""
+    from step_urba import moa_public, clip
+    g = st.geo(); N = st.N
+    bk = {}; bk0 = {}
+    for ins, vn, nu, sf, lo, la in zip(ban.commune_insee, ban.vn, ban.numero.astype(int), ban.sfn, ban.long, ban.lat):
+        bk.setdefault((ins, vn, nu, sf), (lo, la)); bk0.setdefault((ins, vn, nu), (lo, la))
+    frames = []
+    for d in T.DEPS:
+        for nom in ('logements', 'locaux'):
+            p = T.src(d, 'sitadel_%s.csv' % nom)
+            if os.path.exists(p):
+                df = pd.read_csv(p, sep=';', dtype=str); df['_src'] = nom; frames.append(df)
+    h = pd.concat(frames, ignore_index=True)
+    h = h[h.COMM.isin(T.INSEE)].drop_duplicates('NUM_DAU').copy()
+    log('Sitadel : %d autorisations dans la carte' % len(h))
+    num = lambda c: pd.to_numeric(h[c], errors='coerce').fillna(0) if c in h else 0
+    lon = np.full(len(h), np.nan); lat = np.full(len(h), np.nan)
+    from step_urba import parse_num
+    for i, (ins, nv, tv, lv) in enumerate(zip(h.COMM.values, h.get('ADR_NUM_TER', pd.Series([''] * len(h))).values,
+                                             h.get('ADR_TYPEVOIE_TER', pd.Series([''] * len(h))).values, h.get('ADR_LIBVOIE_TER', pd.Series([''] * len(h))).values)):
+        n, sf = parse_num(nv if isinstance(nv, str) else '')
+        if n is None: continue
+        v = norm(('%s %s' % (tv if isinstance(tv, str) else '', lv if isinstance(lv, str) else '')).strip())
+        p = bk.get((ins, v, n, sf)) or bk0.get((ins, v, n))
+        if p is None:
+            v2 = norm(lv if isinstance(lv, str) else ''); p = bk.get((ins, v2, n, sf)) or bk0.get((ins, v2, n))
+        if p is not None: lon[i], lat[i] = p
+    # à défaut d'adresse : première parcelle cadastrale du dossier (point intérieur de la parcelle Etalab)
+    na = int((~np.isnan(lon)).sum())
+    if 'SEC_CADASTRE1' in h:
+        pts = parcelles_points()
+        for i, (ins, s_, n_) in enumerate(zip(h.COMM.values, h.SEC_CADASTRE1.values, h.NUM_CADASTRE1.values)):
+            if not np.isnan(lon[i]) or not isinstance(s_, str) or not isinstance(n_, str): continue
+            p = pts.get(ins + '000' + s_.strip().upper().rjust(2, '0') + n_.strip().rjust(4, '0')[-4:])
+            if p is not None: lon[i], lat[i] = p
+    log('Sitadel : %d localisées par adresse, %d par parcelle' % (na, int((~np.isnan(lon)).sum()) - na))
+    ok = ~np.isnan(lon); sh = np.full(len(h), -1, int); sh[ok] = g.locate(lon[ok], lat[ok])
+    h['sh'] = sh; log('Sitadel : %d rattachées à un bâtiment (%.0f %%)' % ((sh >= 0).sum(), 100 * np.mean(sh >= 0)))
+    h = h[h.sh >= 0].copy()
+    h['t'] = h.TYPE_DAU.fillna('PC').str.upper().str[:2]
+    h['t'] = h.t.where(h.t.isin(TYPS), 'PC')
+    h['dt'] = h.DATE_REELLE_AUTORISATION.fillna('')
+    h['yd'] = pd.to_numeric(h.dt.str[:4], errors='coerce').fillna(0).astype(int)
+    surf = (pd.to_numeric(h.get('SURF_HAB_CREEE'), errors='coerce').fillna(0) + pd.to_numeric(h.get('SURF_LOC_CREEE'), errors='coerce').fillna(0)
+            if 'SURF_LOC_CREEE' in h else pd.to_numeric(h.get('SURF_HAB_CREEE'), errors='coerce').fillna(0))
+    h['sc'] = surf.clip(0, 200000)
+    n_tot = np.zeros(N, np.uint16); n_pc = np.zeros(N, np.uint8); last_pc = np.zeros(N, np.uint16); last_pd = np.zeros(N, np.uint16)
+    surfc = np.zeros(N, np.uint32); n_acc = np.zeros(N, np.uint16)
+    a = h.groupby('sh').size(); n_tot[a.index] = np.minimum(a.values, 65535); n_acc[a.index] = np.minimum(a.values, 65535)
+    a = h[h.t == 'PC'].groupby('sh').size(); n_pc[a.index] = np.minimum(a.values, 255)
+    a = h[h.t == 'PC'].groupby('sh').yd.max(); last_pc[a.index] = a.values
+    a = h[h.t == 'PD'].groupby('sh').yd.max(); last_pd[a.index] = a.values
+    a = h.groupby('sh').sc.sum(); surfc[a.index] = np.minimum(np.round(a.values), 4e9).astype(np.uint32)
+    TL = ['PC', 'PD', 'PA', 'DP', 'DT', 'RV']; TI = {t: i for i, t in enumerate(TL)}
+    DEC = ['Accordé']
+    det = collections.defaultdict(list)
+    for r in h.sort_values('dt', ascending=False).itertuples():
+        nat = []
+        for col, lab in (('NB_LGT_TOT_CREES', 'logements créés'), ('SURF_HAB_CREEE', 'm² d\'habitation créés'), ('SURF_LOC_CREEE', 'm² de locaux créés'),
+                         ('SURF_HAB_DEMOLIE', 'm² d\'habitation démolis'), ('SURF_LOC_DEMOLIE', 'm² de locaux démolis')):
+            x = pd.to_numeric(getattr(r, col, None), errors='coerce') if hasattr(r, col) else None
+            if x and x == x and x > 0: nat.append('%s %s' % (format(int(x), ',').replace(',', ' '), lab))
+        etat = ETATS.get(str(getattr(r, 'ETAT_DAU', '') or ''), '')
+        desc = ('%s%s' % (', '.join(nat), (' · ' + etat.lower()) if etat and etat != 'Accordé' else '')) or 'Autorisation (Sitadel)'
+        dem = moa_public(str(getattr(r, 'DENOM_DEM', '') or '')) if isinstance(getattr(r, 'DENOM_DEM', None), str) else ''
+        det[int(r.sh)].append([r.NUM_DAU, r.dt, TI[r.t], 0, clip(desc, 260), dem, 0])
+    st.set_arr('b', det)
+    for a_ in range(NARR): st.arr[a_]['t'] = TL; st.arr[a_]['d'] = DEC; st.arr[a_]['med'] = {}
+    st.put_file('cvp.json', {'b': {}})
+    for k, a_ in [('n_tot', n_tot), ('n_pc', n_pc), ('last_pc', last_pc), ('last_pd', last_pd), ('surf', surfc), ('n_acc', n_acc)]: st.put(k, a_)
+    for k in ('cvp_n', 'cvp_k', 'rec', 'tfo'): st.zero(k, 'B')
+    log('urbanisme (Sitadel) : %d bâtiments avec au moins une autorisation' % (n_tot > 0).sum())
+
+
+# ---------------------------------------------------------------- PLU (GPU) et patrimoine (Apur)
+ZT = {'U': 1, 'AU': 2, 'AUc': 2, 'AUs': 2, 'A': 3, 'N': 4}
+
+
+def plu(st):
+    g = st.geo(); polys, areas, rp, N = g.polys, g.areas, g.rp, st.N
+    Z = proj(T.zone_ll(0.003))
+    man = json.load(open(os.path.join(T.GP, 'manifeste.json')))
+    docs = man['cartes'][T.CODE]['plu']
+    zones = []
+    for d in docs:
+        p = os.path.join(os.path.dirname(T.GP), man['plu'][d]['chemin'], 'sig', 'zone_urba.geojson')
+        for gg, q in load_geojson(p):
+            gg = shapely.make_valid(gg)
+            if gg.intersects(Z): zones.append((gg, dict(q, _doc=d)))
+    log('PLU : %d zones dans %d documents' % (len(zones), len(docs)))
+    lab = lambda q: '%s%s (%s)' % (q.get('libelle') or '?', (' : ' + q['libelong']) if q.get('libelong') else '', q['_doc'].split('_')[0])
+    overlay(st, 'zonage', zones, 'poly', lambda q: {1: 0, 2: 1, 3: 3, 4: 3}.get(ZT.get(q.get('typezone') or '', 1), 5), lab, tol=1.0)
+    arrz = np.array([gg for gg, _ in zones], dtype=object)
+    zi = np.full(N, -1, int); pi, gj = shapely.STRtree(arrz).query(rp, predicate='within'); zi[pi] = gj
+    zo = np.array([min(6, ZT.get(zones[i][1].get('typezone') or '', 6)) if i >= 0 else 0 for i in zi], np.uint8)
+    det = collections.defaultdict(dict)
+    for b in np.where(zi >= 0)[0]:
+        q = zones[zi[b]][1]; det[int(b)]['z'] = q.get('libelle') or ''; det[int(b)]['zl'] = (q.get('libelong') or '')[:120]; det[int(b)]['doc'] = q['_doc']
+    # patrimoine (Apur, couches métropolitaines)
+    mh = [(gg, p) for gg, p in ((shapely.make_valid(g0), p0) for g0, p0 in load_geojson(T.src('apur', 'patrimoine_immeuble_protege.geojson'))) if gg.intersects(Z) and p.get('C_IMP_NIV2') != 'PLU']
+    overlay(st, 'mh', mh, 'poly', lambda p: {'MH': 0, 'ACR': 1, 'ACRR': 1}.get(p['C_IMP_NIV2'], 2),
+            lambda p: '%s%s%s' % (p['L_IMP'] or 'Immeuble protégé', (' (protégé en %s)' % p['AN_PROT']) if p['AN_PROT'] else '', (' · Mérimée ' + p['C_MERIMEE']) if p['C_MERIMEE'] else ''), tol=0.3)
+    pp = [(gg, p) for gg, p in ((shapely.make_valid(g0), p0) for g0, p0 in load_geojson(T.src('apur', 'patrimoine_perimetre_protection.geojson'))) if gg.intersects(Z)]
+    from shapely.ops import unary_union
+    PPN = {'MH': 0, 'ACR': 0, 'ACRR': 0, 'SPR': 1, 'SC': 2, 'SI': 3, 'CJI': 4, 'CJ': 4, 'BU': 4, 'ZT': 4}
+    byc = collections.defaultdict(list)
+    for gg, p in pp: byc[PPN.get(p['C_PP_NIV2'], 4)].append(gg)
+    overlay(st, 'pp', [(unary_union(v).buffer(0), {'c': k}) for k, v in sorted(byc.items())], 'poly', lambda p: p['c'], tol=1.5)
+    pf = np.zeros(N, np.uint16)
+    if mh:
+        mg = np.array([gg for gg, _ in mh], dtype=object); bi, gj = shapely.STRtree(mg).query(polys, predicate='intersects')
+        inter = shapely.area(shapely.intersection(polys[bi], mg[gj])); okm = inter >= np.minimum(0.25 * areas[bi], 25)
+        for b, j in zip(bi[okm], gj[okm]):
+            p = mh[j][1]; pf[b] |= 1 if p['C_IMP_NIV2'] == 'MH' else 2
+            det[int(b)].setdefault('mh', []).append([p['L_IMP'] or '', p['AN_PROT'] or 0, p['C_MERIMEE'] or '', p['C_IMP_NIV2'] or ''])
+    PPL = {'MH': 'Abords de monument historique', 'ACR': 'Abords de monument historique', 'ACRR': 'Abords de monument historique', 'SPR': 'Site patrimonial remarquable',
+           'SC': 'Site classé', 'SI': 'Site inscrit', 'CJI': 'Bien inscrit / jardin', 'CJ': 'Jardin / site', 'BU': 'Périmètre de protection', 'ZT': 'Zone tampon'}
+    if pp:
+        pg = np.array([gg for gg, _ in pp], dtype=object); pi, gj = shapely.STRtree(pg).query(rp, predicate='within')
+        for b, j in zip(pi, gj):
+            pf[b] |= 8; p = pp[j][1]
+            nm = PPL.get(p['C_PP_NIV2'], 'Périmètre de protection') + (' : ' + p['L_PP'][:70] if p.get('L_PP') and p['C_PP_NIV2'] not in ('MH', 'ACR', 'ACRR') else '')
+            Lp = det[int(b)].setdefault('pp', [])
+            if nm not in Lp and len(Lp) < 4: Lp.append(nm)
+    st.set_arr('u', dict(det))
+    for k, a_ in [('zo', zo), ('pf', pf)]: st.put(k, a_)
+    for k in ('hp', 'rs', 'ar_n'): st.zero(k, 'B')
+    log('PLU et patrimoine : %d bâtiments zonés, MH %d, périmètres %d' % ((zo > 0).sum(), ((pf & 1) > 0).sum(), ((pf & 8) > 0).sum()))
+
+
+# ---------------------------------------------------------------- typologie (Apur)
+def usage(st):
+    g = st.geo(); N = st.N
+    TY = {'logement collectif': 1, 'bâtiment mixte': 2, 'batiment tertiaire ou industriel': 3, 'logement individuel': 4, 'Non déterminée': 5}
+    lon, lat, cod, ar, pc = [], [], [], [], []
+    bb = T.BBOX
+    src = T.src('apur', 'typologie_bati_hors_paris.geojson')
+    if not os.path.exists(src):
+        if os.environ.get('PG_STRICT', '1') == '1': raise RuntimeError('typologie Apur absente : lancer scripts/sources.py apur')
+        log('  typologie Apur absente (téléchargement en cours) : flux ty à zéro'); st.zero('ty', 'B'); st.zero('nc', 'H'); st.set_arr('k', {}); return
+    for f in lignes_geojson(src):
+        gm = f.get('geometry') or {}; c = gm.get('coordinates') or []
+        if not c or not c[0]: continue
+        ring = np.asarray(c[0] if gm['type'] == 'Polygon' else c[0][0], float)
+        x, y = ring[:, 0].mean(), ring[:, 1].mean()
+        if not (bb[0] <= x <= bb[2] and bb[1] <= y <= bb[3]): continue
+        try:
+            from shapely.geometry import Polygon
+            p = Polygon(ring).buffer(0)
+            if p.is_empty: continue
+            r = p.representative_point()
+        except Exception: continue
+        lon.append(r.x); lat.append(r.y); cod.append(TY.get(f['properties'].get('Typologie_apur'), 5)); ar.append(p.area)
+        pc.append(f['properties'].get('C_PERCONST_APUR') or 0)
+    res = g.locate(np.array(lon), np.array(lat), maxd=3)
+    ty = np.zeros(N, np.uint8); best = np.zeros(N); pcb = np.zeros(N, np.uint8)
+    for r, c, a, k in zip(res, cod, ar, pc):
+        if r >= 0 and a > best[r]: best[r] = a; ty[r] = c; pcb[r] = k if k in (1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12) else 0
+    st.put('ty', ty)
+    # période de construction : la typologie Apur date aussi des bâtiments sans année (an_const vide dans l'emprise bâtie)
+    per = st.s('per').copy(); m = (per == 13) & (pcb > 0); per[m] = pcb[m]; st.put('per', per)
+    log('  période complétée par la typologie Apur pour %d bâtiments' % m.sum()); st.zero('nc', 'H'); st.set_arr('k', {})
+    log('typologie rattachée :', int((ty > 0).sum()), '/', N)
+
+
+# ---------------------------------------------------------------- fond de plan (base.json)
+def fond(st):
+    """base.json, comme à Paris : eau (w), unités (a : ici les communes, avec leur nom), quartiers (q : aucun)."""
+    Z = T.zone_ll(0.01)
+    r6 = lambda ring: [[round(x, 6), round(y, 6)] for x, y in list(ring.coords)]
+    def polys(g):
+        return [[r6(p.exterior)] + [r6(i) for i in p.interiors] for p in (g.geoms if g.geom_type == 'MultiPolygon' else [g]) if p.geom_type == 'Polygon']
+    w = []
+    for f in json.load(open(T.src('apur', 'plan_eau.geojson')))['features']:
+        if not f.get('geometry'): continue
+        g = shapely.make_valid(shape(f['geometry'])).intersection(Z)
+        if g.is_empty or g.area < 2e-8: continue
+        g = g.simplify(0.00002)
+        w += polys(g) if g.geom_type in ('Polygon', 'MultiPolygon') else [x for gg in getattr(g, 'geoms', []) if gg.geom_type in ('Polygon', 'MultiPolygon') for x in polys(gg)]
+    a = []
+    for i, c in enumerate(T.COMMUNES):
+        g = shape(T._f[c['insee']]['geometry']).simplify(0.00005); r = g.representative_point()
+        a.append([c['nom'], [[r6(p.exterior)] for p in (g.geoms if g.geom_type == 'MultiPolygon' else [g])], [round(r.x, 6), round(r.y, 6)]])
+    st.put_file('base.json', {'w': w, 'a': a, 'q': []})
+    log('fond de plan : %d surfaces en eau, %d communes' % (len(w), len(a)))

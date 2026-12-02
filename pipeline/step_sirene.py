@@ -28,6 +28,7 @@ MID = {'00': 0, '01': 1.5, '02': 4, '03': 7.5, '11': 14.5, '12': 35, '21': 75, '
 
 def run(st, ban):
     import duckdb
+    if not T.PARIS: return run_local(st, ban, duckdb)
     d = get_json('https://www.data.gouv.fr/api/1/datasets/%s/' % DS)
     r = [x for x in d['resources'] if 'StockEtablissement ' in x['title'] + ' ' and 'Historique' not in x['title'] and 'Liens' not in x['title'] and x.get('format') == 'parquet']
     if not r: raise RuntimeError('fichier StockEtablissement (parquet) introuvable sur data.gouv.fr')
@@ -37,6 +38,20 @@ def run(st, ban):
         activitePrincipaleEtablissement naf from '%s'
         where codeCommuneEtablissement like '751%%' and (etatAdministratifEtablissement='A' or (etatAdministratifEtablissement='F' and dateDebut>=DATE '2024-01-01'))""" % p).df()
     log('Sirene : %d établissements à Paris (actifs ou fermés depuis 2024)' % len(df))
+    return attache(st, ban, df)
+
+def run_local(st, ban, duckdb):
+    """Grand Paris : extrait du stock national limité aux communes de la Métropole (Grand-Paris/sources/commun)."""
+    p = T.src('commun', 'sirene_etablissements_mgp_hors_paris.parquet')
+    codes = ','.join("'%s'" % i for i in T.INSEE)
+    df = duckdb.connect().execute("""select trancheEffectifsEtablissement te, numeroVoieEtablissement nv, indiceRepetitionEtablissement ir,
+        typeVoieEtablissement tv, libelleVoieEtablissement lv, codeCommuneEtablissement ins, etatAdministratifEtablissement et,
+        activitePrincipaleEtablissement naf from '%s'
+        where codeCommuneEtablissement in (%s) and (etatAdministratifEtablissement='A' or (etatAdministratifEtablissement='F' and dateDebut>=DATE '2024-01-01'))""" % (p, codes)).df()
+    log('Sirene : %d établissements dans la carte %s (actifs ou fermés depuis 2024)' % (len(df), T.NOM))
+    return attache(st, ban, df)
+
+def attache(st, ban, df):
     bk = {}; bk0 = {}; bk2 = {}; bk20 = {}
     for ins, vn, nu, sf, s in zip(ban.commune_insee, ban.vn, ban.numero.astype(int), ban.sfn, ban.sh):
         if s < 0: continue

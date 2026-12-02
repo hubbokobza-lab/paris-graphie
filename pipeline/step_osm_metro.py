@@ -3,7 +3,9 @@ import json, time, urllib.parse, urllib.request
 from core import *
 from shapely.geometry import LineString, Point
 
-BB = '48.80,2.21,48.91,2.48'
+BB = '48.80,2.21,48.91,2.48' if T.PARIS else '%f,%f,%f,%f' % (T.BBOX[1] - .005, T.BBOX[0] - .005, T.BBOX[3] + .005, T.BBOX[2] + .005)
+# Grand Paris : extraits Overpass de toute la Métropole (Grand-Paris/sources/commun), filtrés à la carte
+LOCAL = {0: 'osm_metro_voies.json', 1: 'osm_tunnels_desaffectes.json', 2: 'osm_stations_fermees.json'}
 QS = [
  '[out:json][timeout:150];way["railway"="subway"](%(b)s);out tags geom;',
  '[out:json][timeout:150];(way["disused:railway"="subway"](%(b)s);way["abandoned:railway"="subway"](%(b)s);way["construction:railway"="subway"](%(b)s);way["railway"~"^(disused|abandoned|construction)$"]["tunnel"](%(b)s);way["railway"~"^(rail|light_rail)$"]["tunnel"="yes"](%(b)s););out tags geom;',
@@ -11,7 +13,20 @@ QS = [
 QS = [q % {'b': BB} for q in QS]
 EP = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
 
+def local(name):
+    """Éléments d'un extrait Overpass métropolitain situés dans l'emprise de la carte."""
+    b = [float(v) for v in BB.split(',')]
+    def dedans(e):
+        if 'lat' in e: return b[0] <= e['lat'] <= b[2] and b[1] <= e['lon'] <= b[3]
+        c = e.get('center') or {}
+        if c: return b[0] <= c['lat'] <= b[2] and b[1] <= c['lon'] <= b[3]
+        return any(b[0] <= p['lat'] <= b[2] and b[1] <= p['lon'] <= b[3] for p in e.get('geometry') or [])
+    return [e for e in json.load(open(T.src('commun', name))).get('elements', []) if dedans(e)]
+
 def overpass_one(q, mini):
+    if not T.PARIS:
+        i = QS.index(q) if q in QS else None
+        return local(LOCAL[i] if i is not None else 'osm_lieux_de_culte.json')
     err = None
     for k in range(10):
         u = EP[k % len(EP)]
@@ -48,6 +63,6 @@ def run(st):
         elif e['type'] == 'node' and 'lon' in e:
             S.append((proj(Point(e['lon'], e['lat'])), {'l': 'Station fermée ou jamais ouverte : %s' % (t.get('name') or t.get('old_name') or '?')}))
     log('  OSM métro : %d tronçons, %d stations fermées' % (len(W), len(S)))
-    if len(W) < 500: raise RuntimeError('trop peu de voies OSM')
+    if len(W) < (500 if T.PARIS else 50): raise RuntimeError('trop peu de voies OSM')
     overlay(st, 'osmm', W, 'line', lambda p: p['c'], lambda p: p['l'], tol=0.5)
     overlay(st, 'osms', S, 'pt', lambda p: 0, lambda p: p['l'])

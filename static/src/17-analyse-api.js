@@ -1,7 +1,8 @@
 // ---------- Analyse d'une liste d'adresses (aussi utilisable par une IA : ?adresses=a|b|c, ou window.parisGraphie.analyse([...])) ----------
 const ABRV={bd:'boulevard',bld:'boulevard',boul:'boulevard',av:'avenue',ave:'avenue',r:'rue',pl:'place',fg:'faubourg',fbg:'faubourg',st:'saint',ste:'sainte',sq:'square',imp:'impasse',pass:'passage',qu:'quai',all:'allee',cr:'cours',che:'chemin',vla:'villa',cite:'cite',gal:'galerie',rte:'route',pont:'pont',prom:'promenade',sent:'sentier',carr:'carrefour',rpt:'rond point'};
 function parseAdr(l){
- let x=nz(String(l).replace(/\b(75|92|93|94)\d{3}\b.*$/,'').replace(/,?\s*paris\s*(\d{1,2}\s*(e|er|eme|ème))?\s*$/i,'').replace(/[,;]/g,' '));
+ let x=nz(String(l).replace(/\b(75|9[1-5])\d{3}\b.*$/,'').replace(GPX?/$^/:/,?\s*paris\s*(\d{1,2}\s*(e|er|eme|ème))?\s*$/i,'').replace(/[,;]/g,' '));
+ if(GPX)x=qUnit(x).trim();
  const m=x.match(/^(\d+)\s*(?:(bis|ter|quater|b|t|q)\b)?(?:\s*(?:a|à|et|-)\s*\d+\s*(?:bis|ter)?)?\s+(.*)$/);
  let num=null,suf='',voie=x;if(m){num=m[1];suf=m[2]||'';voie=m[3];}
  suf={b:'bis',t:'ter',q:'quater'}[suf]||suf;
@@ -19,13 +20,14 @@ async function adrSug(line,n=6){   // suggestions d'adresses pour une ligne sais
  const out=[];for(const s of c.slice(0,20)){
   if(p.num){const want=nz(p.num+(p.suf?' '+p.suf:''));let e=s.a.find(q=>nz(q[0])===want);
    if(!e){let bd=1e9;for(const q of s.a){const d=Math.abs(parseInt(q[0])-+p.num);if(d<bd){bd=d;e=q;}}}
-   if(e)out.push({t:e[0]+' '+s.n,s:'Paris '+(e[3]?(e[3]===1?'1er':e[3]+'e'):'')});}
-  else out.push({t:s.n,s:s.a.length+' numéros',street:true});
+   if(e)out.push({t:e[0]+' '+s.n,s:unitName(e[3])});}
+  else out.push({t:s.n,s:(GPX?unitName(s.a[0][3])+' · ':'')+s.a.length+' numéros',street:true});
   if(out.length>=n)break;}
  return out;
 }
-async function locAdr(l){
- const A=await loadAddr();if(!A)return null;const p=parseAdr(l);if(!p.voie)return null;
+async function locAdr(l,u0){
+ const A0=await loadAddr();if(!A0)return null;const p=parseAdr(l);if(!p.voie)return null;
+ const u=u0||(GPX?QU:0),A=u?A0.filter(s=>s.a.some(e=>e[3]===u)).map(s=>Object.assign({},s,{a:s.a.filter(e=>e[3]===u)})):A0;
  const ws=p.voie.split(' ').filter(w=>!['de','du','des','la','le','les','l','d'].includes(w));
  const hasW=(z,w)=>(' '+z+' ').includes(' '+w+' ')||(w.length>=4&&(' '+z).includes(' '+w));   // mot entier (ou début de mot)
  let c=A.filter(s=>ws.every(w=>hasW(s.z,w)));
@@ -43,7 +45,8 @@ async function locAdr(l){
 const LOC_BAN={G:'interdit à la location depuis le 1er janvier 2025',F:'interdit à la location à partir du 1er janvier 2028',E:'interdit à la location à partir du 1er janvier 2034'};
 const strip=x=>String(x).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 function bldRow(b){
- const [lo,la]=bldLonLat(b),r={'Arrondissement':ARR[b]?ARR[b]+(ARR[b]===1?'er':'e'):'','Année de construction':AN[b]||'','Hauteur médiane (m)':HM[b]?(HM[b]/10).toFixed(1).replace('.',','):'','Hauteur maximale (m)':HX[b]?(HX[b]/10).toFixed(1).replace('.',','):'','Niveaux':nivOf(b),'Emprise au sol (m²)':Math.round(area[b]),'Surface de plancher estimée (m²)':nf.format(Math.round(SPL(b)*.6/10)*10)+' à '+nf.format(Math.round(SPL(b)*.8/10)*10)};
+ const [lo,la]=bldLonLat(b),r={'Carte':H.nom_carte||'Paris','Commune':GPX?unitName(ARR[b]):'Paris','Arrondissement':GPX?'':ARR[b]?ARR[b]+(ARR[b]===1?'er':'e'):'','Année de construction':AN[b]||'','Hauteur médiane (m)':HM[b]?(HM[b]/10).toFixed(1).replace('.',','):'','Hauteur maximale (m)':HX[b]?(HX[b]/10).toFixed(1).replace('.',','):'','Niveaux':nivOf(b),'Emprise au sol (m²)':Math.round(area[b]),'Surface de plancher estimée (m²)':nf.format(Math.round(SPL(b)*.6/10)*10)+' à '+nf.format(Math.round(SPL(b)*.8/10)*10)};
+ if(GPX)delete r['Arrondissement'];
  for(const c of CRIT){if(['neu','yr','arr','per','hm','hx','niv'].includes(c.id))continue;let i;try{i=c.cls(b);}catch(e){continue;}if(i==null||c.lab[i]==null)continue;r[strip(c.name)]=strip(c.lab[i]);}
  {const v=vacOf(b);if(v.c){r['Suspicion de vacance (sur 5)']=v.c===6?'transformation':(v.sc??v.c);r['Fiabilité de l\'indice (sur 5)']=v.f;r['Motif']=v.why;const o=occOf(b);if(o&&o.ok&&v.c<6)r['Occupation apparente (%)']=Math.round(o.r*100);}}
  const d=r['DPE, étiquette énergie'];if(d&&LOC_BAN[d])r['Location (loi Climat)']=LOC_BAN[d];
@@ -53,7 +56,42 @@ function bldRow(b){
 async function ownInto(r,b){const D=await loadArr(ARR[b]);const O=D&&D.o&&D.o[b];if(!O||!O.length)return;const P=O.filter(o=>o[4]);
  if(P[0]){r['Propriétaire principal']=P[0][0]+(P[0][1]?' ('+P[0][1]+')':'');r['SIREN du propriétaire']=P[0][2];r['Fiche entreprise']=P[0][2]?'https://annuaire-entreprises.data.gouv.fr/entreprise/'+P[0][2]:'';}
  if(P.length>1)r['Autres propriétaires']=P.slice(1).map(o=>o[0]).join(' ; ');}
-async function analyse(list,walk=true){const out=[],B=[];for(const l of list){const t=String(l).trim();if(!t)continue;const a=await locAdr(t);
+/* Grand Paris : chaque adresse est d'abord située par le géocodeur IGN. Dans cette carte : calcul local (commune imposée) ;
+   dans une autre carte : lecture de son accès statique (api/voies ou api/lots), mêmes colonnes. Un tableau peut ainsi mêler Paris et la petite couronne. */
+async function geoAdr(t){const J=await gpLoad();if(!J)return null;
+ try{const r=await fetch('https://data.geopf.fr/geocodage/search?limit=10&index=address&q='+encodeURIComponent(t),{signal:AbortSignal.timeout(6000)});const F=r.ok?(await r.json()).features||[]:[];
+  const tz=' '+nz(t)+' ',cityIn=f=>tz.includes(' '+nz(f.properties.city||'#')+' ');   /* la commune écrite dans l'adresse l'emporte sur le classement du géocodeur */
+  F.sort((a,b)=>cityIn(b)-cityIn(a));
+  for(const f of F){const c=gpCarteDe(J,f.properties);if(c)return {carte:c,p:f.properties,lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1]};}}catch(e){}
+ return null;}
+const API_IDX={};
+const API_LOT={};
+async function rowAutreCarte(t,g){
+ const J=await gpLoad(),base=gpUrl(g.carte),nomc=J.cartes[g.carte].nom,p=g.p,row={'Adresse saisie':t,'Adresse trouvée':p.label,'Statut':''};
+ const I=await(API_IDX[g.carte]||(API_IDX[g.carte]=getJson(base+'api/voies.json').catch(()=>null)));
+ if(!I){row.Statut='carte '+nomc+' : accès aux données indisponible';return row;}
+ const vz=nz(p.street||p.name||''),cz=nz(p.city||'');
+ const v=I.voies.find(x=>nz(x[0])===vz&&(!x[2]||nz(x[2])===cz))||I.voies.find(x=>nz(x[0])===vz);
+ if(!v){row.Statut='voie absente des données ('+nomc+')';return row;}
+ const lot=v[3]&&base+'api/lots/'+v[3]+'.json';   /* Grand Paris : voies regroupées par paquets (api/lots), un paquet sert plusieurs adresses */
+ const V=await(lot?(API_LOT[lot]||(API_LOT[lot]=getJson(lot))).then(L=>L.voies[v[1]]&&Object.assign({commune:L.commune},L.voies[v[1]])):getJson(base+'api/voies/'+v[1]+'.json')).catch(()=>null);if(!V){row.Statut='voie absente des données ('+nomc+')';return row;}
+ const num=String(p.housenumber||'').toLowerCase().replace(/^(\d+)\s*(bis|ter|quater|b|t|q)?$/,(m,n,x)=>n+(x?' '+({b:'bis',t:'ter',q:'quater'}[x]||x):''));
+ let k=V.numeros[num],approx=false;
+ if(k==null&&p.housenumber){const n0=parseInt(p.housenumber);let bd=1e9;for(const [n,b] of Object.entries(V.numeros)){const d=Math.abs(parseInt(n)-n0);if((parseInt(n)-n0)%2===0&&d<bd){bd=d;k=b;}}if(bd>6)k=null;else approx=true;}
+ Object.assign(row,{'Carte':nomc,'Commune':V.commune||(g.carte==='75'?(p.district||p.city||'Paris'):p.city||'')});
+ if(k==null){const ns=Object.keys(V.numeros).map(n=>parseInt(n)).filter(n=>n>0).sort((a,b)=>a-b);row.Statut='aucun bâtiment à cette adresse'+(ns.length?' (numéros connus sur la voie : '+ns[0]+' à '+ns[ns.length-1]+')':'');return row;}
+ row.Statut=approx?'ok (numéro voisin)':'ok';
+ V.champs.forEach((c,i)=>{const x=V.batiments[k][i];if(x!=null&&x!=='')row[c]=x;});
+ if(row.lon)row['Lien']=new URL(base,location.href).href+'?b='+row.lon+','+row.lat;
+ return row;}
+async function analyse(list,walk=true){const out=[],B=[];const G=await gpLoad();
+ list=list.map(l=>String(l).trim()).filter(Boolean);
+ const GS=new Array(list.length).fill(null);if(G){let j=0;const w=async()=>{while(j<list.length){const k=j++;GS[k]=await geoAdr(list[k]);}};await Promise.all([w(),w(),w(),w(),w(),w()]);}   /* géocodage, 6 à la fois */
+ for(let li=0;li<list.length;li++){const t=list[li];
+ const g=GS[li];
+ if(g&&g.carte!==CARTE){out.push(await rowAutreCarte(t,g));B.push(-1);continue;}
+ let a=await locAdr(t,GPX&&g?(H.insee||[]).indexOf(g.p.citycode)+1:0);
+ if((!a||!a.ok)&&g){const [x,y]=llToW(g.lon,g.lat),b=bldAt([0,x*2,y*2]);if(b>=0)a={q:t,adr:g.p.label,ok:true,b,note:''};}   /* adresse inconnue de la base locale : position du géocodeur */
  const row=Object.assign({'Adresse saisie':t,'Adresse trouvée':a?a.adr:'','Statut':!a?'adresse introuvable':a.ok?'ok':a.note},a&&a.ok?bldRow(a.b):{});
  if(!a||!a.ok){const S=await adrSug(t,3);if(S.length)row['Suggestion']=S.map(x=>x.t).join(' ; ');}
  out.push(row);B.push(a&&a.ok?a.b:-1);}
@@ -64,7 +102,7 @@ async function analyse(list,walk=true){const out=[],B=[];for(const l of list){co
  for(let k=0;k<B.length;k++)if(B[k]>=0)await ownInto(out[k],B[k]);
  return out;}
 function colSrc(k){const P=parisGraphie.sources().producteur_par_champ;if(P[k])return P[k];
- if(k==='Arrondissement')return 'Ville de Paris';if(/^(Adresse|Statut|Suggestion|Lien|lon|lat)/.test(k))return k.startsWith('Adresse trouvée')||k==='Suggestion'?'Base Adresse Nationale':'';
+ if(k==='Arrondissement')return 'Ville de Paris';if(k==='Commune'||k==='Carte')return 'IGN (Admin Express)';if(/^(Adresse|Statut|Suggestion|Lien|lon|lat)/.test(k))return k.startsWith('Adresse trouvée')||k==='Suggestion'?'Base Adresse Nationale':'';
  if(/Métro|station|Distance à pied|Temps à pied/i.test(k))return 'IDFM (gares), itinéraire piéton IGN';
  if(/propriétaire|SIREN|Fiche entreprise/i.test(k))return 'DGFiP (locaux des personnes morales), annuaire des entreprises';
  if(/Fiabilité|Motif/.test(k))return 'Déduction (Insee Sirene, permis, Apur)';return '';}
@@ -76,24 +114,24 @@ async function dumpStreets(i0,i1){   // utilisé par le robot pour publier l'acc
  const A=await loadAddr(),out=[];
  for(const s of A.slice(i0,i1)){const B={},N={};
   for(const e of s.a){const b=bldAt(e);if(b<0)continue;if(!(b in B)){const r=bldRow(b);delete r['Lien'];await ownInto(r,b);B[b]=r;}N[e[0]]=b;}
-  out.push({voie:s.n,numeros:N,batiments:B});}
+  out.push({voie:s.n,commune:GPX?unitName(s.a[0][3]):'',numeros:N,batiments:B});}
  return {total:A.length,out};
 }
 window.parisGraphie={analyse,toCsv,bldRow,dumpStreets,sources:()=>({methodologie:METH,sources:Object.keys(SRC).filter(k=>SRC[k][1]).map(k=>({id:k,source:SRC[k][0],url:SRC[k][1],extrait_le:SRCD[k]||null})),
  producteur_par_champ:Object.fromEntries(CRIT.filter(c=>!['neu','yr','arr','per'].includes(c.id)).map(c=>[strip(c.name),orgOf(c.id)]).concat([['Année de construction','Apur'],['Hauteur médiane (m)','Apur'],['Hauteur maximale (m)','Apur'],['Emprise au sol (m²)','Apur (calcul)'],['Niveaux','CSTB (BDNB), sinon estimé par la hauteur (Apur)'],['Surface de plancher estimée (m²)','Calcul : emprise × niveaux, moins 20 à 40 %'],['Suspicion de vacance (sur 5)','Déduction (Insee Sirene, permis, Apur)'],['Propriétaire principal','DGFiP (locaux des personnes morales)'],['SIREN du propriétaire','DGFiP (locaux des personnes morales)'],['Location (loi Climat)','Loi Climat et résilience, d\'après l\'étiquette DPE (ADEME)']]))})};
 {const box=document.createElement('div');box.id='alst';box.hidden=true;
  box.innerHTML='<div class="alp"><div class="alh"><b>Analyse d\'une liste d\'adresses</b><button id="alx" aria-label="Fermer">✕</button></div>'
-  +'<div class="k">Une adresse par ligne (Paris intra-muros). Exemple : 12 rue de Rivoli, 75004 Paris</div>'
+  +'<div class="k">Une adresse par ligne, à Paris ou dans la Métropole du Grand Paris (la commune aide). Exemple : 12 rue de Rivoli, 75004 Paris ; 5 rue de Paris, Montreuil</div>'
   +'<textarea id="alt" rows="7" spellcheck="false" placeholder="12 rue de Rivoli\n3 bd Haussmann\n27 rue La Fayette"></textarea>'
   +'<div id="alsg" hidden></div>'+'<div class="alb"><button id="alg">Analyser</button><button id="alc" disabled>Exporter (Excel, CSV)</button><span class="k" id="als"></span></div><div id="alr"></div></div>';
  document.body.appendChild(box);
  const sb=document.createElement('button');sb.id='alo';sb.type='button';sb.textContent='Analyser une liste d\'adresses';$('#srch').after(sb);
  let ROWS=[];
  const run=async()=>{const L=$('#alt').value.split(/\n+/).map(s=>s.trim()).filter(Boolean).slice(0,500);$('#als').textContent='Analyse de '+L.length+' adresses…';
-  ROWS=await analyse(L);const ok=ROWS.filter(r=>r.Statut==='ok').length;$('#als').textContent=ok+' sur '+ROWS.length+' adresses localisées';$('#alc').disabled=!ROWS.length;
+  ROWS=await analyse(L);const ok=ROWS.filter(r=>/^ok/.test(r.Statut)).length;$('#als').textContent=ok+' sur '+ROWS.length+' adresses localisées';$('#alc').disabled=!ROWS.length;
   const K=[];for(const r of ROWS)for(const k of Object.keys(r))if(!K.includes(k)&&!['Adresse saisie','lon','lat','Lien'].includes(k))K.push(k);
-  $('#alr').innerHTML='<table><tr><th>Saisie</th>'+K.map(k=>'<th>'+esc(k)+(colSrc(k)?'<div class="k" style="font-weight:400;font-size:var(--fs-xs)">'+esc(colSrc(k))+'</div>':'')+'</th>').join('')+'</tr>'+ROWS.map((r,i)=>'<tr data-i="'+i+'"'+(r.Statut==='ok'?'':' class="ko"')+'><td>'+esc(r['Adresse saisie'])+'</td>'+K.map(k=>'<td>'+esc(r[k]??'')+'</td>').join('')+'</tr>').join('')+'</table>';
-  $('#alr').querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=()=>{const r=ROWS[+tr.dataset.i];if(r.Statut!=='ok')return;box.hidden=true;goTo(Object.assign({t:r['Adresse trouvée'],k:7},xyOf(r)));});};
+  $('#alr').innerHTML='<table><tr><th>Saisie</th>'+K.map(k=>'<th>'+esc(k)+(colSrc(k)?'<div class="k" style="font-weight:400;font-size:var(--fs-xs)">'+esc(colSrc(k))+'</div>':'')+'</th>').join('')+'</tr>'+ROWS.map((r,i)=>'<tr data-i="'+i+'"'+(/^ok/.test(r.Statut)?'':' class="ko"')+'><td>'+esc(r['Adresse saisie'])+'</td>'+K.map(k=>'<td>'+esc(r[k]??'')+'</td>').join('')+'</tr>').join('')+'</table>';
+  $('#alr').querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=()=>{const r=ROWS[+tr.dataset.i];if(!/^ok/.test(r.Statut))return;if(r['Carte']&&r['Carte']!==(H.nom_carte||'Paris')&&r['Lien']){location.href=r['Lien'];return;}box.hidden=true;goTo(Object.assign({t:r['Adresse trouvée'],k:7},xyOf(r)));});};
  const xyOf=r=>{const [x,y]=llToW(r.lon,r.lat);return {x:x*2,y:y*2};};
  { // suggestions d'adresse pour la ligne en cours de saisie
   const ta=$('#alt'),sb_=$('#alsg');let S=[],si=-1,tm=0;
