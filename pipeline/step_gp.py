@@ -430,6 +430,93 @@ def ajouter_calque(site, oid, objets, kind='poly'):
     open(p, 'wb').write(gzip.compress(struct.pack('<I', len(hj)) + hj + b[4 + n:], 9))
 
 
+# ---------- trottoirs estimés : domaine non cadastré, moins la chaussée de la BD TOPO, à 10 m au plus du bord de chaussée ----------
+TROT_WFS = ('https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=BDTOPO_V3:troncon_de_route&count=5000&startIndex=%d'
+            '&outputFormat=application/json&propertyName=nature,largeur_de_chaussee,position_par_rapport_au_sol,geometrie&bbox=%f,%f,%f,%f,urn:ogc:def:crs:EPSG::4326')
+TROT_MAX, TROT_PAS = 10.0, 0.03
+
+def trot_routes():
+    """Tronçons de route de la BD TOPO (IGN) sur la carte : [géométrie WGS84, largeur de chaussée, nature], mis en cache."""
+    import gzip as gz
+    from shapely.geometry import shape
+    f = T.src('ign', 'bdtopo_routes_%s.json.gz' % T.CODE)
+    if os.path.exists(f): return json.load(gz.open(f))
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    Z = T.zone_ll(0.001); x0, y0, x1, y1 = Z.bounds; R = {}
+    x = x0
+    while x < x1:
+        y = y0
+        while y < y1:
+            if Z.intersects(box(x, y, x + TROT_PAS, y + TROT_PAS)):
+                si = 0
+                while True:
+                    F = json.loads(http(TROT_WFS % (si, y, x, y + TROT_PAS, x + TROT_PAS), timeout=240))['features']
+                    for t in F:
+                        q = t['properties']
+                        if str(q.get('position_par_rapport_au_sol') or '0') != '0' or not t.get('geometry'): continue
+                        R[t['id']] = [t['geometry'], q.get('largeur_de_chaussee'), q.get('nature')]
+                    if len(F) < 5000: break
+                    si += 5000
+            y += TROT_PAS
+        x += TROT_PAS
+    L = list(R.values()); json.dump(L, gz.open(f, 'wt')); log('  BD TOPO : %d tronçons de route' % len(L))
+    return L
+
+
+def trot_objets():
+    """Objets du calque ov_trot : espace public hors chaussée, le long des voies (estimation, voir le journal des modifications)."""
+    import pyproj
+    from shapely.geometry import shape
+    from shapely import STRtree
+    to93 = pyproj.Transformer.from_crs(4326, 2154, always_xy=True); to84 = pyproj.Transformer.from_crs(2154, 4326, always_xy=True)
+    L93 = lambda g: shapely.transform(g, lambda a: np.c_[to93.transform(a[:, 0], a[:, 1])])
+    Z = L93(T.zone_ll())
+    P = []
+    for d in T.DEPS:
+        for x in json.load(gzip.open(T.src(d, 'cadastre-%s-parcelles.json.gz' % d)))['features']:
+            if x['properties'].get('commune') in T.INSEE and x.get('geometry'): P.append(shape(x['geometry']))
+    P = shapely.make_valid(L93(np.array(P, dtype=object))); tp = STRtree(P); log('  trottoirs : %d parcelles' % len(P))
+    SANS = {'Sentier', 'Escalier', 'Piste cyclable', 'Chemin', 'Bac ou liaison maritime'}
+    C = []
+    for g, w, nat in trot_routes():
+        if nat in SANS: continue
+        w = float(w) if w else (3.0 if nat == 'Route empierrée' else 5.0)
+        C.append((shape(g), w))
+    CL = L93(np.array([c[0] for c in C], dtype=object)); CW = np.array([c[1] for c in C])
+    CH = shapely.buffer(CL, CW / 2, cap_style='flat', join_style='round'); tc = STRtree(CH); log('  trottoirs : %d tronçons de chaussée' % len(C))
+    E = [shapely.make_valid(shape(f['geometry'])) for f in json.load(open(T.src('apur', 'plan_eau.geojson')))['features'] if f.get('geometry')]
+    E = L93(np.array(E, dtype=object)) if E else np.array([], dtype=object); te = STRtree(E) if len(E) else None
+    x0, y0, x1, y1 = Z.bounds; pas = 500; G = []
+    for bx in np.arange(math.floor(x0 / pas) * pas, x1, pas):
+        for by in np.arange(math.floor(y0 / pas) * pas, y1, pas):
+            b = box(bx, by, bx + pas, by + pas); t = b.intersection(Z)
+            if t.is_empty: continue
+            ic = tc.query(b.buffer(TROT_MAX + 2))
+            if not len(ic): continue
+            ch = shapely.union_all(CH[ic]); ch = ch.buffer(1.5, join_style='round').buffer(-1.5, join_style='round')       # carrefours comblés
+            g = t.intersection(ch.buffer(TROT_MAX)).difference(ch)
+            ip = tp.query(b)
+            if len(ip): g = g.difference(shapely.union_all(P[ip]))
+            if te is not None:
+                ie = te.query(b)
+                if len(ie): g = g.difference(shapely.union_all(E[ie]))
+            g = g.buffer(-0.35).buffer(0.35)                                   # éclats entre parcelles et chaussée
+            for q in getattr(g, 'geoms', [g]):
+                if q.geom_type == 'Polygon' and q.area >= 4: G.append(q)
+    G = shapely.simplify(np.array(G, dtype=object), 0.15)
+    G = shapely.transform(G, lambda a: (lambda lo, la: np.c_[(lo - LON0) * KX, (la - LAT0) * KY])(*to84.transform(a[:, 0], a[:, 1])))
+    out = []
+    for g in G:
+        ps = paths(g, 0)
+        if ps: out.append([0, 0, ps])
+    log('  calque trot      %6d objets' % len(out))
+    return out
+
+
+def trot(st):
+    st.put_file('ov_trot.json', {'k': 'poly', 'f': trot_objets()})
+
+
 def regh_fichier():
     """ov_regh.json : règles de hauteur des PLU et PLUi transcrites (PLU-Grand-Paris/<document>/regles_hauteur/regles_*_zones.json),
     pour les gabarits de l'outil Coupe. « r » : les règles ; « f » : [indice de règle, '', contours] par secteur du zonage, les
@@ -467,6 +554,7 @@ def regh(st):
 if __name__ == '__main__':      # PG_CARTE=92 python pipeline/step_gp.py veg ../site/92
     import sys
     if sys.argv[1] == 'veg': ajouter_calque(sys.argv[2], 'veg', veg_objets())
+    if sys.argv[1] == 'trot': ajouter_calque(sys.argv[2], 'trot', trot_objets())      # PG_CARTE=92 python pipeline/step_gp.py trot ../site/92
     if sys.argv[1] == 'regh':      # PG_CARTE=92 python pipeline/step_gp.py regh ../site/92
         j = regh_fichier()
         if j: open(os.path.join(sys.argv[2], 'ov_regh.json'), 'wb').write(gzip.compress(json.dumps(j, ensure_ascii=False, separators=(',', ':')).encode(), 9))

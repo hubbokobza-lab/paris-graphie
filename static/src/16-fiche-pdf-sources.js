@@ -48,8 +48,9 @@ if(GPX){Object.assign(SRC,{
  urb:['SDES, base Sitadel, « Liste des permis de construire et autres autorisations d\'urbanisme » (Licence Ouverte)','https://www.statistiques.developpement-durable.gouv.fr/liste-des-permis-de-construire-et-autres-autorisations-durbanisme'],
  plu:['Géoportail de l\'urbanisme (État), PLU et PLUi en vigueur','https://www.geoportail-urbanisme.gouv.fr/'],
  typ:['Apur, « Typologie du bâti hors Paris », Open Data (licence ODbL)','https://opendata.apur.org/'],
+ voir:['Trottoirs estimés : espace hors parcelles du plan cadastral (DGFiP, Etalab), moins la chaussée (IGN, BD TOPO, largeur de chaussée des tronçons de route), jusqu\'à 10 m du bord de chaussée','https://geoservices.ign.fr/bdtopo'],
  sir:['Insee, base Sirene (Métropole du Grand Paris)',SRC.sir[1]]});
- for(const k of ['quart','voir','atl','arch','cvp','reg','com','cu','abnb','p70','frais'])if(SRC[k])SRC[k]=[SRC[k][0],''];}
+ for(const k of ['quart','atl','arch','cvp','reg','com','cu','abnb','p70','frais'])if(SRC[k])SRC[k]=[SRC[k][0],''];}
 let SRCD={};
 const fd10=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
 function srcLabel(k){const d=SRCD[k];return SRC[k][0]+(d?', données extraites le '+fd10(d):'');}
