@@ -123,6 +123,7 @@ async function cutData(A,B){const ZV=zOff();lidarLib().catch(()=>{});   /* altit
  /* la Ville répond parfois en 10 s ou plus : 4 s par essai, un seul nouvel essai, puis la coupe s'affiche sans voies d'eau plutôt que d'attendre */
  const eauF=()=>fetch(eauU,{signal:AbortSignal.timeout(4000)}).then(r=>r.ok?r.json():null).catch(()=>null),eauP=eauF().then(j=>j||new Promise(r=>setTimeout(r,500)).then(eauF));
  const [cote,courbe,veg,arbal,cad,hau,hmc,zon,fil,ppri,eauJ]=await Promise.all([getJson('ov_cote.json').catch(()=>null),getJson('ov_courbe.json').catch(()=>null),getJson('ov_veg.json').catch(()=>null),getJson('ov_arbal.json').catch(()=>null),ovRings('cad'),ovRings('hauteur'),ovRings('hmc'),ovRings('zonage'),ovRings('filet'),ovRings('ppri'),eauP]);
+ const regh=GPX?await ovRings('regh'):null,RGH=regh?await getJson('ov_regh.json').catch(()=>null):null;      /* Grand Paris : règles de hauteur transcrites du PLU ou du PLUi */
  // points de nivellement et courbes de niveau à ±20 m
  const C=[];if(cote)for(const f of cote.f){const x=f[2]/10,y=f[3]/10,[t,d]=proj(x,y);if(t<0||t>L||d<-PTOL||d>DMAX)continue;const lb=String(f[1]),z=parseFloat(lb.replace(',','.'))+(/NVP/.test(lb)?.33:0)-ZV;if(isFinite(z))C.push([t,z,d]);}
  const K=[],KX=[];if(courbe)for(const f of courbe.f){const z=parseFloat((String(f[1]).match(/(-?\d+(?:[.,]\d+)?)/)||[])[1]);if(!isFinite(z))continue;const zn=z-ZV;
@@ -162,7 +163,7 @@ async function cutData(A,B){const ZV=zOff();lidarLib().catch(()=>{});   /* altit
  const polyAt=(F,x,y)=>{if(!F)return null;for(const p of F){if(x<p.b[0]||x>p.b[2]||y<p.b[1]||y>p.b[3])continue;if(pip(p.rs,x,y))return p;}return null;};
  const step=(fn)=>{const out=[];let cur=[];for(const i of ILT){let pv=null;for(let t=i.ta;t<=i.tb+.01;t+=.5){const tt=Math.min(t,i.tb),v=fn(tt);if(v==null){if(cur.length>1)out.push(cur);cur=[];pv=null;continue;}
    if(pv!=null&&Math.abs(v-pv)>.01)cur.push([tt,pv]);cur.push([tt,v]);pv=v;}if(cur.length>1)out.push(cur);cur=[];}return out;};
- const NIV=step(t=>{const v=nivAt(t);return v==null?null:v-ZV;});
+ const NIV=GPX?[]:step(t=>{const v=nivAt(t);return v==null?null:v-ZV;});      /* surface de nivellement d'îlot : notion du PLU de Paris */
  const HPv=[18,25,31,37],hpAt=t=>{const [x,y]=xy(t),p=polyAt(hau,x,y);return p&&p.c<4?HPV(p.c):null;},HPV=c=>HPv[c];
  const PLAF=step(t=>{const v=nivAt(t),h=hpAt(t);return v==null||h==null?null:v-ZV+h;});
  const HMC=step(t=>{const [x,y]=xy(t),p=polyAt(hmc,x,y);if(!p)return null;const m=String(p.l).match(/(\d+(?:[.,]\d+)?)/);return m?parseFloat(m[1].replace(',','.'))-ZV:null;});
@@ -184,6 +185,24 @@ async function cutData(A,B){const ZV=zOff();lidarLib().catch(()=>{});   /* altit
   else{Hh=Math.min(28,c10(1.25*P));const r=Math.min(7,Math.max(3,c10(.25*P)));h=r;pr=[[0,0],[0,Hh]];for(let k=1;k<=10;k++){const q=Math.PI/2*k/10;pr.push([r-r*Math.cos(q),Hh+r*Math.sin(q)]);}
    txt='voie sans filet : P = '+fr(P)+' m, H = P + 25 % = '+fr(Hh)+' m (28 m au plus), quart de cercle r = '+fr(r)+' m';rule=['Voie sans filet, P = '+fr(P)+' m','H = 1,25 × P = '+fr(Hh)+' m'+(Hh>=28?' (plafonné à 28)':''),'¼ de cercle r = 0,25 × P = '+fr(r)+' m'+(r===3&&.25*P<3?' (min. 3)':r===7&&.25*P>7?' (max. 7)':'')];}
   pr.push([18,Hh+h]);const z0=zn-ZV,il=ilotAt(t0+dir*.3),lo=Math.max(0,il?il.ta:0),hi=Math.min(L,il?il.tb:L),cl=t=>Math.min(hi,Math.max(lo,t));G.push({t0,dir,z0,zn,H:Hh,h,txt,rule:[...rule,'attache '+zn+' m NGF'+(fl?' sur le filet':' en limite de voie')],fil:!!fl,pts:pr.map(([d,z])=>[cl(t0+dir*d/sn),z0+z])});}}
+ /* Grand Paris : gabarit sur voie et hauteur maximale du PLU ou du PLUi de la commune, là où le règlement est transcrit (ov_regh.json).
+    Prospect : hauteur en tout point ≤ distance à l'alignement opposé (ou à l'axe), majorée selon la voie ; plafond : hauteur maximale de l'indice. */
+ const nzv=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+ const ruleAt=t=>{if(!regh||!RGH)return null;const [x,y]=xy(Math.min(L,Math.max(0,t))),p=polyAt(regh,x,y);return p?RGH.r[p.c]:null;};
+ if(regh&&RGH)for(const v of V){if(v.big||v.w<2)continue;for(const dir of [-1,1]){const tl=dir<0?v.s0:v.s1,r=ruleAt(tl+dir*2);if(!r)continue;
+  const cap=r.ht!=null?r.ht:null,fa=r.hf!=null?r.hf:null;if(r.pl==null&&cap==null&&fa==null)continue;
+  const sn=Math.max(.25,v.sn||1),P=v.w,z0=zAt(tl),zn=z0+ZV;let pr,Hv,rule=[r.n+(r.c?' ('+r.c+')':'')],txt;
+  if(r.pl!=null){let plus=r.pl,vn='';if(r.v){const nm=nzv(v.nm);for(const k in r.v)if(nm&&nm.includes(k)){plus=r.v[k];vn=v.nm;}}
+   const Lp=(r.ax?P/2:P)+plus;Hv=cap!=null?Math.min(Lp,cap):Lp;pr=[[0,0],[0,Hv]];
+   if(cap==null)pr.push([18,Hv+18]);else{if(Hv<cap)pr.push([cap-Hv,cap]);pr.push([Math.max(18,cap-Hv),cap]);}
+   rule.push('H ≤ '+(r.ax?'distance à l\'axe':'L')+(plus?' + '+fr(plus)+' m':'')+' = '+fr(Lp)+' m'+(vn?' ('+vn+')':''));if(cap!=null)rule.push('hauteur maximale '+fr(cap)+' m'+(Lp>=cap?' (atteinte à l\'alignement)':''));
+   txt=r.n+' : hauteur en tout point au plus égale à la distance à '+(r.ax?'l\'axe de la voie':'l\'alignement opposé')+(plus?', majorée de '+fr(plus)+' m':'')+' ; '+r.t;}
+  else{Hv=fa!=null?fa:cap;pr=[[0,0],[0,Hv]];rule.push(fa!=null?'façade '+fr(fa)+' m (égout ou acrotère)':'hauteur maximale '+fr(cap)+' m');if(fa!=null&&cap!=null)rule.push('point le plus haut '+fr(cap)+' m');txt=r.n+' : '+r.t;}
+  if(fa!=null&&r.pl!=null)rule.push('façade '+fr(fa)+' m (égout ou acrotère)');
+  rule.push((r.d||'PLU')+(r.p?', p. '+r.p:''),'attache '+fr(zn)+' m '+zSys()+' au sol, en limite de voie');
+  const il=ilotAt(tl+dir*.3),lo=Math.max(0,il?il.ta:0),hi=Math.min(L,il?il.tb:L),cl=t=>Math.min(hi,Math.max(lo,t));
+  G.push({t0:tl,dir,z0,zn,H:Hv,h:0,txt,rule,fil:false,pts:pr.map(([d,z])=>[cl(tl+dir*d/sn),z0+z])});}}
+ if(regh&&RGH){const PG_=step(t=>{const r=ruleAt(t);if(!r)return null;if(r.ngf!=null)return r.ngf-ZV;return r.ht!=null?zAt(t)+r.ht:null;});for(const P_ of PG_)PLAF.push(P_);}
  // au-delà de la bande de constructibilité principale de 18 m : 15 m au-dessus de la surface de nivellement
  const B15=step(t=>{if(GPX)return null;const i=ilotAt(t),v=nivAt(t);if(!i||v==null)return null;const inA=i.zA!=null&&t-i.ta<18/Math.max(.25,i.sA),inB=i.zB!=null&&i.tb-t<18/Math.max(.25,i.sB);return inA||inB?null:v-ZV+15;});
  // arbres
@@ -207,7 +226,7 @@ async function cutData(A,B){const ZV=zOff();lidarLib().catch(()=>{});   /* altit
   for(const n of NET){const d=SSD[n.k==='metro'?(/RER|train/i.test(n.lab)?'rer':/Métro 14\b/.test(n.lab)?'m14':'metro'):n.k];n.top=d[0];n.bot=d[1];n.w=d[2]/Math.max(.25,n.sn);}
   for(const v of V){if(v.big||v.w<4)continue;const n=v.w>=24?2:1;for(let i=0;i<n;i++){const t=n===1?(v.s0+v.s1)/2:v.s0+(v.s1-v.s0)*(i?.78:.22),d=SSD.egout;NET.push({t,k:'egout',top:d[0],bot:d[1],w:d[2]/Math.max(.25,v.sn||1),lab:''});}}
   for(const n of NET){const z=zAt(n.t);n.z0=z-n.top;n.z1=z-n.bot;}}
- return {L,T,tsrc,tsrcA,C,K,KX,Bt,A:A_,zAt,V,NIV,PLAF,HMC,G,B15,W,PR,NET,cad:!!cad};
+ return {L,T,tsrc,tsrcA,C,K,KX,Bt,A:A_,zAt,V,NIV,PLAF,HMC,G,B15,W,PR,NET,cad:!!cad,rdocs:RGH&&RGH.docs||null};
 }
 /* ---------- LiDAR HD de l'IGN dans la coupe : lecture partielle des dalles COPC (requêtes HTTP Range) ---------- */
 let COPC=null;
@@ -429,7 +448,12 @@ async function cutShow(A,B,opt={}){await loadLbl();
   [sw('#8a6fb5','4 3'),'Au-delà de la bande de 18 m (UG.3.2.1, 2°)','15 m au-dessus de la surface de nivellement, hors équipements publics, terrains de plus de 4 000 m² et secteur des bâtiments modernes, où le plafond s\'applique.'],
   [sw('#ef6c3a'),'Réseaux souterrains (schématiques)','Profondeurs SUPPOSÉES, sans relevé : ordres de grandeur sous le terrain, à ne pas utiliser pour un projet (une DT-DICT reste obligatoire avant travaux). Réseaux de chaleur (CPCU) et de froid (Fraîcheur de Paris) : traversées des tracés de France Chaleur Urbaine, canalisations figurées entre 1 et 2 m. Métro et RER : voies en tunnel d\'OpenStreetMap ; lignes historiques à faible profondeur sous la rue (tunnel figuré de 2,5 à 8,5 m), ligne 14 plus profonde (10 à 19 m), RER profond (12 à 22 m). Égouts : position calculée, non relevée. Il n\'existe pas de plan ouvert des égouts ; le réseau parisien étant visitable et suivant les rues, une galerie de 1,4 m est placée par calcul au milieu de chaque voie coupée (deux, aux quarts de la largeur, sous les voies de plus de 24 m), entre 1,5 et 4 m de profondeur : dimensions et profondeur sont des hypothèses, sans source.'],
   [sw('#e07fb0','2 2'),'Hauteur maximale constructible','Cote NGF des périmètres HMC du PLU'+(ZNVP?', convertie en NVP.':'.')]];
- const leg='<div class="cutleg">'+LEG.map(l=>'<p>'+l[0]+'<b>'+l[1]+'.</b> '+l[2]+'</p>').join('')+'<p class="k">Dans le sens de la coupe, les longueurs horizontales d\'un gabarit sont divisées par le sinus de l\'angle entre la coupe et la limite : une coupe biaise étire le gabarit, une coupe perpendiculaire aux façades le donne en vraie grandeur. Données du PLU bioclimatique de Paris (décembre 2025, Ville de Paris, open data sans valeur réglementaire). Cette coupe est une aide à l\'esquisse : seuls le règlement, les documents graphiques officiels et un relevé de géomètre font foi. Tous les éléments sont sur des calques séparés du DXF pour être repris.</p></div>';
+ /* Grand Paris : les règles du PLU de Paris laissent la place à celles du PLU ou du PLUi transcrit, quand il y en a un */
+ if(GPX){for(let i=LEG.length-1;i>=0;i--)if(/nivellement d'îlot|voie sans filet|filet de couleur|Plafond des hauteurs|^PPRI|Au-delà de la bande|maximale constructible/.test(LEG[i][1]))LEG.splice(i,1);
+  if(D.rdocs&&(G.length||PLAF.length))LEG.push([sw('#1f6fd0'),'Gabarit sur voie (PLU ou PLUi de la commune)','Là où le règlement limite la hauteur par la largeur de la voie : verticale à la limite de voie jusqu\'à la distance à l\'alignement opposé (L, ou distance à l\'axe), majorée selon la voie quand le règlement le prévoit, puis oblique à 45° jusqu\'à la hauteur maximale. Sans règle de prospect, la verticale s\'arrête à la hauteur de façade (égout du toit ou acrotère). Attache au sol, à la limite de voie.'],
+   [sw('#d9544d','7 3'),'Hauteur maximale (PLU ou PLUi de la commune)','Hauteur au point le plus haut fixée par l\'indice de hauteur du secteur ou par un périmètre de hauteur spécifique, comptée ici depuis le terrain du profil. Les bandes le long de certaines voies, les linéaires de hauteur spécifique, les plans masse et les secteurs de projet ne sont pas tracés.']);
+  else LEG.push([sw('#1f6fd0'),'Règles d\'urbanisme','Le règlement du PLU ou du PLUi de cette commune n\'est pas encore transcrit : la coupe ne trace ni gabarit sur voie ni hauteur maximale.']);}
+ const leg='<div class="cutleg">'+LEG.map(l=>'<p>'+l[0]+'<b>'+l[1]+'.</b> '+l[2]+'</p>').join('')+'<p class="k">Dans le sens de la coupe, les longueurs horizontales d\'un gabarit sont divisées par le sinus de l\'angle entre la coupe et la limite : une coupe biaise étire le gabarit, une coupe perpendiculaire aux façades le donne en vraie grandeur. '+(GPX?(D.rdocs?'Règles transcrites du règlement écrit : '+esc(D.rdocs.join(' ; '))+'. Transcription à vérifier, sans valeur réglementaire.':''):'Données du PLU bioclimatique de Paris (décembre 2025, Ville de Paris, open data sans valeur réglementaire).')+' Cette coupe est une aide à l\'esquisse : seuls le règlement, les documents graphiques officiels et un relevé de géomètre font foi. Tous les éléments sont sur des calques séparés du DXF pour être repris.</p></div>';
  const CG=[['Relevés',['lidar','terrain','eau','bati','lidbat','arbres','cotes','courbes']],['PLU',['rues','voies','nivellement','gabarits','regles','plafond','b15','hmc','ppri']],['Sous-sol (profondeurs supposées)',['reseaux','egouts','metro']],['Mise en page',['grille','plan']]],CN=Object.fromEntries(CLY);
  /* symbole de légende : un trait (avec son pointillé) pour ce qui est dessiné en trait, un rectangle pour ce qui est plein */
  const LSTY={grille:{l:.6},courbes:{l:1},nivellement:{l:1.2,d:'1 2'},b15:{l:1.2,d:'4 3'},plafond:{l:1.4,d:'7 3'},hmc:{l:1.4,d:'2 2'},gabarits:{l:1.6},regles:{l:.9},voies:{l:1},
@@ -555,7 +579,7 @@ async function cutShow(A,B,opt={}){await loadLbl();
  const pdfCut=async()=>{await pdfAssets();const doc=new VPdf(),PW_=1190.55,PH_=841.89,M=28,p=doc.page(PW_,PH_),r=vecCut(doc,[M,M+112,PW_-2*M,PH_-2*M-112-64]);p.o.push(r.ops);
   const den=Math.round(2834.65/(sc*r.s)/10)*10;
   vFrame(doc,p,PW_,PH_,{M,kick:'Paris·graphie · coupe',title:'Coupe AA\' · '+Math.round(L)+' m · '+new Date().toLocaleDateString('fr-FR'),sub:'Échelle 1/'+den+' en A3 paysage (verticale égale à l\'horizontale) · profondeur visible '+(LDg<1?Math.round(LDg*100)+' cm':fr(LDg,LDg<10?1:0)+' m')+' derrière le plan · on regarde vers la gauche du trait AA\'',foot:'Coupe',
-   src:'Sources : terrain '+D.tsrc+' ; bâti Apur ; PLU bioclimatique, Ville de Paris ; arbres, Ville de Paris ; LiDAR HD, IGN (Licence Ouverte). Gabarits indicatifs, sans valeur réglementaire.'});
+   src:'Sources : terrain '+D.tsrc+' ; bâti Apur ; '+(GPX?(D.rdocs?D.rdocs.join(', ')+' (transcription) ; ':''):'PLU bioclimatique, Ville de Paris ; arbres, Ville de Paris ; ')+'LiDAR HD, IGN (Licence Ouverte). Gabarits indicatifs, sans valeur réglementaire.'});
   /* légende : les calques affichés dans la fenêtre de coupe, avec leur couleur */
   const act=on(),G=CG.map(([g,ks])=>[g,ks.filter(k=>act.has(k)&&k!=='plan'&&k!=='grille').map(k=>[/gradient/.test(CCOL[k])?((CCOL[k].match(/#[0-9a-f]{6}|rgba?\([^)]*\)/i)||['#888888'])[0]):CCOL[k],CN[k],(LSTY[k]&&LSTY[k].l)?'line'+(LSTY[k].d?':'+LSTY[k].d:''):''])]).filter(g=>g[1].length);
   if(G.length)vLegend(doc,p,M,M+92,PW_-2*M,G,{cw:180,maxRows:6});

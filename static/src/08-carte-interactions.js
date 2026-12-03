@@ -2,7 +2,7 @@ function drawLabels(){
  lx.setTransform(1,0,0,1,0,0);lx.clearRect(0,0,lb.width,lb.height);
  drawSun();
  drawOv();
- drawArr();drawParcelSel();drawSelOutline();drawXRect();if(typeof drawAcO==='function')drawAcO();drawXCut();drawMeas();drawSnap();markLegend();
+ drawGp();drawArr();drawParcelSel();drawSelOutline();drawXRect();if(typeof drawAcO==='function')drawAcO();drawXCut();drawMeas();drawSnap();markLegend();
  if(!LBL&&showLbl&&view.k>=.16)loadLbl();
  if(!LBL||!showLbl)return;
  const k=view.k;
@@ -54,7 +54,9 @@ cv.addEventListener('pointermove',e=>{
   const dx=e.clientX-o[0],dy=e.clientY-o[1];if(Math.abs(dx)+Math.abs(dy)>0){moved=true;view.cx-=dx/view.k;view.cy+=dy/view.k;draw();}
  }else if(e.pointerType==='mouse'&&!hovQ&&OVO.some(o=>o.on&&BOA_IDS.has(o.id))){   /* survol : seulement la fenêtre des projets Bouchaud, une fois par image ; le reste (bâtiment, autres calques) au clic */
   const x=e.clientX,y=e.clientY;hovQ=true;requestAnimationFrame(()=>{hovQ=false;ovTip(x,y,BOA_IDS);});}
+ if(e.pointerType==='mouse'&&!pts.size&&!gpQ&&GPC.length){const x=e.clientX,y=e.clientY;gpQ=true;requestAnimationFrame(()=>{gpQ=false;gpHover(x,y);});}
 });
+var gpQ=false;
 var hovQ=false;const BOA_IDS=new Set(['boa0','boa1','boa2']);
 function urlClick(wx,wy){const tol=9/view.k;for(const o of OVO){if(!o.on||!o.d||!o.d.pts||!o.raw||!o.raw.u)continue;let best=null,bd=tol*tol;for(const p of o.d.pts){const dx=p[0]-wx,dy=p[1]-wy,dd=dx*dx+dy*dy;if(dd<bd&&p[4]){bd=dd;best=p;}}if(best){window.open(best[4],'_blank','noopener');return true;}}return false;}
 function p70Click(wx,wy){const o=OVO.find(o=>o.id==='p70');if(!o||!o.on)return false;const q=p70Of(H.lon0+wx/(111320*Math.cos(H.lat0*Math.PI/180)),H.lat0+wy/110574);if(!q)return false;window.open('https://paris1970.fr/carre/'+q[0],'_blank','noopener');return true;}

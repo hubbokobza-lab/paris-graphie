@@ -50,6 +50,7 @@ async function mapClick(wx,wy,mouse){const s=pick(wx,wy);
  if(PSEL&&CARDM){const inP=s>=0?PSEL.S.includes(s):!!(PSEL.rs&&pip(PSEL.rs,wx,wy));
   if(inP){if(s>=0&&!(CARDM==='b'&&s===sel)){sel=s;showCard(s,true,{bld:true});}else if(PSEL.main!=null){sel=PSEL.main;showCard(PSEL.main,true);}draw();return;}}
  if(s>=0){sel=s;showCard(s,true);draw();return;}
+ {const g=gpAt(wx,wy);if(g){location.href=gpUrl(g.c);return;}}      /* clic dans une carte voisine du Grand Paris : elle s'ouvre */
  const P=await parcelAtPt(wx,wy);
  if(P&&P.main!=null){sel=P.main;showCard(P.main,true,{pg:P});}else{sel=-1;hov=-1;showCard(mouse?pick(wx,wy):-1,false);}draw();}
 document.addEventListener('click',e=>{const tr=e.target.closest&&e.target.closest('.pgt tr[data-s]');if(tr){const s=+tr.dataset.s;sel=s;showCard(s,true,{bld:true});draw();return;}

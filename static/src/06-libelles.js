@@ -21,8 +21,12 @@ function drawArr(){
   lx.stroke();lx.setLineDash([]);
   if(k>=0.2&&k<6){const fs=Math.max(11,Math.min(16,k*16));lx.font='italic 500 '+fs+'px Inter, system-ui, sans-serif';lx.textAlign='center';lx.textBaseline='middle';lx.lineJoin='round';const al=k<2?.8:Math.max(0,.8-(k-2)*.25);
    for(const a of BASE.q){const x=X(a.c[0]),y=Y(a.c[1]);if(x<-200||x>W+200||y<-50||y>Hh+50)continue;const t=a.n.toUpperCase();lx.lineWidth=4;lx.strokeStyle='rgba(15,26,36,'+(al*.85)+')';lx.strokeText(t,x,y);lx.fillStyle='rgba(255,236,190,'+al+')';lx.fillText(t,x,y);}}}
- if(k<0.2){const fs=Math.max(13,Math.min(30,k*55));lx.font='600 '+fs+'px Inter, system-ui, sans-serif';lx.textAlign='center';lx.textBaseline='middle';lx.lineJoin='round';
-  for(const a of BASE.a){const x=X(a.c[0]),y=Y(a.c[1]),t=typeof a.n==='number'?a.n+(a.n===1?'er':'e'):a.n;lx.lineWidth=4;lx.strokeStyle='rgba(15,26,36,.75)';lx.strokeText(t,x,y);lx.fillStyle='rgba(255,255,255,.82)';lx.fillText(t,x,y);}}
+ /* noms des arrondissements ou des communes. Grand Paris : un nom qui en chevaucherait un autre attend le zoom suivant,
+    et sur téléphone les noms n'apparaissent qu'une fois la carte un peu agrandie (à l'échelle du département, ils se recouvrent) */
+ if(k<0.2&&!(GPX&&isMob()&&k<0.045)){const fs=Math.max(13,Math.min(30,k*55));lx.font='600 '+fs+'px Inter, system-ui, sans-serif';lx.textAlign='center';lx.textBaseline='middle';lx.lineJoin='round';const pl=[];
+  for(const a of BASE.a){const x=X(a.c[0]),y=Y(a.c[1]),t=typeof a.n==='number'?a.n+(a.n===1?'er':'e'):a.n;
+   if(GPX){if(x<-150||x>W+150||y<-30||y>Hh+30)continue;const hw=lx.measureText(t).width/2+5,hh=fs*.7,r=[x-hw,y-hh,x+hw,y+hh];if(pl.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]))continue;pl.push(r);}
+   lx.lineWidth=4;lx.strokeStyle='rgba(15,26,36,.75)';lx.strokeText(t,x,y);lx.fillStyle='rgba(255,255,255,.82)';lx.fillText(t,x,y);}}
  lx.restore();
 }
 function drawSelOutline(){

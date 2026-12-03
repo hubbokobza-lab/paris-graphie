@@ -23,7 +23,7 @@ let W=1,Hh=1,dpr=1,hov=-1,sel=-1,fitK=.05;
 const lb=$('#lb'),lx=lb.getContext('2d');
 function resize(){dpr=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;Hh=cv.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr);lb.width=cv.width;lb.height=cv.height;}
 function sheetH(){const c=$('#card'),p=$('#panel');return !isMob()?0:(c&&!c.hidden?c.offsetHeight:p.offsetHeight);}
-function fit(){const pw=isMob()?0:340,sh=sheetH();const kx2=(W-pw-(isMob()?24:40))/(EXT[2]-EXT[0]),ky2=(Hh-sh-40)/(EXT[3]-EXT[1]);fitK=Math.min(kx2,ky2);view.k=fitK;view.cx=(EXT[0]+EXT[2])/2-pw/2/fitK;view.cy=(EXT[1]+EXT[3])/2-sh/2/fitK;}
+function fit(){const pw=isMob()?0:340,sh=sheetH();const kx2=(W-pw-(isMob()?24:40))/(EXT[2]-EXT[0]),ky2=(Hh-sh-40)/(EXT[3]-EXT[1]);fitK=Math.min(kx2,ky2)*.9;view.k=fitK;      /* un peu de marge : les cartes voisines du Grand Paris se voient autour */view.cx=(EXT[0]+EXT[2])/2-pw/2/fitK;view.cy=(EXT[1]+EXT[3])/2-sh/2/fitK;}
 let rq=0;function draw(){if(!rq)rq=requestAnimationFrame(render);}
 function bindPos(p){const l=gl.getAttribLocation(p,'a_pos');gl.bindBuffer(gl.ARRAY_BUFFER,posBuf);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);}
 function render(){

@@ -95,6 +95,8 @@ CARTES_SEO = {
     '93': ('Seine-Saint-Denis', 'de la Seine-Saint-Denis', 'Saint-Denis, Saint-Ouen-sur-Seine, Aubervilliers, Montreuil, Pantin, Bagnolet, Noisy-le-Sec et Bobigny'),
     '94': ('Val-de-Marne et Essonne (6 communes)', "du Val-de-Marne et de 6 communes de l'Essonne", 'Vincennes, Saint-Mandé, Ivry-sur-Seine, Vitry-sur-Seine, Créteil, Charenton-le-Pont, Gentilly, Arcueil et Le Kremlin-Bicêtre')}
 
+CARTES_NOM = {'92': 'Hauts-de-Seine', '93': 'Seine-Saint-Denis', '94': 'Val-de-Marne'}      # nom affiché (celui de gp.json et de data.json)
+
 def seo_carte(t, code):
     meta = CARTES_SEO.get(code)
     if not meta: return t
@@ -120,6 +122,11 @@ def seo_carte(t, code):
     ld['description'] = 'Carte interactive des immeubles %s (Métropole du Grand Paris), construite à partir de données ouvertes : âge du bâti, hauteur, usages, DPE, patrimoine, zonage du PLU, autorisations d\'urbanisme, transactions DVF.' % de
     ld['areaServed'] = {'@type': 'AdministrativeArea', 'name': nom}
     t = t[:m.start(2)] + json.dumps(ld, ensure_ascii=False, separators=(',', ':')) + t[m.end(2):]
+    # accueil et panneau : le nom de la carte est écrit dans la page, pour s'afficher dès le début du chargement
+    # (mêmes textes que static/src/03b-territoire.js, qui les réécrit une fois les données lues)
+    un(r'<h2>Paris-graphie</h2>', '<h2>Paris-graphie<span class="accn">%s</span></h2>' % esc(CARTES_NOM[code]))
+    un(r"<p>Les immeubles de Paris, un par un : ", '<p>Les immeubles du Grand Paris, un par un : ')
+    un(r'des immeubles de Paris\. Cherchez une adresse', 'des immeubles de la carte %s. Cherchez une adresse' % esc(CARTES_NOM[code]))
     # texte lisible sans JavaScript
     ns = ('<noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;font-family:sans-serif;color:#1A486A;background:#F9FAFB">'
           '<h1>Paris-graphie : immeubles %s</h1>'

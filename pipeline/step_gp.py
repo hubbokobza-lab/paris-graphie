@@ -348,3 +348,125 @@ def fond(st):
         a.append([c['nom'], [[r6(p.exterior)] for p in (g.geoms if g.geom_type == 'MultiPolygon' else [g])], [round(r.x, 6), round(r.y, 6)]])
     st.put_file('base.json', {'w': w, 'a': a, 'q': []})
     log('fond de plan : %d surfaces en eau, %d communes' % (len(w), len(a)))
+
+
+# ---------- végétation : hauteur de la végétation 2021 de l'Apur (raster au pas de 1 m, Paris et petite couronne) ----------
+VEG_URL = 'https://carto2.apur.org/apur/rest/services/OPENDATA/HAUTEUR_VEGETATION_2021/ImageServer/exportImage'
+VEG_PAS, VEG_TUILE = 2, 4000      # même recette que le calque de Paris : grille de 2 m, taches de 12 m² au moins
+
+
+def veg_classes(a):
+    """Valeur du pixel -> classe du calque (1 à 6 ; 0 : pas de végétation). Domaine privé : hauteur = valeur ;
+    domaine public : hauteur = valeur - 100 ; hors Métropole : valeur - 1000 (rangé avec le domaine privé)."""
+    a = np.where(a >= 1000, a - 1000, a); pub = a >= 100; h = np.where(pub, a - 100, a); v = a > 0
+    c = np.zeros(a.shape, np.uint8)
+    c[v & (h < 1)] = 1; c[v & (h >= 1) & (h < 10)] = 2; c[v & (h >= 10)] = 3; c[pub] += 3
+    return c
+
+
+def veg_tuile(bx, by, cote, n):
+    """Raster n × n d'un carré de `cote` mètres ; en cas d'erreur du serveur, le carré est coupé en quatre."""
+    import io, rasterio
+    u = VEG_URL + '?bbox=%d,%d,%d,%d&bboxSR=2154&imageSR=2154&size=%d,%d&format=tiff&pixelType=F32&compression=LZW&interpolation=RSP_NearestNeighbor&f=image' % (bx, by, bx + cote, by + cote, n, n)
+    try:
+        with rasterio.open(io.BytesIO(http(u, tries=2))) as r: a = r.read(1)
+        assert a.shape == (n, n), a.shape
+        return a
+    except Exception as e:
+        if n <= 500: raise
+        h = n // 2; c = cote // 2; a = np.zeros((n, n), np.float32)
+        a[h:, :h] = veg_tuile(bx, by, c, h); a[h:, h:] = veg_tuile(bx + c, by, c, h)
+        a[:h, :h] = veg_tuile(bx, by + c, c, h); a[:h, h:] = veg_tuile(bx + c, by + c, c, h)
+        return a
+
+
+def veg_objets():
+    """Objets du calque ov_veg (classe 0 à 5, comme à Paris : privé < 1 m, 1 à 10 m, > 10 m ; public idem), coordonnées locales."""
+    import io, pyproj, rasterio
+    from rasterio import features
+    to93 = pyproj.Transformer.from_crs(4326, 2154, always_xy=True); to84 = pyproj.Transformer.from_crs(2154, 4326, always_xy=True)
+    Z = shapely.transform(T.zone_ll(), lambda a: np.c_[to93.transform(a[:, 0], a[:, 1])])
+    x0, y0, x1, y1 = Z.bounds; pas = VEG_PAS; cote = VEG_TUILE * pas
+    x0, y0 = math.floor(x0 / cote) * cote, math.floor(y0 / cote) * cote
+    nx, ny = math.ceil((x1 - x0) / cote), math.ceil((y1 - y0) / cote)
+    M = np.zeros((ny * VEG_TUILE, nx * VEG_TUILE), np.uint8)       # mosaïque des classes, nord en haut
+    cache = T.src('apur', 'vegetation_2021'); os.makedirs(cache, exist_ok=True)
+    for i in range(nx):
+        for j in range(ny):
+            bx, by = x0 + i * cote, y0 + j * cote
+            if not Z.intersects(box(bx, by, bx + cote, by + cote)): continue
+            f = os.path.join(cache, 'classes_%d_%d.npz' % (bx, by))
+            if not os.path.exists(f):
+                a = veg_tuile(bx, by, cote, VEG_TUILE)
+                assert a.shape == (VEG_TUILE, VEG_TUILE), a.shape
+                np.savez_compressed(f, c=veg_classes(a)); log('  végétation : tuile', bx, by)
+            r0 = (ny - 1 - j) * VEG_TUILE
+            M[r0:r0 + VEG_TUILE, i * VEG_TUILE:(i + 1) * VEG_TUILE] = np.load(f)['c']
+    tr = rasterio.Affine(pas, 0, x0, 0, -pas, y0 + ny * cote)
+    M[features.rasterize([Z], out_shape=M.shape, transform=tr, dtype='uint8') == 0] = 0      # limité aux communes de la carte
+    M = features.sieve(M, 3, connectivity=4)
+    G, C = [], []
+    for g, v in features.shapes(M, mask=M > 0, transform=tr, connectivity=4): G.append(shape(g)); C.append(int(v) - 1)
+    G = shapely.simplify(np.array(G, dtype=object), 1.0)
+    G = shapely.transform(G, lambda a: (lambda lo, la: np.c_[(lo - LON0) * KX, (la - LAT0) * KY])(*to84.transform(a[:, 0], a[:, 1])))
+    out = []
+    for g, c in zip(G, C):
+        ps = paths(g, 0)
+        if ps: out.append([c, 0, ps])
+    log('  calque veg       %6d objets' % len(out))
+    return out
+
+
+def veg(st):
+    st.put_file('ov_veg.json', {'k': 'poly', 'f': veg_objets()})
+
+
+def ajouter_calque(site, oid, objets, kind='poly'):
+    """Ajoute un calque à une carte déjà calculée, sans relancer la chaîne : écrit ov_<oid>.json et l'inscrit dans l'en-tête de data.json (H.ov)."""
+    open(os.path.join(site, 'ov_%s.json' % oid), 'wb').write(gzip.compress(json.dumps({'k': kind, 'f': objets}, ensure_ascii=False, separators=(',', ':')).encode(), 9))
+    p = os.path.join(site, 'data.json'); b = gzip.decompress(open(p, 'rb').read()); n = struct.unpack('<I', b[:4])[0]
+    H = json.loads(b[4:4 + n]); assert H.get('carte') == T.CODE, 'PG_CARTE ne correspond pas à ' + site
+    H['ov'] = sorted(set(H.get('ov', [])) | {oid}); hj = json.dumps(H).encode()
+    open(p, 'wb').write(gzip.compress(struct.pack('<I', len(hj)) + hj + b[4 + n:], 9))
+
+
+def regh_fichier():
+    """ov_regh.json : règles de hauteur des PLU et PLUi transcrites (PLU-Grand-Paris/<document>/regles_hauteur/regles_*_zones.json),
+    pour les gabarits de l'outil Coupe. « r » : les règles ; « f » : [indice de règle, '', contours] par secteur du zonage, les
+    périmètres de hauteur spécifique en tête (ils priment sur l'indice du secteur). Ce n'est pas un calque du menu (pas dans H.ov)."""
+    import glob
+    from shapely.geometry import shape
+    Z = T.zone_ll(); R, F, docs = [], [], []
+    loc = lambda g: shapely.transform(g, lambda a: np.c_[(a[:, 0] - LON0) * KX, (a[:, 1] - LAT0) * KY])
+    for f in sorted(glob.glob(os.path.join(os.path.dirname(T.SRC), '..', 'PLU-Grand-Paris', '*', 'regles_hauteur', 'regles_*_zones.json'))):
+        J = json.load(open(f)); n0 = len(R); n = 0; per = []
+        for r in J['regles']: R.append(dict(r, d=J['nom']))
+        for q in J.get('perimetres', []):
+            g = shape(q['g'])
+            if not Z.contains(g.representative_point()): continue      # secteur de cette carte (pas un simple contact en limite)
+            R.append({'n': 'Périmètre de hauteur spécifique', 'ht': q['ht'], 't': '%g m (périmètre de hauteur spécifique du plan des indices)' % q['ht'], 'd': J['nom'], 'per': 1})
+            ps = paths(loc(g), 0.3)
+            if ps: per.append([len(R) - 1, '', ps])
+        zs = []
+        for q in J['zones']:
+            g = shape(q['g'])
+            if not Z.contains(g.representative_point()): continue      # secteur de cette carte (pas un simple contact en limite)
+            ps = paths(loc(g), 0.3)
+            if ps: zs.append([n0 + q['r'], '', ps]); n += 1
+        if n: F[0:0] = per; F.extend(zs); docs.append('%s (%s)' % (J['nom'], J.get('version', '')))
+        log('  règles de hauteur %-32s %4d secteurs, %d périmètres' % (J['nom'], n, len(per)))
+    used = sorted({f[0] for f in F}); m = {o: i for i, o in enumerate(used)}
+    return {'k': 'poly', 'docs': docs, 'r': [R[o] for o in used], 'f': [[m[f[0]], f[1], f[2]] for f in F]} if F else None
+
+
+def regh(st):
+    j = regh_fichier()
+    if j: st.put_file('ov_regh.json', j)
+
+
+if __name__ == '__main__':      # PG_CARTE=92 python pipeline/step_gp.py veg ../site/92
+    import sys
+    if sys.argv[1] == 'veg': ajouter_calque(sys.argv[2], 'veg', veg_objets())
+    if sys.argv[1] == 'regh':      # PG_CARTE=92 python pipeline/step_gp.py regh ../site/92
+        j = regh_fichier()
+        if j: open(os.path.join(sys.argv[2], 'ov_regh.json'), 'wb').write(gzip.compress(json.dumps(j, ensure_ascii=False, separators=(',', ':')).encode(), 9))

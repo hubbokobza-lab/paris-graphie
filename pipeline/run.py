@@ -71,6 +71,8 @@ if not T.PARIS:
         if s.id in GP: s.run = GP[s.id]
         if s.id == 'urba': s.label = 'Autorisations d\'urbanisme (Sitadel)'
         if s.id == 'plu': s.label = 'Zonage PLU (GPU) et patrimoine (Apur)'
+    STEPS += [Step('veg', lambda st, c: step_gp.veg(st), 'full', files=['ov_veg.json'], label='Hauteur de la végétation (Apur)'),
+              Step('regh', lambda st, c: step_gp.regh(st), 'full', files=['ov_regh.json'], label='Règles de hauteur des PLU et PLUi transcrites')]
 
 def migrate(SD):
     """Anciennes marques de recalcul unique (avant le registre) -> versions d'étapes."""

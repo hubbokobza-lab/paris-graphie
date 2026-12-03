@@ -6,6 +6,21 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
+## 2026-12-03
+
+### Ajouté
+- Grand Paris, calque « Hauteur de la végétation (canopée 2021) » sur les cartes `/92/`, `/93/` et `/94/` : même source (Apur, raster de 1 m), mêmes six classes et même légende qu'à Paris (domaine privé ou public ; moins de 1 m, 1 à 10 m, plus de 10 m). La coupe AA′ y lit aussi la végétation.
+- Coupe AA′ dans les 11 communes de Vallée Sud Grand Paris (Antony, Bagneux, Bourg-la-Reine, Châtenay-Malabry, Châtillon, Clamart, Fontenay-aux-Roses, Le Plessis-Robinson, Malakoff, Montrouge, Sceaux) : gabarit sur voie et hauteur maximale transcrits du règlement écrit du PLUi (modification simplifiée n°1 du 10 décembre 2025). Chaque secteur du zonage porte un indice de hauteur (H1 à H29, défini zone par zone) ; quand le règlement limite la hauteur par la largeur de la voie (H ≤ L, majorée de 3 à 8 m sur certaines voies), la coupe trace la verticale à la limite de voie puis l'oblique à 45° jusqu'à la hauteur maximale. Les périmètres de hauteur spécifique chiffrés priment sur l'indice. Non tracés : secteurs de projet (UP), plans masse, linéaires de hauteur spécifique, bandes le long de certaines voies. Transcription à relire, sans valeur réglementaire ; la page du règlement est citée dans les règles affichées.
+
+### Modifié
+- Grand Paris : la minimap et sa pastille « Nouveau » disparaissent. Les cartes voisines sont dessinées autour de la carte ouverte (contour, nom, « Ouvrir la carte ») ; un clic à l'intérieur ouvre la carte. La vue d'ensemble laisse un peu de marge pour les voir.
+- Écran d'accueil des cartes du Grand Paris : « Paris-graphie » sur une ligne, le nom du département en dessous, affichés dès le début du chargement (le titre ne changeait qu'une fois la carte chargée).
+- Noms des communes du Grand Paris : un nom qui en chevaucherait un autre attend le zoom suivant ; sur téléphone, ils n'apparaissent qu'une fois la carte un peu agrandie.
+- Coupe AA′ hors Paris : la surface de nivellement d'îlot (notion du PLU de Paris) n'est plus tracée ; la légende décrit les règles du PLU ou du PLUi de la commune, ou signale qu'il n'est pas encore transcrit.
+
+### Corrigé
+- Cartes du Grand Paris : le titre de l'onglet reste celui du référencement (« Paris-graphie : immeubles des Hauts-de-Seine… ») au lieu d'être remplacé au chargement ; le bouton de recadrage ne dit plus « Recadrer sur Paris ».
+
 ## 2026-12-02
 
 ### Ajouté

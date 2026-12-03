@@ -345,13 +345,4 @@ footer #ftb button[hidden]{display:none}
 #card .pgn{margin:4px 0;font-size:11px}
 #card .pgback{display:inline-block;margin:2px 0 6px;font-size:var(--fs-xs)}
 /* Grand Paris : minimap des cartes, en haut à gauche, à droite du panneau (fond transparent ; carte courante en bleu clair) */
-#gpnav{position:fixed;top:12px;left:364px;width:132px;z-index:var(--z-panel);pointer-events:none}
-#gpnav svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 1px 4px rgba(0,0,0,.45))}
-#gpnav path{fill:#102a43;stroke:#fff;stroke-width:1.2;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:pointer;pointer-events:auto;transition:fill .15s}
-#gpnav path:hover{fill:#1d4a72}
-#gpnav path.cur{fill:#92bee4;cursor:default}
-#gpnav text{font:600 11px/1 'Avenir Next',Inter,system-ui,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
-#gpnav text.cur{fill:#102a43}
-#gpnav .gpnew{position:absolute;top:-4px;right:-10px;padding:2px 6px;border-radius:9px;background:#92bee4;color:#102a43;font:700 9.5px/1.2 'Avenir Next',Inter,system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 1px 4px rgba(0,0,0,.4);pointer-events:none}
-body:not(.essai) #gpnav{left:342px}
-@media (max-width:760px){#gpnav{left:auto;right:12px;top:12px;width:84px}#gpnav text{font-size:9px}#gpnav .gpnew{right:auto;left:-8px;font-size:8.5px}}
+#acc h2 .accn{display:block;margin-top:.22em;font-size:.56em;font-weight:500;letter-spacing:-.01em;color:#92bee4}
