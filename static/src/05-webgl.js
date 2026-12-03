@@ -16,6 +16,10 @@ let BASE=null,showArr=true;const wBuf=gl.createBuffer(),wIdx=gl.createBuffer();l
   for(const poly of j.w){const flat=[],holes=[];let n=0;poly.forEach((r,i)=>{if(i)holes.push(n);for(const c of r){const p=P(c);flat.push(p[0],p[1]);n++;}});const b=vs.length/2;for(const k of earcut(flat,holes))ix.push(b+k);for(const v of flat)vs.push(v);}
   gl.bindBuffer(gl.ARRAY_BUFFER,wBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vs),gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,wIdx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(ix),gl.STATIC_DRAW);wN=ix.length;
+  /* Seine, Marne et canaux des cartes voisines (eau_gp.json, racine du site) : le tracé continue au-delà du territoire de la carte */
+  getJson(RACINE+'eau_gp.json').then(E=>{for(const c in E){if(c===CARTE)continue;for(const poly of E[c]){const flat=[],holes=[];let n=0;poly.forEach((r,i)=>{if(i)holes.push(n);for(const q of r){const p=P(q);flat.push(p[0],p[1]);n++;}});const b=vs.length/2;for(const k of earcut(flat,holes))ix.push(b+k);for(const v of flat)vs.push(v);}}
+   gl.bindBuffer(gl.ARRAY_BUFFER,wBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vs),gl.STATIC_DRAW);
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,wIdx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(ix),gl.STATIC_DRAW);wN=ix.length;draw();}).catch(()=>{});
   BASE={w:j.w.map(poly=>poly.map(r=>r.map(P))),a:j.a.map(([n,polys,c])=>({n,rings:polys.map(p=>p[0].map(P)),c:P(c)})),q:(j.q||[]).map(([n,polys,c])=>({n,rings:polys.map(p=>p[0].map(P)),c:P(c)}))};draw();
  }).catch(()=>{});}
 const view={cx:(EXT[0]+EXT[2])/2,cy:(EXT[1]+EXT[3])/2,k:.05};window.__pg={view};
