@@ -232,6 +232,7 @@ async function recherche(a, host) {
       total++; R.push({ l, T, ix, c });
     }
   }
+  if (!examines) return { statut: 'données momentanément indisponibles', zones: Z.map(x => x.z) };
   const cle = x => x.l[x.ix[RC_NUM[tri]]];
   R.sort((x, y) => (cle(x) === null) - (cle(y) === null) || sens * ((cle(x) || 0) - (cle(y) || 0)));
   const lib = (x, k) => x.l[x.ix[k]] === null ? undefined : x.T.dico[k][x.l[x.ix[k]]];
@@ -395,7 +396,7 @@ async function route(req, u, host, p) {
     const n = u.searchParams.get('nom'), cm = u.searchParams.get('commune') || ''; if (!n) return J({ erreur: 'paramètre nom manquant' }, 400);
     const V = await voie(n, cm); return V ? J(V) : J({ erreur: 'voie introuvable' }, 404);
   }
-  if (p === '/recherche') { const o = await recherche(Object.fromEntries(u.searchParams), host); return J(o, o.statut === 'ok' ? 200 : o.statut === 'commune inconnue' ? 404 : 400); }
+  if (p === '/recherche') { const o = await recherche(Object.fromEntries(u.searchParams), host); return J(o, o.statut === 'ok' ? 200 : o.statut === 'commune inconnue' ? 404 : /indisponibles/.test(o.statut) ? 503 : 400, o.statut === 'ok'); }
   if (p === '/openapi.json') return J(OPENAPI(host));
   return J({ erreur: 'point d\'accès inconnu', aide: 'https://' + host + '/' }, 404);
 }

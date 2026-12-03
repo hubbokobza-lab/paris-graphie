@@ -195,19 +195,6 @@ setCrit(CRIT[0]);ready=true;
 {const AC=new Set(['occ','vac','reh','sur','ncm','soc','bur','ges','mur','toit','co2','pd','sf','rc','pm','dv','sa','ne','se','cl','arr','rs','ar','dh']);
  const AG=new Set(['Hébergement touristique','Culture et cultes','Commerces','Cadastre','Voirie','Archéologie','Îlots de chaleur','PLU : secteurs et réserves','Sous-sol et risques','Mobilité']);
  const AS=new Set(['Ensoleillement','Filtres','Marché (DVF)','Occupants (Sirene)','Sous-sol et fouilles']);
- /* profil : chaque métier retrouve ses calques sans passer par le mode avancé (c : critères, g : groupes de calques, s : sections) ; ?profil=archi|invest|part|urba */
- const PROF={archi:{c:'reh sur mur toit co2 dh rs ar pd sf rc',g:['Cadastre','Voirie','Archéologie','Sous-sol et risques','PLU : secteurs et réserves','Îlots de chaleur'],s:['Ensoleillement','Sous-sol et fouilles']},
-  invest:{c:'occ vac bur ncm pm dv sa ne se cl pd sf rc dh sur',g:['Commerces','Hébergement touristique','Mobilité','Cadastre'],s:['Marché (DVF)','Occupants (Sirene)']},
-  part:{c:'ges mur toit soc pm dv rs rc',g:['Mobilité','Commerces','Culture et cultes','Sous-sol et risques'],s:['Marché (DVF)','Ensoleillement','Sous-sol et fouilles']},
-  urba:{c:'soc ncm vac occ reh sur co2 arr dh sa ne se cl pd sf rc',g:['PLU : secteurs et réserves','Voirie','Mobilité','Commerces','Îlots de chaleur','Cadastre','Hébergement touristique'],s:['Occupants (Sirene)','Ensoleillement']}};
- const ps=$('#prof');let prof='';try{prof=localStorage.getItem('pg_profil')||'';}catch(e){}
- {const m=location.search.match(/[?&]profil=(\w+)/);if(m&&(PROF[m[1]]||m[1]==='public'))prof=PROF[m[1]]?m[1]:'';}
- if(!PROF[prof])prof='';
- const AC0=new Set(AC),AG0=new Set(AG),AS0=new Set(AS);
- const profSet=p=>{prof=PROF[p]?p:'';ps.value=prof;try{localStorage.setItem('pg_profil',prof);}catch(e){}
-  const R=PROF[prof]||{c:'',g:[],s:[]},rc=new Set(R.c.split(' '));
-  AC.clear();AC0.forEach(x=>{if(!rc.has(x))AC.add(x);});AG.clear();AG0.forEach(x=>{if(!R.g.includes(x))AG.add(x);});AS.clear();AS0.forEach(x=>{if(!R.s.includes(x))AS.add(x);});};
- profSet(prof);
  const cb_=$('#adv');let on=false;try{on=localStorage.getItem('pg_adv')==='1';}catch(e){}
  const mark=()=>{const act=b=>b.getAttribute('aria-pressed')==='true'||b.classList.contains('on');
   document.querySelectorAll('#crit button[data-id]').forEach(b=>b.classList.toggle('advx',AC.has(b.dataset.id)&&!act(b)));
@@ -219,5 +206,4 @@ setCrit(CRIT[0]);ready=true;
   const n=document.querySelectorAll('.advx').length;$('#advn').textContent=on?'':'('+n+' éléments masqués)';};
  const set=v=>{on=v;cb_.checked=v;document.body.classList.toggle('adv',v);try{localStorage.setItem('pg_adv',v?'1':'0');}catch(e){}mark();};
  cb_.onchange=()=>set(cb_.checked);setTimeout(()=>set(on),50);
- ps.onchange=()=>{profSet(ps.value);mark();};
 }

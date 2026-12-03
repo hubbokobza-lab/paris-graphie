@@ -10,7 +10,6 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ### Ajouté
 - **Comparaison d'immeubles** : bouton « Comparer » dans la fiche ; jusqu'à 6 immeubles gardés dans le navigateur d'une visite à l'autre, tableau côte à côte (lignes différentes en gras), repères sur la carte, export CSV.
-- **Profil** (panneau des calques) : architecte, investisseur ou courtier, particulier ou copropriété, urbaniste ou collectivité. Chaque profil affiche ses critères et calques sans passer par le mode avancé ; lien `?profil=archi|invest|part|urba`.
 - **API et MCP, recherche par critères** : `/recherche?commune=Paris 9e&annee_max=1900&surface_min=3000&usage=tertiaire` et outil MCP `recherche_paris_graphie` (année, hauteur, niveaux, emprise, surface, DPE, vacance, usage, typologie, propriétaire, zone du PLU, protection ; par arrondissement ou commune). Effectif à la prochaine mise à jour des fichiers `api/`.
 - API : `identifiants` (Référentiel national des bâtiments, BDNB, parcelle) dans `/adresse` ; `/sources` donne la licence de chaque source et de chaque champ.
 - Robot : mode `cartes-fond`, recalcul complet des cartes du Grand Paris (zonage lu sur le Géoportail de l'urbanisme).
