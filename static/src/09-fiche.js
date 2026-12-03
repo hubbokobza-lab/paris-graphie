@@ -276,7 +276,11 @@ function cardModel(s,c){
 }
 /* lien partageable : ?b=longitude,latitude de l'immeuble (stable d'une mise à jour à l'autre) et &c=calque affiché */
 function permalink(s){try{const u=new URL(location.href);u.searchParams.delete('adresses');u.searchParams.delete('accueil');
- if(s<0){u.searchParams.delete('b');u.searchParams.delete('c');}else{const [lo,la]=bldLonLat(s);u.searchParams.set('b',lo.toFixed(6)+','+la.toFixed(6));if(st.crit&&st.crit.id!=='neu')u.searchParams.set('c',st.crit.id);else u.searchParams.delete('c');}
+ if(s<0){u.searchParams.delete('b');u.searchParams.delete('c');}else{
+  /* le lien d'arrivée est gardé tel quel tant qu'il désigne le bâtiment affiché ou un bâtiment de la même parcelle (il ne se décale plus à l'ouverture) */
+  let garde=false;const cur=u.searchParams.get('b');
+  if(cur){const [a,b]=cur.split(',').map(Number);if(isFinite(a)&&isFinite(b)){const [x,y]=llToW(a,b),b0=bldAt([0,x*2,y*2]);garde=b0===s||(b0>=0&&!!PSEL&&PSEL.S.includes(b0)&&PSEL.S.includes(s));}}
+  if(!garde){const [lo,la]=bldLonLat(s);u.searchParams.set('b',lo.toFixed(6)+','+la.toFixed(6));}if(st.crit&&st.crit.id!=='neu')u.searchParams.set('c',st.crit.id);else u.searchParams.delete('c');}
  const q=u.searchParams.toString().replace(/%2C/g,','),t=u.pathname+(q?'?'+q:'')+u.hash;if(t!==location.pathname+location.search+location.hash)history.replaceState(null,'',t);}catch(e){}}
 let PTOK=0,CTOK=0;
 /* fiche : par défaut la parcelle du bâtiment (tous ses bâtiments) ; {bld:true} : la fiche d'un seul bâtiment */
@@ -306,7 +310,7 @@ async function showCardB(s,pin,o={}){const ct=++CTOK;
  let out=(PG?'<div class="t">'+esc(pAd[0]||'Parcelle '+pTxt(PG.id))+'</div>'+(pAd.length>1?'<div class="k adl">'+esc(pAd.slice(1,6).join(' · '))+(pAd.length>6?' …':'')+'</div>':''):(ad.length?'<div class="t">'+esc(ad[0])+'</div>':'<div class="t">Pas d\'adresse rattachée</div><div class="k adl">Annexe, cour ou bâtiment sans numéro dans la Base Adresse Nationale</div>'))
   +(PG?'<div class="sb">'+esc(pLab(PG))+' · '+PG.S.length+' bâtiment'+(PG.S.length>1?'s':'')+' · '+unitName(ARR[s])+'</div>'+parcelHtml(PG,-1)
    :(CARDM==='b'&&PSEL?'<a href="#" class="pgback">← '+esc(pLab(PSEL))+' ('+PSEL.S.length+' bâtiment'+(PSEL.S.length>1?'s':'')+')</a>':'')+'<div class="sb">'+(AN[s]?'Construit en '+AN[s]:'Date de construction inconnue')+' · '+unitName(ARR[s])+(ad.length>1?' · '+ad.length+' adresses':'')+'</div>'+legendHtml(s))
-  +'<div class="pdfrow"><button id="pdfb" type="button" class="pdfb">'+(PG?'Exporter la fiche de la parcelle en PDF':'Exporter la fiche en PDF')+'</button><button id="shb" type="button" class="shb" title="Copier un lien vers cette fiche">Partager</button> <label class="k pdflid" title="Ajoute le nuage de points LiDAR HD aux coupes du PDF : plus long à préparer et plus lourd"><input type="checkbox" id="pdflid"> LiDAR dans les coupes</label> <span id="pdfm" class="k"></span></div>'+'<a class="ctaf" href="'+CTA_URL+'&utm_medium=fiche" target="_blank" rel="noopener"><b>'+CTA_TXT+' →</b><span>'+CTA_SUB+'</span></a>';
+  +'<div class="pdfrow"><button id="pdfb" type="button" class="pdfb">'+(PG?'Exporter la fiche de la parcelle en PDF':'Exporter la fiche en PDF')+'</button><button id="shb" type="button" class="shb" title="Copier un lien vers cette fiche">Partager</button><button id="cmpb" type="button" class="shb" title="Ajouter cet immeuble à la comparaison, ou l\'en retirer">'+cmpLab(s)+'</button> <label class="k pdflid" title="Ajoute le nuage de points LiDAR HD aux coupes du PDF : plus long à préparer et plus lourd"><input type="checkbox" id="pdflid"> LiDAR dans les coupes</label> <span id="pdfm" class="k"></span></div>'+'<a class="ctaf" href="'+CTA_URL+'&utm_medium=fiche" target="_blank" rel="noopener"><b>'+CTA_TXT+' →</b><span>'+CTA_SUB+'</span></a>';
  if(many)out+='<div class="ffam pgmain">Bâtiment principal'+(ad[0]?' : '+esc(ad[0]):'')+' (le plus grand, n° 1)</div>';
  out+=M.map((x,i)=>(x.f&&x.f!==(M[i-1]||{}).f?'<div class="ffam">'+FAM[x.f]+'</div>':'')+'<details class="fsec" data-id="'+x.id+'"'+(SEC_OPEN.has(x.id)?' open':'')+'><summary><span class="chev"></span>'+esc(x.h)+(x.n?'<span class="gn">'+nf.format(x.n)+'</span>':'')+'</summary><div class="fbody">'+x.html+'</div></details>').join('');
  body(out);

@@ -119,16 +119,18 @@ function bldAt(e){const wx=e[1]/2,wy=e[2]/2;let b=pick(wx,wy);if(b<0)for(const [
 /* parcelle de chaque bâtiment (identifiant cadastral, contenance) et bâtiments de chaque parcelle : même rattachement que la carte
    (liste « c » des fichiers de détail : la parcelle qui couvre la plus grande part de l'emprise vient en tête) */
 let PIDX=null;
-function parIdx(){if(!PIDX)PIDX=(async()=>{const de={},M=new Map(),ad={};
+function parIdx(){if(!PIDX)PIDX=(async()=>{const de={},M=new Map(),ad={},bd={};
   for(const a of new Set(ARR)){const D=await loadArr(a);if(!D)continue;
    for(const s in (D.c||{})){const L=D.c[s];if(!L||!L.length)continue;de[s]=L[0];if(!M.has(L[0][0]))M.set(L[0][0],[]);M.get(L[0][0]).push(+s);}
-   for(const s in (D.a||{}))ad[s]=D.a[s];}
+   for(const s in (D.a||{}))ad[s]=D.a[s];
+   for(const s in (D.n||{}))if(D.n[s]&&D.n[s][0])bd[s]=D.n[s][0];}
   for(const L of M.values())L.sort((p,q)=>area[q]-area[p]);
-  return {de,M,ad};})();return PIDX;}
+  return {de,M,ad,bd};})();return PIDX;}
 async function dumpStreets(i0,i1){   // utilisé par le robot pour publier l'accès statique api/ (lisible par les IA)
  const A=await loadAddr(),out=[],X=await parIdx();
  const ligne=async b=>{const r=bldRow(b);delete r['Lien'];await ownInto(r,b);const p=X.de[b],ad=X.ad[b];
   if(ad&&ad.length)r['Adresses du bâtiment']=ad.slice(0,6).join(' ; ');
+  if(X.bd[b])r['Identifiant BDNB (groupe de bâtiments)']=X.bd[b];
   if(p){r['Parcelle cadastrale']=p[0];if(p[1])r['Contenance de la parcelle (m²)']=p[1];}return r;};
  for(const s of A.slice(i0,i1)){const B={},N={},P={};
   for(const e of s.a){const b=bldAt(e);if(b<0)continue;if(!(b in B))B[b]=await ligne(b);N[e[0]]=b;}
@@ -138,8 +140,17 @@ async function dumpStreets(i0,i1){   // utilisé par le robot pour publier l'acc
   out.push({voie:s.n,commune:GPX?unitName(s.a[0][3]):'',numeros:N,batiments:B,parcelles:P});}
  return {total:A.length,out};
 }
-window.parisGraphie={analyse,toCsv,bldRow,dumpStreets,sources:()=>({methodologie:METH,sources:Object.keys(SRC).filter(k=>SRC[k][1]).map(k=>({id:k,source:SRC[k][0],url:SRC[k][1],extrait_le:SRCD[k]||null})),
- producteur_par_champ:Object.fromEntries(CRIT.filter(c=>!['neu','yr','arr','per'].includes(c.id)).map(c=>[strip(c.name),orgOf(c.id)]).concat([['Année de construction','Apur'],['Hauteur médiane (m)','Apur'],['Hauteur maximale (m)','Apur'],['Emprise au sol (m²)','Apur (calcul)'],['Niveaux','CSTB (BDNB), sinon estimé par la hauteur (Apur)'],['Surface de plancher estimée (m²)','Calcul : emprise × niveaux, moins 20 à 40 %'],['Suspicion de vacance (sur 5)','Déduction (Insee Sirene, permis, Apur)'],['Propriétaire principal','DGFiP (locaux des personnes morales)'],['SIREN du propriétaire','DGFiP (locaux des personnes morales)'],['Location (loi Climat)','Loi Climat et résilience, d\'après l\'étiquette DPE (ADEME)']]))})};
+/* licence de réutilisation d'une source, lue dans son libellé ou déduite du producteur (à vérifier sur la page du jeu de données) */
+function licOf(t,u){const z=(t||'')+' '+(u||'');if(/ODbL|OpenStreetMap/i.test(z))return 'ODbL 1.0';if(/CC BY/i.test(z))return 'CC BY 4.0';if(/Licence Ouverte/i.test(z))return 'Licence Ouverte 2.0 (Etalab)';
+ if(/^(Calcul|Déduction)/i.test(t||''))return 'calcul Paris-graphie à partir des sources citées';
+ if(/opendata\.paris\.fr|apur|Ville de Paris/i.test(z))return 'ODbL 1.0';
+ if(/data\.gouv\.fr|ign\.fr|geoportail|insee|DGFiP|IGN|Sirene|Base Adresse|ADEME|CSTB|IDFM|Mobilités|SDES|Ministère|Cerema|État|Loi Climat/i.test(z))return 'Licence Ouverte 2.0 (Etalab)';
+ return 'voir la page de la source';}
+function srcAll(){const P=Object.fromEntries(CRIT.filter(c=>!['neu','yr','arr','per'].includes(c.id)).map(c=>[strip(c.name),orgOf(c.id)]).concat([['Année de construction','Apur'],['Hauteur médiane (m)','Apur'],['Hauteur maximale (m)','Apur'],['Emprise au sol (m²)','Apur (calcul)'],['Niveaux','CSTB (BDNB), sinon estimé par la hauteur (Apur)'],['Surface de plancher estimée (m²)','Calcul : emprise × niveaux, moins 20 à 40 %'],['Suspicion de vacance (sur 5)','Déduction (Insee Sirene, permis, Apur)'],['Propriétaire principal','DGFiP (locaux des personnes morales)'],['SIREN du propriétaire','DGFiP (locaux des personnes morales)'],['Location (loi Climat)','Loi Climat et résilience, d\'après l\'étiquette DPE (ADEME)'],['Identifiant BDNB (groupe de bâtiments)','CSTB (BDNB)'],['Parcelle cadastrale','DGFiP (plan cadastral)'],['Contenance de la parcelle (m²)','DGFiP (plan cadastral)'],['Adresses du bâtiment','Base Adresse Nationale']]));
+ return {methodologie:METH,licences:'Chaque source garde sa licence : ODbL 1.0 (mention de la source et partage à l\'identique de la base dérivée) ou Licence Ouverte 2.0 (mention de la source). La licence indiquée est lue dans le libellé de la source ou déduite du producteur ; elle se vérifie sur la page du jeu de données.',
+  sources:Object.keys(SRC).filter(k=>SRC[k][1]).map(k=>({id:k,source:SRC[k][0],url:SRC[k][1],licence:licOf(SRC[k][0],SRC[k][1]),extrait_le:SRCD[k]||null})),
+  producteur_par_champ:P,licence_par_champ:Object.fromEntries(Object.entries(P).map(([k,v])=>[k,licOf(v,'')]))};}
+window.parisGraphie={analyse,toCsv,bldRow,dumpStreets,sources:srcAll};
 {const box=document.createElement('div');box.id='alst';box.hidden=true;
  box.innerHTML='<div class="alp"><div class="alh"><b>Analyse d\'une liste d\'adresses</b><button id="alx" aria-label="Fermer">✕</button></div>'
   +'<div class="k">Une adresse par ligne, à Paris ou dans la Métropole du Grand Paris (la commune aide). Exemple : 12 rue de Rivoli, 75004 Paris ; 24 rue de Paris, Montreuil</div>'
@@ -184,6 +195,19 @@ setCrit(CRIT[0]);ready=true;
 {const AC=new Set(['occ','vac','reh','sur','ncm','soc','bur','ges','mur','toit','co2','pd','sf','rc','pm','dv','sa','ne','se','cl','arr','rs','ar','dh']);
  const AG=new Set(['Hébergement touristique','Culture et cultes','Commerces','Cadastre','Voirie','Archéologie','Îlots de chaleur','PLU : secteurs et réserves','Sous-sol et risques','Mobilité']);
  const AS=new Set(['Ensoleillement','Filtres','Marché (DVF)','Occupants (Sirene)','Sous-sol et fouilles']);
+ /* profil : chaque métier retrouve ses calques sans passer par le mode avancé (c : critères, g : groupes de calques, s : sections) ; ?profil=archi|invest|part|urba */
+ const PROF={archi:{c:'reh sur mur toit co2 dh rs ar pd sf rc',g:['Cadastre','Voirie','Archéologie','Sous-sol et risques','PLU : secteurs et réserves','Îlots de chaleur'],s:['Ensoleillement','Sous-sol et fouilles']},
+  invest:{c:'occ vac bur ncm pm dv sa ne se cl pd sf rc dh sur',g:['Commerces','Hébergement touristique','Mobilité','Cadastre'],s:['Marché (DVF)','Occupants (Sirene)']},
+  part:{c:'ges mur toit soc pm dv rs rc',g:['Mobilité','Commerces','Culture et cultes','Sous-sol et risques'],s:['Marché (DVF)','Ensoleillement','Sous-sol et fouilles']},
+  urba:{c:'soc ncm vac occ reh sur co2 arr dh sa ne se cl pd sf rc',g:['PLU : secteurs et réserves','Voirie','Mobilité','Commerces','Îlots de chaleur','Cadastre','Hébergement touristique'],s:['Occupants (Sirene)','Ensoleillement']}};
+ const ps=$('#prof');let prof='';try{prof=localStorage.getItem('pg_profil')||'';}catch(e){}
+ {const m=location.search.match(/[?&]profil=(\w+)/);if(m&&(PROF[m[1]]||m[1]==='public'))prof=PROF[m[1]]?m[1]:'';}
+ if(!PROF[prof])prof='';
+ const AC0=new Set(AC),AG0=new Set(AG),AS0=new Set(AS);
+ const profSet=p=>{prof=PROF[p]?p:'';ps.value=prof;try{localStorage.setItem('pg_profil',prof);}catch(e){}
+  const R=PROF[prof]||{c:'',g:[],s:[]},rc=new Set(R.c.split(' '));
+  AC.clear();AC0.forEach(x=>{if(!rc.has(x))AC.add(x);});AG.clear();AG0.forEach(x=>{if(!R.g.includes(x))AG.add(x);});AS.clear();AS0.forEach(x=>{if(!R.s.includes(x))AS.add(x);});};
+ profSet(prof);
  const cb_=$('#adv');let on=false;try{on=localStorage.getItem('pg_adv')==='1';}catch(e){}
  const mark=()=>{const act=b=>b.getAttribute('aria-pressed')==='true'||b.classList.contains('on');
   document.querySelectorAll('#crit button[data-id]').forEach(b=>b.classList.toggle('advx',AC.has(b.dataset.id)&&!act(b)));
@@ -195,4 +219,5 @@ setCrit(CRIT[0]);ready=true;
   const n=document.querySelectorAll('.advx').length;$('#advn').textContent=on?'':'('+n+' éléments masqués)';};
  const set=v=>{on=v;cb_.checked=v;document.body.classList.toggle('adv',v);try{localStorage.setItem('pg_adv',v?'1':'0');}catch(e){}mark();};
  cb_.onchange=()=>set(cb_.checked);setTimeout(()=>set(on),50);
+ ps.onchange=()=>{profSet(ps.value);mark();};
 }

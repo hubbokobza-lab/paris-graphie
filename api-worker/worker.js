@@ -108,6 +108,14 @@ async function walk(lon, lat, c = '75') {
   return R.sort((a, b) => a.distance_a_pied_m - b.distance_a_pied_m).slice(0, 3);
 }
 
+// identifiant du Référentiel national des bâtiments (RNB) : bâtiment le plus proche du point, 10 m au plus
+async function rnb(lon, lat) {
+  try {
+    const r = await fetch(`https://rnb-api.beta.gouv.fr/api/alpha/buildings/closest/?point=${lat},${lon}&radius=10`, { signal: AbortSignal.timeout(2500), cf: { cacheTtl: 604800, cacheEverything: true } }).then(r => r.ok ? r.json() : null);
+    const b = r && r.results && (r.results.find(x => x.status === 'constructed') || r.results[0]);
+    return b && b.rnb_id || null;
+  } catch (e) { return null; }
+}
 async function adresse(q, opts = {}) {
   const G = await geocode(q), J = await gp();
   if (G && G.hors) return { saisie: q, statut: 'hors périmètre', adresse_reconnue: G.hors, perimetre: 'Paris et Métropole du Grand Paris (130 communes)' };
@@ -135,7 +143,9 @@ async function adresse(q, opts = {}) {
   if (par) { out.echelle = 'parcelle (« parcelle » réunit tous ses bâtiments ; « indicateurs » et « valeurs » décrivent le bâtiment situé à l\'adresse)'; out.parcelle = opts.court ? (({ liste, ...p }) => p)(par) : par; }
   else out.echelle = 'bâtiment (la carte présente par défaut la parcelle, qui peut réunir plusieurs bâtiments)';
   if (G.autres && G.autres.length) out.autres_communes_possibles = { note: 'Commune non précisée dans la saisie : cette voie existe aussi dans d\'autres communes. Préciser la commune après une virgule.', communes: G.autres };
-  if (opts.walk !== false && row.lon) out.metro_rer_a_pied = await walk(row.lon, row.lat, c);
+  const [W, idr] = await Promise.all([opts.walk !== false && row.lon ? walk(row.lon, row.lat, c) : null, !opts.court && row.lon ? rnb(row.lon, row.lat) : null]);
+  if (!opts.court) { const I = { rnb: idr, rnb_fiche: idr ? 'https://rnb.beta.gouv.fr/carte?q=' + idr : null, bdnb: out.valeurs.identifiant_bdnb || null, parcelle: par && par.reference || null }; if (I.rnb || I.bdnb || I.parcelle) out.identifiants = Object.fromEntries(Object.entries(I).filter(([, v]) => v)); }
+  if (W) out.metro_rer_a_pied = W;
   out.sources = 'https://' + opts.host + '/sources';
   out.editeur = 'Paris-graphie, Bouchaud Architectes (https://www.bouchaudarchitectes.com/hors-piste/paris-graphie)';
   out.avertissement = 'Données ouvertes, rattachements approximatifs ; surface de plancher et indice de vacance sont des estimations. Vérifier sur les sources.';
@@ -175,7 +185,7 @@ function valeurs(r) {
     niveaux: num(r['Niveaux']), emprise_au_sol_m2: num(r['Emprise au sol (m²)']), surface_plancher_min_m2: sp[0] ?? null, surface_plancher_max_m2: sp[1] ?? null,
     dpe_energie: /^[A-G]$/.test(r['DPE, étiquette énergie'] || '') ? r['DPE, étiquette énergie'] : null, dpe_climat: /^[A-G]$/.test(r['DPE, étiquette climat (GES)'] || '') ? r['DPE, étiquette climat (GES)'] : null,
     plafond_plu_m: num(r['Plafond de hauteur du PLU']), suspicion_vacance_sur_5: typeof r['Suspicion de vacance (sur 5)'] === 'number' ? r['Suspicion de vacance (sur 5)'] : null,
-    siren_proprietaire: r['SIREN du propriétaire'] || null, longitude: r.lon ?? null, latitude: r.lat ?? null
+    siren_proprietaire: r['SIREN du propriétaire'] || null, identifiant_bdnb: r['Identifiant BDNB (groupe de bâtiments)'] || null, longitude: r.lon ?? null, latitude: r.lat ?? null
   };
   return Object.fromEntries(Object.entries(V).filter(([, v]) => v !== null));
 }
@@ -280,7 +290,7 @@ const OPENAPI = host => {
   const valeurs = { type: 'object', description: 'Indicateurs en nombres, à clés stables (une clé absente = valeur inconnue).', properties: {
     annee_construction: int, hauteur_mediane_m: num, hauteur_maximale_m: num, niveaux: int, emprise_au_sol_m2: num, surface_plancher_min_m2: num, surface_plancher_max_m2: num,
     dpe_energie: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] }, dpe_climat: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] }, plafond_plu_m: num,
-    suspicion_vacance_sur_5: int, siren_proprietaire: str, longitude: num, latitude: num } };
+    suspicion_vacance_sur_5: int, siren_proprietaire: str, identifiant_bdnb: { type: 'string', description: 'Identifiant du groupe de bâtiments dans la BDNB (CSTB).' }, longitude: num, latitude: num } };
   const parcelle = { type: 'object', description: 'Parcelle cadastrale de l\'immeuble et bilan de tous ses bâtiments.', properties: {
     reference: { type: 'string', description: 'Identifiant cadastral à 14 caractères.' }, section: str, numero: str, code_commune: str, contenance_m2: num, nombre_de_batiments: int, emprise_batie_m2: num,
     part_batie: { type: 'number', description: 'Emprise bâtie rapportée à la contenance (0 à 1).' }, surface_plancher_min_m2: num, surface_plancher_max_m2: num, annee_construction_min: int, annee_construction_max: int,
@@ -288,7 +298,7 @@ const OPENAPI = host => {
     liste: { type: 'array', description: 'Les bâtiments de la parcelle, du plus grand au plus petit (40 au plus). Absente de /adresses.', items: { type: 'object', properties: { batiment: int, a_l_adresse: { type: 'boolean' }, adresses: str, usage: str, valeurs: { $ref: '#/components/schemas/Valeurs' } } } } } };
   const immeuble = { type: 'object', required: ['saisie', 'statut'], properties: {
     saisie: str, statut: { type: 'string', description: '« ok », « ok (numéro voisin) », « hors périmètre », « adresse introuvable… », « voie absente des données », « aucun bâtiment rattaché à cette adresse ».' },
-    adresse: str, commune: str, territoire: str, geocodage: { type: 'object', properties: { score: num, source: str } }, batiment: int, echelle: str, carte: { type: 'string', format: 'uri' },
+    adresse: str, commune: str, territoire: str, identifiants: { type: 'object', description: 'Identifiants du bâtiment dans les référentiels nationaux, pour croiser avec d\'autres bases. Absent de /adresses.', properties: { rnb: { type: 'string', description: 'Référentiel national des bâtiments (bâtiment le plus proche du point, 10 m au plus).' }, rnb_fiche: { type: 'string', format: 'uri' }, bdnb: str, parcelle: str } }, geocodage: { type: 'object', properties: { score: num, source: str } }, batiment: int, echelle: str, carte: { type: 'string', format: 'uri' },
     indicateurs: { type: 'object', description: 'Libellés de la carte pour le bâtiment situé à l\'adresse.', additionalProperties: true }, valeurs: { $ref: '#/components/schemas/Valeurs' }, parcelle: { $ref: '#/components/schemas/Parcelle' },
     metro_rer_a_pied: { type: 'array', items: { type: 'object', properties: { station: str, distance_a_pied_m: int, temps_a_pied_min: int, calcul: str } } },
     numeros_les_plus_proches: { type: 'array', items: str }, autres_communes_possibles: { type: 'object', additionalProperties: true }, sources: { type: 'string', format: 'uri' }, editeur: str, avertissement: str } };

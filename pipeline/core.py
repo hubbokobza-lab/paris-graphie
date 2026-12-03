@@ -17,6 +17,25 @@ NARR = T.NARR       # nombre de fichiers arr_XX (arrondissements à Paris, commu
 LON0, LAT0, Q = T.LON0, T.LAT0, 5e-6
 KX = 111320 * math.cos(math.radians(LAT0)); KY = 110574
 DT = {'B': 'u1', 'H': '<u2', 'h': '<i2', 'I': '<u4'}
+
+
+# Encodage des flux de data.json (4e élément de H.streams, absent = octets bruts) : le fichier pèse environ 14 % de moins.
+#   'p' : octets rangés par plan (tous les octets de poids faible, puis les suivants) ; 'z' : entiers signés en zigzag, puis par plan.
+# La page (static/src/01-socle.js) décode de même. L'encodage retenu pour chaque flux est le plus court après compression.
+def _plans(a, sz): v = a.view('u1').reshape(-1, sz); return b''.join(v[:, i].tobytes() for i in range(sz))
+def encode(a, t):
+    import zlib
+    raw = a.tobytes(); sz = a.dtype.itemsize
+    if sz == 1 or not len(a): return ('', raw)
+    C = [('', raw), ('p', _plans(a, sz))]
+    if t == 'h': i = a.astype('i4'); C.append(('z', _plans((((i << 1) ^ (i >> 15)) & 0xFFFF).astype('<u2'), 2)))
+    return min(C, key=lambda c: len(zlib.compress(c[1], 6)))
+def decode(raw, o, t, n, c):
+    d = np.dtype(DT[t]); sz = d.itemsize
+    if not c: return np.frombuffer(raw, dtype=d, count=n, offset=o).copy()
+    u = np.frombuffer(raw, dtype='u1', count=n * sz, offset=o).reshape(sz, n).T.copy().view('<u%d' % sz).reshape(n)
+    if c == 'z': i = u.astype('i4'); return ((i >> 1) ^ -(i & 1)).astype(d)
+    return u.astype(d)
 UA = {'User-Agent': 'paris-graphie-maj/1.0 (+https://hubbokobza-lab.github.io/paris-graphie/)'}
 
 def log(*a): print(time.strftime('%H:%M:%S'), *a, flush=True)
@@ -90,8 +109,8 @@ class State:
     def load(self, d):
         raw = gzip.decompress(open(os.path.join(d, 'data.json'), 'rb').read())
         hl = struct.unpack('<I', raw[:4])[0]; H = json.loads(raw[4:4 + hl]); o = 4 + hl
-        for k, t, n in H.pop('streams'):
-            a = np.frombuffer(raw, dtype=DT[t], count=n, offset=o).copy(); o += a.nbytes; self.S[k] = (t, a)
+        for k, t, n, *c in H.pop('streams'):
+            a = decode(raw, o, t, n, c[0] if c else ''); o += a.nbytes; self.S[k] = (t, a)
         self.H.update(H)
         for a in range(NARR):
             p = os.path.join(d, 'arr_%02d.json' % a)
@@ -102,8 +121,9 @@ class State:
         os.makedirs(d, exist_ok=True)
         H = dict(self.H)
         if not T.PARIS: H['ov'] = sorted(f[3:-5] for f in self.files if f.startswith('ov_') and f.endswith('.json'))   # calques présents (le front masque les autres)
-        hj = json.dumps(dict(H, streams=[[k, t, len(a)] for k, (t, a) in self.S.items()])).encode()
-        body = b''.join(a.astype(np.dtype(DT[t])).tobytes() for k, (t, a) in self.S.items())
+        E = [(k, t, len(a)) + encode(a.astype(np.dtype(DT[t])), t) for k, (t, a) in self.S.items()]
+        hj = json.dumps(dict(H, streams=[[k, t, n] + ([c] if c else []) for k, t, n, c, _ in E])).encode()
+        body = b''.join(e[4] for e in E)
         open(os.path.join(d, 'data.json'), 'wb').write(gzip.compress(struct.pack('<I', len(hj)) + hj + body, 9))
         for a, v in self.arr.items():
             open(os.path.join(d, 'arr_%02d.json' % a), 'wb').write(gzip.compress(json.dumps(v, ensure_ascii=False, separators=(',', ':')).encode(), 9))

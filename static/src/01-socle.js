@@ -18,6 +18,12 @@ const hl=new DataView(buf).getUint32(0,true);
 const H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl)));
 const TY={B:[Uint8Array,1],H:[Uint16Array,2],h:[Int16Array,2],I:[Uint32Array,4]};
 const S={};let off=4+hl;
-for(const [k,t,n] of H.streams){const [C,sz]=TY[t];S[k]=new C(buf.slice(off,off+n*sz));off+=n*sz;}
+/* flux bruts, ou rangés par plan d'octets ('p'), ou signés en zigzag puis par plan ('z') : voir encode() dans pipeline/core.py */
+for(const [k,t,n,c] of H.streams){const [C,sz]=TY[t];
+ if(!c||sz===1){S[k]=new C(buf.slice(off,off+n*sz));off+=n*sz;continue;}
+ const r=new Uint8Array(buf,off,n*sz),a=new C(n);off+=n*sz;
+ if(sz===2){if(c==='z')for(let i=0;i<n;i++){const u=r[i]|r[n+i]<<8;a[i]=(u>>>1)^-(u&1);}else for(let i=0;i<n;i++)a[i]=r[i]|r[n+i]<<8;}
+ else for(let i=0;i<n;i++)a[i]=(r[i]|r[n+i]<<8|r[2*n+i]<<16|r[3*n+i]<<24)>>>0;
+ S[k]=a;}
 const N=H.n;
 

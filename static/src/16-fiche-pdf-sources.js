@@ -60,7 +60,13 @@ function renderSrc(){const b=$('#srct');if(!b)return;b.innerHTML='<div style="ma
 getJson('sources.json').then(j=>{SRCD=j||{};renderSrc();}).catch(()=>renderSrc());
 function bldCenter(s){const wx=(bbox[4*s]+bbox[4*s+2])/2,wy=(bbox[4*s+1]+bbox[4*s+3])/2;return [H.lon0+wx/(H.q*111320*Math.cos(H.lat0*Math.PI/180))*H.q,H.lat0+wy/(H.q*110574)*H.q];}
 function llToW(lo,la){return [(lo-H.lon0)*111320*Math.cos(H.lat0*Math.PI/180),(la-H.lat0)*110574];}
-function bldLonLat(s){const wx=(bbox[4*s]+bbox[4*s+2])/2,wy=(bbox[4*s+1]+bbox[4*s+3])/2;return [H.lon0+wx/(111320*Math.cos(H.lat0*Math.PI/180)),H.lat0+wy/110574];}
+/* point de référence d'un bâtiment (lien ?b=, API) : le centre de son rectangle englobant s'il tombe dans le bâtiment,
+   sinon le centre de son plus grand triangle (bâtiment en L, en U, à cour : le centre du rectangle tombe chez le voisin ou dans la cour) */
+function bldPt(s){let wx=(bbox[4*s]+bbox[4*s+2])/2,wy=(bbox[4*s+1]+bbox[4*s+3])/2;
+ if(pick(wx,wy)!==s){let best=0;for(let i=triS[s];i<triS[s+1];i+=3){const a=idx[i],b=idx[i+1],c=idx[i+2],ar=Math.abs((pos[2*b]-pos[2*a])*(pos[2*c+1]-pos[2*a+1])-(pos[2*c]-pos[2*a])*(pos[2*b+1]-pos[2*a+1]));
+   if(ar>best){best=ar;wx=(pos[2*a]+pos[2*b]+pos[2*c])/3;wy=(pos[2*a+1]+pos[2*b+1]+pos[2*c+1])/3;}}}
+ return [wx,wy];}
+function bldLonLat(s){const [wx,wy]=bldPt(s);return [H.lon0+wx/(111320*Math.cos(H.lat0*Math.PI/180)),H.lat0+wy/110574];}
 const OPD='https://opendata.paris.fr/explore/dataset/',
  dossUrl=n=>{const y=+(n.split(' ')[3]||0),rec=y>=24&&y<=40;return OPD+(rec?'dossiers-recents-durbanisme':'autorisations-durbanisme-h')+'/table/?q='+encodeURIComponent('"'+n+'"');},
  banUrl=(a,arr)=>'https://api-adresse.data.gouv.fr/search/?limit=1&q='+encodeURIComponent(GPX?a+' '+unitName(arr):a+' 750'+String(arr||0).padStart(2,'0')+' Paris');
