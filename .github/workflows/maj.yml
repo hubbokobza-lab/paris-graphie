@@ -203,3 +203,59 @@ jobs:
           EOF
           python "$GITHUB_WORKSPACE/pipeline/site_publie.py" inventaire .
           npx --yes wrangler@4 pages deploy . --project-name paris-graphie --branch main --commit-message "Données du $(date -u +%F)" --commit-dirty=true
+
+  # Version datée de la semaine : après la publication du lundi (ou d'un recalcul lancé à la main), les données des quatre cartes
+  # sont déposées dans une « release » GitHub nommée d'après la semaine (2026-S49) : un GeoPackage par carte (contours et
+  # indicateurs, pour QGIS) et l'export complet en CSV. Les versions passées restent téléchargeables : on peut citer une
+  # version figée et comparer deux dates. Rien ici ne touche au site.
+  version:
+    name: Version de la semaine
+    needs: maj
+    if: ${{ !cancelled() && needs.maj.result == 'success' && github.event_name != 'push' && github.event.inputs.mode != 'site' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Données publiées des quatre cartes
+        run: |
+          B=https://paris-graphie.pages.dev
+          for c in 75 92 93 94; do
+            P=$c/; [ $c = 75 ] && P=
+            mkdir -p ../v/$c/api
+            curl -sSf --retry 4 -o ../v/$c/data.json $B/${P}data.json
+            curl -sSf --retry 4 -o ../v/$c/api/immeubles.csv.gz $B/${P}api/immeubles.csv.gz
+          done
+
+      - name: GeoPackage de chaque carte, relu par GDAL
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq gdal-bin
+          mkdir -p ../depot
+          for c in 75 92 93 94; do
+            PG_CARTE=$c python pipeline/export_sig.py ../v/$c ../depot/paris-graphie-$c.gpkg
+            ogrinfo -so ../depot/paris-graphie-$c.gpkg immeubles | grep -E "Feature Count|Geometry|Extent"
+            ( cd ../depot && zip -q -9 paris-graphie-$c.gpkg.zip paris-graphie-$c.gpkg && rm paris-graphie-$c.gpkg )
+            cp ../v/$c/api/immeubles.csv.gz ../depot/paris-graphie-$c-immeubles.csv.gz
+          done
+          ls -la ../depot
+
+      - name: Dépôt de la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(date -u +%G-S%V)
+          N="Données publiées le $(date -u +%d/%m/%Y) sur https://paris-graphie.bouchaudarchitectes.com/ (cartes 75, 92, 93, 94). Par carte : un GeoPackage (contours des bâtiments et indicateurs, à ouvrir dans QGIS) et l'export complet en CSV. Sources et licences : https://paris-graphie.bouchaudarchitectes.com/api/sources.json"
+          if gh release view "$V" >/dev/null 2>&1; then
+            gh release upload "$V" ../depot/* --clobber
+          else
+            gh release create "$V" ../depot/* --title "Paris-graphie, semaine $V" --notes "$N"
+          fi

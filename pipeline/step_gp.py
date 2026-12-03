@@ -551,7 +551,6 @@ def regh_fichier():
     """ov_regh.json : règles de hauteur des PLU et PLUi transcrites (PLU-Grand-Paris/<document>/regles_hauteur/regles_*_zones.json),
     pour les gabarits de l'outil Coupe. « r » : les règles ; « f » : [indice de règle, '', contours] par secteur du zonage, les
     périmètres de hauteur spécifique en tête (ils priment sur l'indice du secteur). Ce n'est pas un calque du menu (pas dans H.ov)."""
-    import glob
     from shapely.geometry import shape
     Z = T.zone_ll(); R, F, docs = [], [], []
     loc = lambda g: shapely.transform(g, lambda a: np.c_[(a[:, 0] - LON0) * KX, (a[:, 1] - LAT0) * KY])
