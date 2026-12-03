@@ -549,7 +549,7 @@ def trot(st):
 
 def regh_fichier():
     """ov_regh.json : règles de hauteur des PLU et PLUi transcrites (PLU-Grand-Paris/<document>/regles_hauteur/regles_*_zones.json),
-    pour les gabarits de l'outil Coupe. « r » : les règles ; « f » : [indice de règle, '', contours] par secteur du zonage, les
+    pour les gabarits de l'outil Coupe. Une règle qui porte « nt » (réserve sur sa valeur) n'est pas tracée : la coupe en donne le texte et le lien. « r » : les règles ; « f » : [indice de règle, '', contours] par secteur du zonage, les
     périmètres de hauteur spécifique en tête (ils priment sur l'indice du secteur). Ce n'est pas un calque du menu (pas dans H.ov)."""
     from shapely.geometry import shape
     Z = T.zone_ll(); R, F, docs = [], [], []
@@ -559,11 +559,14 @@ def regh_fichier():
     L.update({os.path.basename(f): f for f in glob.glob(os.path.join(os.path.dirname(T.SRC), '..', 'PLU-Grand-Paris', '*', 'regles_hauteur', 'regles_*_zones.json'))})
     for f in sorted(L.values()):
         J = json.load(open(f)); n0 = len(R); n = 0; per = []
-        for r in J['regles']: R.append(dict(r, d=J['nom']))
+        u = {'u': J['url']} if J.get('url') else {}      # règlement écrit sur le Géoportail de l'urbanisme : la coupe y renvoie, à la page de la règle
+        for r in J['regles']: R.append(dict(r, d=J['nom'], **u))
         for q in J.get('perimetres', []):
             g = shape(q['g'])
             if not Z.contains(g.representative_point()): continue      # secteur de cette carte (pas un simple contact en limite)
-            R.append({'n': 'Périmètre de hauteur spécifique', 'ht': q['ht'], 't': '%g m (périmètre de hauteur spécifique du %s)' % (q['ht'], J.get('plan', 'règlement graphique')), 'd': J['nom'], 'per': 1})
+            pl_ = J.get('plan', 'règlement graphique')
+            if 'ht' in q: R.append(dict({'n': 'Périmètre de hauteur spécifique', 'ht': q['ht'], 't': '%g m (périmètre de hauteur spécifique du %s)' % (q['ht'], pl_), 'd': J['nom'], 'per': 1}, **u))
+            else: R.append(dict({'n': 'Périmètre du %s' % pl_, 't': q['nt'], 'nt': q['nt'], 'd': J['nom'], 'per': 1}, **u))      # valeur non chiffrée : rien n'est tracé à l'intérieur
             ps = paths(loc(g), 0.3)
             if ps: per.append([len(R) - 1, '', ps])
         zs = []
