@@ -9,6 +9,10 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ## 2026-12-03
 
 ### Ajouté
+- **Servitudes d'utilité publique** : nouveau calque (monuments et sites, réseaux d'énergie, risques, transport, télécommunications), lu sur le Géoportail de l'urbanisme, mis à jour chaque mois. Seules les servitudes versées au Géoportail y figurent : la liste n'est pas exhaustive.
+- **Export pour QGIS** : chaque semaine, une version nommée par l'année et la semaine (ex. `2026-S49`) est déposée sur GitHub (onglet Releases) avec, par carte, un GeoPackage des immeubles (contours et toutes les colonnes) et l'export CSV complet.
+- **Étiquettes DPE** dans la fiche : la lettre est affichée dans sa couleur réglementaire.
+- **Paris-graphie pour Revit** (`revit/`) : script Python qui importe volumes, terrain et cadastre autour d'une adresse de Paris. Version 0.1, pas encore essayée dans Revit.
 - **Mentions légales** : page `mentions-legales.html` (éditeur, hébergeur, données personnelles, licences), liée au bas de la carte.
 - Page allégée : le JavaScript est réduit à la publication (477 → 407 Ko avant compression).
 - **Comparaison d'immeubles** : bouton « Comparer » dans la fiche ; jusqu'à 6 immeubles gardés dans le navigateur d'une visite à l'autre, tableau côte à côte (lignes différentes en gras), repères sur la carte, export CSV.
@@ -40,6 +44,8 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 - Coupe AA′ hors Paris : la surface de nivellement d'îlot (notion du PLU de Paris) n'est plus tracée ; la légende décrit les règles du PLU ou du PLUi de la commune, ou signale qu'il n'est pas encore transcrit.
 
 ### Corrigé
+- Prix au m² des ventes : calculé seulement quand toute la vente porte sur le même immeuble (une vente à cheval sur plusieurs immeubles donnait un prix faux).
+- Établissements Sirene : le premier immeuble d'une carte ne pouvait pas recevoir d'établissement par rattachement au voisin.
 - **API et MCP, adresses hors Paris** : « rue de Paris, Montreuil » désignait la rue de Montreuil à Paris (11e). La commune écrite après la virgule (ou après la voie) l'emporte désormais ; la même règle s'applique à la recherche de la carte et à l'analyse d'une liste d'adresses.
 - **API et MCP, adresses hors périmètre** : une adresse située hors de Paris et des 130 communes du Grand Paris (« 1 rue de la République, Lyon ») répondait « ok » sur une rue homonyme. Elle répond maintenant « hors périmètre » ; une adresse introuvable ne retombe plus sur une voie sans rapport.
 - API : quand le géocodeur ne rend que la voie (abréviation « bd », arrondissement écrit « 9e »), le numéro saisi est cherché dans les données de la voie ; `gp.json` n'est plus figé sur « Paris seul » après un échec passager de lecture.

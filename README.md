@@ -147,6 +147,9 @@ Les changements visibles pour les utilisateurs de la carte et de l'API sont cons
 - Le JavaScript de la page est réduit par [esbuild](https://esbuild.github.io/) à la construction quand il est installé (le robot l'installe) ; sans lui, la page est publiée telle quelle. `PG_MIN=0` désactive la réduction.
 - `api-worker/` : l'API (Cloudflare Worker), sa configuration (`wrangler.toml`) et ses tests (`node api-worker/test.mjs`).
 - `gp/` : le Grand Paris (découpage des cartes et contours des communes dans `index/`, scripts de téléchargement et d'assemblage dans `scripts/`, règles de hauteur transcrites dans `regles/`).
+- `archicad/` et `revit/` : les scripts d'import du contexte dans ArchiCAD et dans Revit (ce dernier en version 0.1, pas encore essayé dans Revit).
+- `pipeline/export_sig.py` : le GeoPackage par carte pour QGIS, déposé chaque semaine dans les [versions du dépôt](https://github.com/hubbokobza-lab/paris-graphie/releases) (nommées par année et semaine, ex. `2026-S49`), avec l'export CSV complet.
+- Lint : `ruff` (erreurs réelles seulement) et `node --check`, lancés par `tests.yml`.
 - [EXPLOITATION.md](EXPLOITATION.md) : que faire quand le robot échoue, comment revenir à une version précédente.
 
 ## Audience
