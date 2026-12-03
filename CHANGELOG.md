@@ -19,6 +19,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 - Coupe AA′ hors Paris : la surface de nivellement d'îlot (notion du PLU de Paris) n'est plus tracée ; la légende décrit les règles du PLU ou du PLUi de la commune, ou signale qu'il n'est pas encore transcrit.
 
 ### Corrigé
+- Cartes voisines : leur nom reste à un point fixe de la carte au lieu de se replacer (et de sauter) à chaque déplacement de la vue ; il s'affiche quand ce point est à l'écran.
 - Cartes du Grand Paris : le titre de l'onglet reste celui du référencement (« Paris-graphie : immeubles des Hauts-de-Seine… ») au lieu d'être remplacé au chargement ; le bouton de recadrage ne dit plus « Recadrer sur Paris ».
 
 ## 2026-12-02
