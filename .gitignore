@@ -5,3 +5,7 @@ __pycache__/
 /index.html
 /llms.txt
 /api/
+
+# caches de calcul des cartes du Grand Paris
+/work/raw/9[1-5]/
+/api-worker/.wrangler/

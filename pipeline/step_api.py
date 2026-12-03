@@ -19,6 +19,7 @@ def run(site, base='https://paris-graphie.bouchaudarchitectes.com/'):
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     d = os.path.join(site, 'api', 'voies'); os.makedirs(d, exist_ok=True)
     idx = []; nb = 0
+    vus, cols, tmp = set(), ['batiment'], open(os.path.join(site, 'api', '_immeubles.jsonl'), 'w', encoding='utf-8')      # export complet : une ligne par bâtiment
     with sync_playwright() as p:
         br = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'])
         pg = br.new_page(viewport={'width': 1200, 'height': 800})
@@ -40,6 +41,12 @@ def run(site, base='https://paris-graphie.bouchaudarchitectes.com/'):
                     for k in r:
                         if k not in K and k not in DROP: K.append(k)
                 bat = {b: [r.get(k) for k in K] for b, r in v['batiments'].items()}
+                for b, r in v['batiments'].items():
+                    if b in vus: continue
+                    vus.add(b); r = {k: x for k, x in r.items() if k not in DROP and x not in (None, '')}
+                    for k in r:
+                        if k not in cols: cols.append(k)
+                    tmp.write(json.dumps(dict(r, batiment=int(b)), ensure_ascii=False) + '\n')
                 D = {'voie': v['voie']}
                 if com: D['commune'] = com
                 D.update({'carte': base, 'sources': base + 'api/sources.json', 'licence': 'données ouvertes (ODbL ou Licence Ouverte selon le producteur), voir sources', 'numeros': v['numeros'], 'champs': K, 'batiments': bat})
@@ -50,12 +57,25 @@ def run(site, base='https://paris-graphie.bouchaudarchitectes.com/'):
             i += step
         br.close()
     srv.shutdown()
+    tmp.close(); export(site, cols)
     json.dump(dict({'maj': time.strftime('%Y-%m-%d')}, **SRCS), open(os.path.join(site, 'api', 'sources.json'), 'w'), ensure_ascii=False, indent=1)
     json.dump({'maj': time.strftime('%Y-%m-%d'), 'sources': base + 'api/sources.json', 'voies': idx}, open(os.path.join(site, 'api', 'voies.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     if any(len(x) > 2 for x in idx):
         lots(site); print('accès IA (carte %s) : %d voies, %d bâtiments' % (base, len(idx), nb), flush=True); return   # carte du Grand Paris : llms.txt est celui de la racine
     open(os.path.join(site, 'llms.txt'), 'w').write(LLMS.replace('{B}', base).replace('{N}', str(len(idx))).replace('{D}', time.strftime('%Y-%m-%d')))
     print('accès IA : %d voies, %d bâtiments' % (len(idx), nb), flush=True)
+
+def export(site, cols):
+    """api/immeubles.csv.gz : tous les bâtiments de l'accès par voie (immeubles adressés et autres bâtiments de leurs parcelles),
+    une ligne par bâtiment, mêmes colonnes que les fichiers par voie. Pour les analyses d'ensemble (tableur, pandas, DuckDB, QGIS).
+    « batiment » est le rang du bâtiment dans la carte du jour : il change d'une semaine à l'autre ; joindre par parcelle ou par coordonnées."""
+    import csv, gzip
+    a = os.path.join(site, 'api'); t = os.path.join(a, '_immeubles.jsonl'); n = 0
+    with gzip.open(os.path.join(a, 'immeubles.csv.gz'), 'wt', encoding='utf-8', newline='', compresslevel=9) as g:
+        w = csv.DictWriter(g, fieldnames=cols, extrasaction='ignore'); w.writeheader()
+        for l in open(t, encoding='utf-8'): w.writerow(json.loads(l)); n += 1
+    os.remove(t)
+    print('export complet : %d bâtiments, %d colonnes, %.1f Mo' % (n, len(cols), os.path.getsize(os.path.join(a, 'immeubles.csv.gz')) / 1e6), flush=True)
 
 def lots(site, taille=500000):
     """Regroupe api/voies/<commune>--<voie>.json en api/lots/<commune>-<n>.json (paquets d'environ `taille` octets par commune).
@@ -114,6 +134,8 @@ Hors de Paris, certaines couches propres à la Ville de Paris n'existent pas (PL
 
 ## Interroger une adresse sans navigateur (fichiers statiques)
 
+0. Export complet, une ligne par bâtiment (CSV compressé, mêmes colonnes que les fichiers par voie) : {B}api/immeubles.csv.gz
+   Grand Paris : {B}92/api/immeubles.csv.gz, {B}93/api/immeubles.csv.gz, {B}94/api/immeubles.csv.gz
 1. Index des voies de Paris ({N} voies) : {B}api/voies.json, liste de [nom de la voie, identifiant].
 2. Fichier d'une voie : {B}api/voies/<identifiant>.json, par exemple {B}api/voies/rue-de-rivoli.json
    L'identifiant est le nom de la voie en minuscules, sans accents, mots séparés par des tirets.

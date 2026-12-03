@@ -75,9 +75,14 @@ Règles d'usage pour un assistant ou un programme :
 | `/adresses?q=adresse 1\|adresse 2` | jusqu'à 10 adresses |
 | `/voie?nom=rue Laffitte` | tous les bâtiments d'une voie |
 | `/sources` | sources, producteur de chaque indicateur, dates d'extraction |
-| `/mcp` | serveur MCP (outils `immeuble_paris`, `immeubles_paris`, `sources_paris_graphie`) |
+| `/openapi.json` | description OpenAPI 3.1 de l'API |
+| `/mcp` | serveur MCP (outils `immeuble_paris`, `immeubles_paris`, `voie_paris_graphie`, `sources_paris_graphie`) |
 
-Chaque réponse porte `indicateurs` (les libellés de la carte, souvent en classes) et `valeurs` (les mêmes grandeurs en nombres, à clés stables : `annee_construction`, `hauteur_maximale_m`, `niveaux`, `emprise_au_sol_m2`, `surface_plancher_min_m2`…). L'API répond à l'échelle du bâtiment ; la carte présente par défaut la parcelle, qui peut réunir plusieurs bâtiments.
+Les mêmes points d'accès existent sous `/v1/` (`/v1/adresse?q=…`) : adresse figée, à préférer dans un programme.
+
+Export complet, une ligne par bâtiment (CSV compressé, mêmes colonnes que les fichiers par voie) : `https://paris-graphie.bouchaudarchitectes.com/api/immeubles.csv.gz` pour Paris, `/92/api/immeubles.csv.gz`, `/93/…`, `/94/…` pour le Grand Paris.
+
+Chaque réponse porte `indicateurs` (les libellés de la carte, souvent en classes) et `valeurs` (les mêmes grandeurs en nombres, à clés stables : `annee_construction`, `hauteur_maximale_m`, `niveaux`, `emprise_au_sol_m2`, `surface_plancher_min_m2`…). L'API répond à l'échelle de la parcelle, comme la carte : `parcelle` donne la référence cadastrale, la contenance, l'emprise bâtie, la surface de plancher et la liste de tous les bâtiments de la parcelle ; `indicateurs` et `valeurs` décrivent le bâtiment situé à l'adresse.
 
 L'API lit les fichiers publiés chaque semaine par le robot (dossier `api/` du site). Son code est dans `api-worker/` ; il est déployé par le robot `.github/workflows/api.yml` à chaque modification de ce dossier.
 
@@ -119,7 +124,8 @@ Les indicateurs suivants sont calculés par Paris-graphie (ils figurent aussi da
 Le robot GitHub Actions (`.github/workflows/maj.yml`) recalcule le site et le publie sur Cloudflare Pages (`paris-graphie.bouchaudarchitectes.com`). Le robot `.github/workflows/api.yml` déploie l'API (`api-worker/`) à chaque modification de son code.
 
 - **Chaque lundi** : autorisations d'urbanisme, dossiers récents et Commission du Vieux Paris (Ville de Paris), adresses (BAN), projets de l'agence, accès pour les IA. Sirene chaque mois, propriétaires tous les 90 jours.
-- **Chaque trimestre** (3 janvier, avril, juillet, octobre) : reconstruction complète.
+- **Chaque lundi aussi, les trois cartes du Grand Paris** (`/92/`, `/93/`, `/94/`) : adresses, autorisations d'urbanisme (Sitadel), projets de l'agence, accès pour les IA, et selon leur échéance ventes (DVF), Sirene, propriétaires, réseaux de chaleur, bâti cadastral. Une carte en échec garde sa version en ligne. Les étapes de fond du Grand Paris (bâti Apur, zonage des PLU et PLUi, BDNB, végétation) se calculent sur le poste de l'agence, où sont les documents d'urbanisme : voir [gp/LISEZMOI.md](gp/LISEZMOI.md).
+- **Chaque trimestre** (3 janvier, avril, juillet, octobre) : reconstruction complète de Paris.
 - **À chaque modification de l'interface** (`static/`) : nouvelle page seulement, sur les données déjà publiées (quelques secondes).
 - **À la demande** : onglet *Actions* > *Mise à jour des données* > *Run workflow*, puis choisir `weekly`, `full` ou `site`.
 
@@ -135,8 +141,10 @@ Les changements visibles pour les utilisateurs de la carte et de l'API sont cons
 
 - `pipeline/` : les scripts (un module `step_*.py` par famille de données, `run.py` pour le registre des étapes, `engine.py` pour leur exécution, `smoke.py` pour le contrôle avant publication).
 - `static/` : la page (`page.html`, feuille de style et code dans `src/`, un fichier par domaine : socle, géométrie, critères, légende et panneau, WebGL, libellés, héliodon, interactions, fiche, calques superposés, exports, PDF vectoriel, coupe, DXF, recherche, fiche PDF, analyse et API, tutoriel ; assemblés dans l'ordre des noms par `pipeline/step_site.py`), méthodologie `methodes.json`, atlas historique calé, relief, fonds.
-- `tests/` : batterie de tests de bout en bout (`python tests/batterie.py <copie du site>`).
-- `api-worker/` : l'API (Cloudflare Worker).
+- `tests/` : batterie de tests de bout en bout (`python tests/batterie.py <copie du site>`), lancée par le robot `.github/workflows/tests.yml` sur chaque demande de fusion.
+- `api-worker/` : l'API (Cloudflare Worker), sa configuration (`wrangler.toml`) et ses tests (`node api-worker/test.mjs`).
+- `gp/` : le Grand Paris (découpage des cartes et contours des communes dans `index/`, scripts de téléchargement et d'assemblage dans `scripts/`, règles de hauteur transcrites dans `regles/`).
+- [EXPLOITATION.md](EXPLOITATION.md) : que faire quand le robot échoue, comment revenir à une version précédente.
 
 ## Audience
 

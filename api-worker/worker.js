@@ -196,7 +196,9 @@ const DOC = host => ({
     ['https://' + host + '/adresse?q=40 rue Laffitte']: 'un immeuble, avec distances à pied au métro et RER (ajouter &marche=0 pour les omettre)',
     ['https://' + host + '/adresses?q=12 rue de Rivoli|3 boulevard Haussmann']: 'jusqu\'à 10 adresses séparées par | (sans distances à pied)',
     ['https://' + host + '/voie?nom=rue Laffitte']: 'tous les bâtiments d\'une voie (Paris) ; hors Paris, ajouter la commune : /voie?nom=rue de Paris&commune=Montreuil',
+    [SITE + 'api/immeubles.csv.gz']: 'export complet de Paris, une ligne par bâtiment (CSV compressé) ; Grand Paris : ' + SITE + '92/api/immeubles.csv.gz, 93/…, 94/…',
     ['https://' + host + '/sources']: 'sources, producteur de chaque indicateur et dates d\'extraction',
+    ['https://' + host + '/v1/adresse?q=40 rue Laffitte']: 'les mêmes points d\'accès sous /v1/ : adresse figée, à préférer dans un programme',
     ['https://' + host + '/openapi.json']: 'description OpenAPI 3.1 de cette API (pour générer un client ou la brancher à un outil)',
     ['https://' + host + '/mcp']: 'serveur MCP (outils pour assistants IA, transport HTTP)'
   },
@@ -228,7 +230,7 @@ const OPENAPI = host => {
     openapi: '3.1.0',
     info: { title: 'API Paris-graphie', version: '1.2', description: 'Indicateurs des immeubles de Paris et de la Métropole du Grand Paris (130 communes), à l\'échelle de la parcelle et du bâtiment, à partir de données ouvertes mises à jour chaque semaine. Sans clé.',
       contact: { name: 'Bouchaud Architectes', email: 'h.bokobza@bouchaudarchitectes.com', url: 'https://www.bouchaudarchitectes.com/hors-piste/paris-graphie' }, license: { name: 'Données ouvertes (ODbL ou Licence Ouverte selon le producteur)', url: 'https://' + host + '/sources' } },
-    servers: [{ url: 'https://' + host }],
+    servers: [{ url: 'https://' + host + '/v1' }],
     paths: {
       '/adresse': { get: { operationId: 'immeuble', summary: 'Un immeuble par son adresse', parameters: [q('q', 'Adresse, par exemple « 40 rue Laffitte » ou « 24 rue de Paris, Montreuil ».'), q('marche', '0 pour omettre les distances à pied au métro et au RER.', false)],
         responses: { '200': rep('Immeuble trouvé.', { $ref: '#/components/schemas/Immeuble' }), '404': rep('Adresse hors périmètre, introuvable ou sans bâtiment rattaché (voir « statut »).', { $ref: '#/components/schemas/Immeuble' }), ...err } } },
@@ -248,6 +250,7 @@ const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const TOOLS = [
   { name: 'immeuble_paris', title: 'Immeuble (Paris et Grand Paris)', annotations: RO, description: 'Indicateurs d\'un immeuble de Paris ou de la Métropole du Grand Paris (130 communes) à partir de son adresse, à l\'échelle de la parcelle cadastrale (tous les bâtiments de la parcelle, bilan des surfaces) et du bâtiment situé à l\'adresse : année, hauteur, niveaux, surface de plancher estimée, usages, DPE, patrimoine, PLU, permis, occupants, propriétaires personnes morales, suspicion de vacance, métro et RER à pied. Avec les sources.', inputSchema: { type: 'object', properties: { adresse: { type: 'string', description: 'Adresse à Paris ou dans le Grand Paris, avec la commune hors Paris, ex. 40 rue Laffitte ou 24 rue de Paris, Montreuil' } }, required: ['adresse'] } },
   { name: 'immeubles_paris', title: 'Liste d\'immeubles (Paris et Grand Paris)', annotations: RO, description: 'Mêmes indicateurs pour une liste d\'adresses à Paris et dans le Grand Paris, mêlées (10 au plus par appel), sans distances à pied.', inputSchema: { type: 'object', properties: { adresses: { type: 'array', items: { type: 'string' } } }, required: ['adresses'] } },
+  { name: 'voie_paris_graphie', title: 'Voie (Paris et Grand Paris)', annotations: RO, description: 'Tous les bâtiments d\'une voie de Paris ou d\'une commune de la Métropole du Grand Paris : numéros, indicateurs de chaque bâtiment (colonnes dans « champs ») et parcelles. Hors de Paris, donner la commune.', inputSchema: { type: 'object', properties: { voie: { type: 'string', description: 'Nom de la voie, par exemple « rue Laffitte ».' }, commune: { type: 'string', description: 'Commune, obligatoire hors de Paris.' } }, required: ['voie'] } },
   { name: 'sources_paris_graphie', title: 'Sources de Paris-graphie', annotations: RO, description: 'Liste des sources de données, producteur de chaque indicateur et dates d\'extraction.', inputSchema: { type: 'object', properties: {} } }
 ];
 async function mcp(req, host) {
@@ -274,6 +277,10 @@ async function mcp(req, host) {
           if (!Array.isArray(L) || !L.length) return refus('Argument « adresses » manquant : un tableau d\'adresses en texte (10 au plus).');
           res = { resultats: await Promise.all(L.map(q => String(q).trim()).filter(Boolean).slice(0, 10).map(q => adresse(q, { host, walk: false, court: true }))) };
           if (L.length > 10) res.note = 'Seules les 10 premières adresses ont été traitées.';
+        } else if (P.name === 'voie_paris_graphie') {
+          if (typeof a.voie !== 'string' || !a.voie.trim()) return refus('Argument « voie » manquant : le nom d\'une voie, par exemple « rue Laffitte ».');
+          res = await voie(a.voie, typeof a.commune === 'string' ? a.commune : '');
+          if (!res) return refus('Voie introuvable. Hors de Paris, préciser la commune.');
         } else if (P.name === 'sources_paris_graphie') res = await site('api/sources.json');
         else return { jsonrpc: '2.0', id: r.id, error: { code: -32602, message: 'outil inconnu' } };
       } catch (e) { return refus('Erreur : ' + String(e && e.message || e)); }
@@ -287,6 +294,13 @@ async function mcp(req, host) {
   return J(out, 200, false);
 }
 
+// tous les bâtiments d'une voie ; hors de Paris, la commune donne la carte
+async function voie(n, cm = '') {
+  const G = await gp(), gc = cm && !/^paris\b/i.test(cm) ? await geocode(n + ', ' + cm) : null;
+  const cartes = !cm || /^paris\b/i.test(cm) ? ['75'] : gc && gc.carte && gc.carte !== '75' ? [gc.carte] : Object.keys(G.cartes).filter(c => c !== '75');
+  for (const c of cartes) { const V = await voieData(n, c, cm); if (V) return V; }
+  return null;
+}
 async function route(req, u, host, p) {
   if (p === '/') return J(DOC(host), 200, true, true);
   if (p === '/sources') { const S = await site('api/sources.json'); return S ? J(S) : J({ erreur: 'sources momentanément indisponibles' }, 503, false); }
@@ -294,10 +308,7 @@ async function route(req, u, host, p) {
   if (p === '/adresses') { const L = (u.searchParams.get('q') || '').split('|').map(s => s.trim()).filter(Boolean); if (!L.length) return J({ erreur: 'paramètre q manquant (adresses séparées par |)' }, 400); return J({ resultats: await Promise.all(L.slice(0, 10).map(q => adresse(q, { host, walk: false, court: true }))), ...(L.length > 10 ? { note: 'Seules les 10 premières adresses ont été traitées.' } : {}), sources: 'https://' + host + '/sources' }); }
   if (p === '/voie') {
     const n = u.searchParams.get('nom'), cm = u.searchParams.get('commune') || ''; if (!n) return J({ erreur: 'paramètre nom manquant' }, 400);
-    const G = await gp(), gc = cm && !/^paris\b/i.test(cm) ? await geocode(n + ', ' + cm) : null;   // la commune donne la carte
-    const cartes = !cm || /^paris\b/i.test(cm) ? ['75'] : gc && gc.carte && gc.carte !== '75' ? [gc.carte] : Object.keys(G.cartes).filter(c => c !== '75');
-    for (const c of cartes) { const V = await voieData(n, c, cm); if (V) return J(V); }
-    return J({ erreur: 'voie introuvable' }, 404);
+    const V = await voie(n, cm); return V ? J(V) : J({ erreur: 'voie introuvable' }, 404);
   }
   if (p === '/openapi.json') return J(OPENAPI(host));
   return J({ erreur: 'point d\'accès inconnu', aide: 'https://' + host + '/' }, 404);
@@ -305,7 +316,7 @@ async function route(req, u, host, p) {
 
 export default {
   async fetch(req, env, ctx) {
-    const u = new URL(req.url), host = u.host, p = u.pathname.replace(/\/+$/, '') || '/';
+    const u = new URL(req.url), host = u.host, p = u.pathname.replace(/^\/v1(?=\/|$)/, '').replace(/\/+$/, '') || '/';   // /v1/… : même API, adresse figée pour les programmes
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     try {
       if (env && env.LIMITE && p !== '/') {          // limite de débit par adresse IP (liaison « ratelimits » de wrangler.toml)

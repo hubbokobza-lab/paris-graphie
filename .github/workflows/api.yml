@@ -21,6 +21,8 @@ jobs:
       - uses: actions/checkout@v5
       - name: Contrôle de syntaxe
         run: cp api-worker/worker.js /tmp/worker.mjs && node --check /tmp/worker.mjs
+      - name: Tests du worker (sans réseau)
+        run: node api-worker/test.mjs
       - name: Déploiement
         working-directory: api-worker
         env:
@@ -33,5 +35,6 @@ jobs:
           curl -fsS -G "$A/adresse" --data-urlencode "q=40 rue Laffitte" --data-urlencode "marche=0" | grep -q '"statut":"ok"'
           curl -fsS -G "$A/adresse" --data-urlencode "q=24 rue de Paris, Montreuil" --data-urlencode "marche=0" | grep -q 'Montreuil'
           test "$(curl -s -o /dev/null -w '%{http_code}' -G "$A/adresse" --data-urlencode "q=1 rue de la République, Lyon")" = 404
+          curl -fsS "$A/openapi.json" | grep -q '"openapi":"3.1.0"'
           curl -fsS -X POST "$A/mcp" -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | grep -q immeuble_paris
           echo "API en ligne : contrôles passés"

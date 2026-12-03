@@ -50,6 +50,10 @@ class Engine:
 
     def due(self, s):
         if s.rebuild and self.mode != 'full': return None
+        if s.id not in self.V and self.mode != 'full' and s.files and not s.streams and not s.arr and self.site \
+                and all(os.path.exists(os.path.join(self.site, f)) for f in s.files):
+            # calque produit hors du robot (script lancé à la main sur le site) : il est publié, on en prend acte sans le recalculer
+            self.V[s.id] = s.version; log('  %s : déjà publié, repris tel quel' % s.label)
         if int(self.V.get(s.id, 0)) < s.version: return 'version %d' % s.version
         if s.force and s.force(self.st): return 'donnée absente'
         c = s.cadence

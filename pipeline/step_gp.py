@@ -525,7 +525,10 @@ def regh_fichier():
     from shapely.geometry import shape
     Z = T.zone_ll(); R, F, docs = [], [], []
     loc = lambda g: shapely.transform(g, lambda a: np.c_[(a[:, 0] - LON0) * KX, (a[:, 1] - LAT0) * KY])
-    for f in sorted(glob.glob(os.path.join(os.path.dirname(T.SRC), '..', 'PLU-Grand-Paris', '*', 'regles_hauteur', 'regles_*_zones.json'))):
+    # transcriptions : celles du dossier de travail (PLU-Grand-Paris/, à côté des règlements) priment ; sinon la copie du dépôt (gp/regles), lue par le robot
+    L = {os.path.basename(f): f for f in glob.glob(os.path.join(T.ROOT, 'gp', 'regles', 'regles_*_zones.json'))}
+    L.update({os.path.basename(f): f for f in glob.glob(os.path.join(os.path.dirname(T.SRC), '..', 'PLU-Grand-Paris', '*', 'regles_hauteur', 'regles_*_zones.json'))})
+    for f in sorted(L.values()):
         J = json.load(open(f)); n0 = len(R); n = 0; per = []
         for r in J['regles']: R.append(dict(r, d=J['nom']))
         for q in J.get('perimetres', []):

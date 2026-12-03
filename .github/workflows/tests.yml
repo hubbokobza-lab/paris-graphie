@@ -1,0 +1,45 @@
+name: Tests
+
+# Avant toute fusion dans main (qui republie le site) : la page de la branche est montée sur les données en ligne,
+# puis contrôlée dans un navigateur. Rien n'est publié ici.
+on:
+  pull_request:
+    paths: ['static/**', 'pipeline/**', 'api-worker/**', 'tests/**', 'requirements*.txt', '.github/workflows/tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Tests du worker de l'API (sans réseau)
+        run: node api-worker/test.mjs
+
+      - run: pip install -r requirements.txt -r requirements-controle.txt && python -m playwright install --with-deps chromium
+
+      - name: Données en ligne
+        run: python pipeline/site_publie.py recuperer ../site_actuel
+
+      - name: Page de la branche sur les données en ligne
+        run: python pipeline/run.py site --site ../site_actuel --out ../site_essai
+
+      - name: Contrôle du site (le même qu'avant chaque publication)
+        run: python pipeline/smoke.py ../site_essai
+
+      - name: Batterie de bout en bout (calques, fiche, PDF, plan, coupe, téléphone)
+        continue-on-error: true      # dépend de services en ligne (IGN, Ville de Paris) : un échec est signalé sans bloquer
+        run: python tests/batterie.py ../site_essai

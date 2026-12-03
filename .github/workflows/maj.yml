@@ -23,7 +23,71 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Cartes du Grand Paris (92, 93, 94) : mêmes étapes hebdomadaires que Paris (adresses, autorisations d'urbanisme, et selon
+  # leur échéance ventes, Sirene, propriétaires, réseaux de chaleur, bâti cadastral), à partir de la version en ligne.
+  # Les étapes de fond (bâti Apur, zonage des PLU et PLUi, BDNB, végétation…) demandent les documents d'urbanisme
+  # téléchargés : elles restent calculées sur le poste de l'agence (gp/LISEZMOI.md), puis publiées par ce robot.
+  # Une carte en échec n'arrête rien : sa version en ligne est gardée.
+  cartes:
+    name: Cartes du Grand Paris
+    if: github.event_name != 'push' && github.event.inputs.mode != 'site'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      PYTHONUNBUFFERED: '1'
+      PG_GP: ${{ github.workspace }}/_gp
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Récupérer le site actuellement publié
+        run: python pipeline/site_publie.py recuperer ../site_actuel
+
+      - name: Sources de la semaine (BAN, Sitadel, DVF, bâti cadastral, Sirene, propriétaires)
+        run: mkdir -p _gp && python gp/scripts/sources.py _gp hebdo sirene pm
+
+      - name: Calcul des trois cartes
+        run: |
+          mkdir -p _cartes
+          for c in 92 93 94; do
+            if [ ! -f ../site_actuel/$c/data.json ]; then echo "::warning title=Carte $c::absente du site en ligne, non recalculée"; continue; fi
+            if PG_CARTE=$c python pipeline/run.py weekly --site ../site_actuel/$c --out _cartes/$c; then
+              echo "carte $c recalculée"
+            else
+              echo "::warning title=Carte $c non recalculée::la version en ligne est gardée"; rm -rf _cartes/$c
+            fi
+          done
+
+      - name: Navigateur
+        run: pip install -r requirements-controle.txt && python -m playwright install --with-deps chromium
+
+      - name: Accès pour les IA de chaque carte (api/)
+        run: |
+          B=https://paris-graphie.bouchaudarchitectes.com/
+          for c in 92 93 94; do
+            [ -f _cartes/$c/data.json ] || continue
+            ( python pipeline/step_api.py _cartes/$c ${B}$c/ > _api_$c.log 2>&1 \
+              || { echo "::warning title=Accès IA de la carte $c non mis à jour::reprise de la version précédente"; rm -rf _cartes/$c/api; cp -r ../site_actuel/$c/api _cartes/$c/ || true; } ) &
+          done
+          wait
+          tail -n 3 _api_*.log || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cartes
+          path: _cartes
+          if-no-files-found: ignore
+          retention-days: 3
+
   maj:
+    needs: cartes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
@@ -53,8 +117,26 @@ jobs:
           echo "Mode : $MODE"
           python pipeline/run.py "$MODE" --site ../site_actuel --out ../site_neuf
 
+      - name: Cartes du Grand Paris recalculées par le robot
+        if: needs.cartes.result == 'success'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: cartes
+          path: _cartes
+
+      - name: Assemblage des cartes recalculées
+        run: |
+          for c in 92 93 94; do
+            if [ -f _cartes/$c/data.json ] && [ -f _cartes/$c/index.html ]; then
+              rm -rf ../site_neuf/$c && cp -r _cartes/$c ../site_neuf/$c && echo "carte $c : version recalculée"
+            else
+              echo "carte $c : version en ligne gardée"
+            fi
+          done
+
       - name: Navigateur de contrôle
-        run: pip install playwright && python -m playwright install --with-deps chromium
+        run: pip install -r requirements-controle.txt && python -m playwright install --with-deps chromium
 
       - name: Contrôle du site avant publication
         run: python pipeline/smoke.py ../site_neuf
@@ -93,6 +175,10 @@ jobs:
           /*/arr_*
             X-Robots-Tag: noindex
           /api/voies/*
+            X-Robots-Tag: noindex
+          /api/immeubles*
+            X-Robots-Tag: noindex
+          /*/api/immeubles*
             X-Robots-Tag: noindex
           /*/api/lots/*
             X-Robots-Tag: noindex

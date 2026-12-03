@@ -33,6 +33,21 @@ def main(d):
             ok(pg.evaluate("(window.parisGraphie.sources().methodologie||[]).length>10"), '%s : méthodologie présente' % name)
             pg.fill('#q', '65 bis rue la fayette'); pg.wait_for_timeout(2500); pg.keyboard.press('Enter'); pg.wait_for_timeout(4000)
             ok(pg.evaluate("!document.querySelector('#card').hidden && /La Fayette/i.test(document.querySelector('#card').textContent)"), '%s : recherche d\'adresse et fiche' % name)
+            if name == 'ordinateur':      # recherche d'immeubles par critères : des résultats, un masque appliqué, puis effacement
+                r = pg.evaluate("window.parisGraphie.recherche('AN:-1914;NIV:5-')")
+                ok(r and r.get('immeubles', 0) > 100, 'recherche par critères : %s immeubles' % (r or {}).get('immeubles'))
+                pg.evaluate("window.parisGraphie.recherche('')")
+            pg.close()
+        # cartes du Grand Paris présentes dans le site assemblé : chacune doit se charger sans erreur
+        import os
+        for c in ('92', '93', '94'):
+            if not os.path.exists(os.path.join(d, c, 'data.json')): continue
+            pg = b.new_page(viewport={'width': 1400, 'height': 900}); pg.on('pageerror', lambda e, n=c: errs.append('carte %s : %s' % (n, e)))
+            pg.add_init_script("try{localStorage.setItem('pg_tuto','1')}catch(e){}")
+            pg.goto(url + c + '/', wait_until='load'); t0 = time.time()
+            while time.time() - t0 < 90 and not pg.evaluate("!!(window.parisGraphie && document.querySelector('#crit details.lsec'))"): pg.wait_for_timeout(500)
+            ok(pg.evaluate("!!document.querySelector('#crit details.lsec')"), 'carte %s : carte et calques chargés' % c)
+            ok(pg.evaluate("/[1-9]/.test(document.querySelector('#count').textContent)"), 'carte %s : bâtiments affichés' % c)
             pg.close()
         b.close()
     srv.shutdown()

@@ -2,7 +2,7 @@
 
   PG_CARTE=75 (défaut) : Paris, comportement historique, données téléchargées par chaque étape.
   PG_CARTE=92|93|94    : une carte de la Métropole du Grand Paris. Les sources brutes sont lues dans
-                         Grand-Paris/sources/ (scripts/sources.py), les contours dans Grand-Paris/index/.
+                         le dossier de travail (gp/scripts/sources.py), les contours dans gp/index/ (dans ce dépôt).
                          PG_GP donne le dossier Grand-Paris (par défaut : le dossier parent du dépôt).
 
 Une carte se publie comme le site de Paris (data.json, arr_XX.json, ov_*.json...), dans un sous-dossier /92/, /93/ ou /94/.
@@ -16,6 +16,7 @@ CODE = os.environ.get('PG_CARTE', '75')
 PARIS = CODE == '75'
 GP = os.environ.get('PG_GP', os.path.dirname(ROOT))
 SRC = os.path.join(GP, 'sources')
+IDX = os.path.join(ROOT, 'gp', 'index')      # découpage des cartes et contours des communes (gp/scripts/geo.py)
 
 if PARIS:
     NOM = 'Paris'
@@ -24,8 +25,8 @@ if PARIS:
     BBOX = [2.2241, 48.8155, 2.4699, 48.9022]
     DEPS = ['75']
 else:
-    _c = json.load(open(os.path.join(GP, 'index', 'cartes.json')))[CODE]
-    _f = {f['properties']['insee']: f for f in json.load(open(os.path.join(GP, 'index', 'communes.geojson')))['features']}
+    _c = json.load(open(os.path.join(IDX, 'cartes.json')))[CODE]
+    _f = {f['properties']['insee']: f for f in json.load(open(os.path.join(IDX, 'communes.geojson')))['features']}
     NOM = _c['nom']
     BBOX = _c['bbox']
     # origine des coordonnées : coin sud-ouest de la carte, avec une marge (les coordonnées sont codées sur 16 bits,
