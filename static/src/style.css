@@ -376,3 +376,11 @@ footer #ftb button[hidden]{display:none}
 /* étiquettes DPE (énergie, climat) de la fiche */
 .etq{display:inline-block;min-width:1.45em;padding:0 .4em 0 .35em;margin-right:4px;border-radius:3px 10px 10px 3px;font-weight:700;font-size:.92em;line-height:1.5;text-align:center;color:#14181c}
 .etq-c{color:#fff}
+
+/* fil d'Ariane de la fiche et synthèse d'un périmètre */
+#card .ari{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 5px;margin:0 0 6px;font-size:var(--fs-xs);color:var(--ink2);line-height:1.5}
+#card .ari i{font-style:normal;opacity:.55}#card .ari b{font-weight:600;color:var(--ink)}#card .ari a{text-decoration:underline;text-underline-offset:2px}
+#card .zrows{display:grid;gap:3px;margin:8px 0 4px;font-size:var(--fs-s,13px)}#card .zn{font-size:var(--fs-xs);margin:0 0 4px}
+#card .zbar{display:grid;grid-template-columns:7.2em 1fr 3em;align-items:center;gap:8px;font-size:var(--fs-xs);margin:2px 0}
+#card .zbar i{display:block;height:8px;background:rgba(26,72,106,.1);border-radius:4px;overflow:hidden}#card .zbar u{display:block;height:100%;background:var(--navy,#1A486A);border-radius:4px;text-decoration:none}
+#card .zbar em{font-style:normal;text-align:right;color:var(--ink2)}

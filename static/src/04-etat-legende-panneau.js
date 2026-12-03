@@ -48,7 +48,7 @@ function zonages(){if(!BASE)return [];const L=[];
  else if(GPX&&BASE.a&&BASE.a.length>1)L.push({id:'a',lab:'commune',un:'une commune',z:BASE.a});
  if(IRIS_ETAT!==3)L.push({id:'iris',lab:'IRIS',un:'un IRIS',z:BASE.iris||null});return L;}   /* 3 : iris.json absent de la carte */
 function chargerIris(){if(IRIS_ETAT)return;IRIS_ETAT=1;const KX=111320*Math.cos(H.lat0*Math.PI/180),KY=110574,P=c=>[(c[0]-H.lon0)*KX,(c[1]-H.lat0)*KY];
- getJson('iris.json').then(j=>{BASE.iris=j.map(([n,polys,c,code])=>({n,code,rings:polys.map(p=>p[0].map(P)),c:P(c)}));IRIS_ETAT=2;buildLegend();}).catch(()=>{IRIS_ETAT=3;ZSEL=null;buildLegend();});}
+ getJson('iris.json').then(j=>{BASE.iris=j.map(([n,polys,c,code])=>({n,code,rings:polys.map(p=>p[0].map(P)),c:P(c)}));IRIS_ETAT=2;buildLegend();ariMaj();}).catch(()=>{IRIS_ETAT=3;ZSEL=null;buildLegend();});}
 /* rang de la zone de chaque bâtiment (centre de son emprise), par une grille de 400 m */
 function zoneIdx(Z){if(ZON[Z.id])return ZON[Z.id];const z=Z.z,I=new Int16Array(N).fill(-1),C=400,G=new Map();
  z.forEach((q,i)=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of q.rings)for(const p of r){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1]);}
@@ -63,8 +63,8 @@ const QSTAT={
  dpe:{t:'Part des immeubles classés F ou G (parmi ceux qui ont un DPE)',u:'%',init:()=>[0,0],add:(A,s)=>{if(BD[s]>0){A[1]++;if(BD[s]>=6)A[0]++;}},val:A=>A[1]>=20?100*A[0]/A[1]:null},
  per:{t:'Année de construction médiane',u:'',yr:1,init:()=>[],add:(A,s)=>{if(AN[s]>1000)A.push(AN[s]);},val:A=>med(A)},
  hm:{t:'Hauteur médiane des immeubles',u:' m',init:()=>[],add:(A,s)=>{if(HM[s]>0)A.push(HM[s]/10);},val:A=>med(A)},
- log:{t:'Nombre de logements',u:'',init:()=>[0],add:(A,s)=>{A[0]+=BL[s];},val:A=>A[0]},
- soc:{t:'Part de logements sociaux',u:'%',init:()=>[0,0],add:(A,s)=>{A[0]+=BS[s];A[1]+=BL[s];},val:A=>A[1]>=100?Math.min(100,100*A[0]/A[1]):null},
+ log:{t:'Nombre de logements',u:'',init:()=>[0],add:(A,s)=>{A[0]+=BLP[s];},val:A=>A[0]},
+ soc:{t:'Part de logements sociaux',u:'%',init:()=>[0,0],add:(A,s)=>{A[0]+=BSP[s];A[1]+=BLP[s];},val:A=>A[1]>=100?Math.min(100,100*A[0]/A[1]):null},
  own:{t:'Part des immeubles détenus par une société (civile ou commerciale)',u:'%',init:()=>[0,0],add:(A,s)=>{A[1]++;if(OWN[s]===4||OWN[s]===5)A[0]++;},val:A=>A[1]>=20?100*A[0]/A[1]:null},
  pro:{t:'Part des immeubles protégés (PLU ou monument historique)',u:'%',init:()=>[0,0],add:(A,s)=>{A[1]++;if(PF[s]&119)A[0]++;},val:A=>A[1]>=20?100*A[0]/A[1]:null},
  pc:{t:'Permis de construire accordés depuis 5 ans (immeubles concernés)',u:'',init:()=>[0],add:(A,s)=>{if(LPC[s]>=YNOW-5)A[0]++;},val:A=>A[0]},

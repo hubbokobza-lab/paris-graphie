@@ -54,7 +54,7 @@ function bdnbRows(s,B){
  const [gid,ng,usg,nniv,nlog,nsoc,nter,ntot,mur,toit,dpe,ges,gesm2,dpedt,a21,dpet,gest,gestm2,dptdt,chauf,anff,topo,nat]=B;
  if(topo||nat)R.push(['Équipement',(topo||'')+(nat?(topo?' · ':'')+nat:''),'bdnb']);
  if(usg)R.push(['Usage principal',usg,'bdnb']);
- if(nlog)R.push(['Logements',nlog+(nsoc?' dont '+nsoc+' logements sociaux (RPLS)':''),'bdnb']);
+ if(nlog)R.push(['Logements',(ng>1&&PARTS?'environ '+BLP[s]+' dans ce bâtiment, sur les '+nlog+' de l\'ensemble'+(nsoc?' (dont '+nsoc+' logements sociaux, RPLS)':''):nlog+(nsoc?' dont '+nsoc+' logements sociaux (RPLS)':'')),'bdnb']);
  if(ntot)R.push(['Copropriété',ntot+' lots'+(nter?', dont '+nter+' lots d\'activité':''),'bdnb']);
  if(mur&&!/^INDET/.test(mur))R.push(['Murs (déclaration fiscale)',mur.toLowerCase(),'bdnb']);
  if(toit&&!/^INDET/.test(toit))R.push(['Toiture (déclaration fiscale)',toit.toLowerCase(),'bdnb']);
@@ -62,7 +62,7 @@ function bdnbRows(s,B){
  if(dpe)R.push(['DPE logement représentatif',dpe+' énergie, '+(ges||'?')+' climat'+(gesm2?' ('+Math.round(+gesm2)+' kg CO₂e/m²/an)':'')+(dpedt?', établi le '+dpedt.split('/').reverse().join('/'):'')+(a21==='0'?' (ancienne méthode)':''),'dpe']);
  if(dpet)R.push(['DPE tertiaire',dpet+' énergie, '+(gest||'?')+' climat'+(gestm2?' ('+Math.round(+gestm2)+' kg CO₂e/m²/an)':'')+(dptdt?', '+dptdt.split('/').reverse().join('/'):''),'dpe']);
  if(chauf)R.push(['Chauffage (DPE)',chauf,'dpe']);
- if(ng>1)R.push(['Ensemble bâti BDNB',ng+' emprises Apur regroupées ; logements et lots sont comptés pour l\'ensemble','bdnb']);
+ if(ng>1)R.push(['Ensemble bâti BDNB',ng+' emprises regroupées ; logements et lots sont connus pour l\'ensemble'+(PARTS?', la part de chaque bâtiment est estimée au prorata de sa surface de plancher':''),'bdnb']);
  return R;}
 function co2Txt(s){const c=co2Of(s);return '≈ '+nf.format(Math.round(c/10)*10)+' t CO₂e pour reconstruire à neuf '+nf.format(SDPm(s))+' m² de plancher (milieu de la fourchette) (à '+CO2R+' kg CO₂e/m², seuil RE2020 2025 des logements collectifs). Réhabiliter en évite une large part.';}
 function bdnbHtml(s,B,pin){
@@ -288,7 +288,7 @@ function permalink(s){try{const u=new URL(location.href);u.searchParams.delete('
  const q=u.searchParams.toString().replace(/%2C/g,','),t=u.pathname+(q?'?'+q:'')+u.hash;if(t!==location.pathname+location.search+location.hash)history.replaceState(null,'',t);}catch(e){}}
 let PTOK=0,CTOK=0;
 /* fiche : par défaut la parcelle du bâtiment (tous ses bâtiments) ; {bld:true} : la fiche d'un seul bâtiment */
-async function showCard(s,pin,o={}){const tk=++PTOK;
+async function showCard(s,pin,o={}){const tk=++PTOK;zoneClose();
  if(s<0||!pin){PSEL=null;CARDM='';return showCardB(s,pin,o);}
  if(o.bld){CARDM='b';if(PSEL&&!PSEL.S.includes(s))PSEL=null;return showCardB(s,pin,{});}
  const P=o.pg||await parcelOfB(s).catch(()=>null);if(tk!==PTOK)return;
@@ -311,9 +311,9 @@ async function showCardB(s,pin,o={}){const ct=++CTOK;
  const M=cardModel(s,{A,P,D,C,SR,AT}),ad=A&&A[s]||[];
  PCTX={s,A,P,D,C,SR,atl:AT,M,pg:o.pg||null};const PG=o.pg,many=PG&&PG.S.length>1;
  const pAd=PG?[...new Set([...ad,...PG.S.flatMap(t=>PG.A[t]||[])])]:[];
- let out=(PG?'<div class="t">'+esc(pAd[0]||'Parcelle '+pTxt(PG.id))+'</div>'+(pAd.length>1?'<div class="k adl">'+esc(pAd.slice(1,6).join(' · '))+(pAd.length>6?' …':'')+'</div>':''):(ad.length?'<div class="t">'+esc(ad[0])+'</div>':'<div class="t">Pas d\'adresse rattachée</div><div class="k adl">Annexe, cour ou bâtiment sans numéro dans la Base Adresse Nationale</div>'))
+ let out=arianeHtml(s,{pg:PG})+(PG?'<div class="t">'+esc(pAd[0]||'Parcelle '+pTxt(PG.id))+'</div>'+(pAd.length>1?'<div class="k adl">'+esc(pAd.slice(1,6).join(' · '))+(pAd.length>6?' …':'')+'</div>':''):(ad.length?'<div class="t">'+esc(ad[0])+'</div>':'<div class="t">Pas d\'adresse rattachée</div><div class="k adl">Annexe, cour ou bâtiment sans numéro dans la Base Adresse Nationale</div>'))
   +(PG?'<div class="sb">'+esc(pLab(PG))+' · '+PG.S.length+' bâtiment'+(PG.S.length>1?'s':'')+' · '+unitName(ARR[s])+'</div>'+parcelHtml(PG,-1)
-   :(CARDM==='b'&&PSEL?'<a href="#" class="pgback">← '+esc(pLab(PSEL))+' ('+PSEL.S.length+' bâtiment'+(PSEL.S.length>1?'s':'')+')</a>':'')+'<div class="sb">'+(AN[s]?'Construit en '+AN[s]:'Date de construction inconnue')+' · '+unitName(ARR[s])+(ad.length>1?' · '+ad.length+' adresses':'')+'</div>'+legendHtml(s))
+   :'<div class="sb">'+(AN[s]?'Construit en '+AN[s]:'Date de construction inconnue')+' · '+unitName(ARR[s])+(ad.length>1?' · '+ad.length+' adresses':'')+'</div>'+legendHtml(s))
   +'<div class="pdfrow"><button id="pdfb" type="button" class="pdfb">'+(PG?'Exporter la fiche de la parcelle en PDF':'Exporter la fiche en PDF')+'</button><button id="shb" type="button" class="shb" title="Copier un lien vers cette fiche">Partager</button><button id="cmpb" type="button" class="shb" title="Ajouter cet immeuble à la comparaison, ou l\'en retirer">'+cmpLab(s)+'</button> <label class="k pdflid" title="Ajoute le nuage de points LiDAR HD aux coupes du PDF : plus long à préparer et plus lourd"><input type="checkbox" id="pdflid"> LiDAR dans les coupes</label> <span id="pdfm" class="k"></span></div>'+'<a class="ctaf" href="'+CTA_URL+'&utm_medium=fiche" target="_blank" rel="noopener"><b>'+CTA_TXT+' →</b><span>'+CTA_SUB+'</span></a>';
  if(many)out+='<div class="ffam pgmain">Bâtiment principal'+(ad[0]?' : '+esc(ad[0]):'')+' (le plus grand, n° 1)</div>';
  out+=M.map((x,i)=>(x.f&&x.f!==(M[i-1]||{}).f?'<div class="ffam">'+FAM[x.f]+'</div>':'')+'<details class="fsec" data-id="'+x.id+'"'+(SEC_OPEN.has(x.id)?' open':'')+'><summary><span class="chev"></span>'+esc(x.h)+(x.n?'<span class="gn">'+nf.format(x.n)+'</span>':'')+'</summary><div class="fbody">'+x.html+'</div></details>').join('');

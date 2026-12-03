@@ -37,7 +37,7 @@ const RC_NUM=[
  {id:'NIV',n:'Nombre de niveaux',u:'',v:s=>nivOf(s),src:'CSTB (BDNB), sinon estimé'},
  {id:'SP',n:'Surface de plancher estimée (milieu de fourchette)',u:'m²',v:s=>SDPm(s),src:'calcul'},
  {id:'EMP',n:'Emprise au sol',u:'m²',v:s=>area[s],src:'Apur'},
- {id:'LOG',n:'Nombre de logements',u:'',v:s=>BL[s],src:'CSTB (BDNB)'},
+ {id:'LOG',n:'Nombre de logements',u:'',v:s=>BLP[s],src:'CSTB (BDNB)'},
  {id:'PM',n:'Prix médian au m² des logements',u:'€/m²',v:s=>PM[s],src:'DGFiP (DVF)'}];
 const RC_SANS=new Set(['neu','yr','hm','hx','niv']);          /* remplacés par les grandeurs chiffrées */
 const rcCrits=()=>CRIT.filter(c=>!RC_SANS.has(c.id));

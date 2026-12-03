@@ -9,6 +9,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ## 2026-12-03
 
 ### Ajouté
+- **Fil d'Ariane** en tête de la fiche : carte › arrondissement ou commune › quartier › IRIS › parcelle › bâtiment. Un clic sur un niveau cadre ce périmètre et ouvre sa synthèse (bâtiments, emprise, époques de construction, hauteurs, étiquettes DPE, protections, permis, établissements), exportable en CSV. Une étape du tutoriel le présente.
 - **Mini-carte par IRIS** : sous la légende, la statistique du critère (année médiane, hauteur, part de DPE F ou G, logements sociaux…) se lit par quartier ou par IRIS à Paris, par commune ou par IRIS dans le Grand Paris. Contours Insee et IGN.
 - **Servitudes d'utilité publique** : nouveau calque (monuments et sites, réseaux d'énergie, risques, transport, télécommunications), lu sur le Géoportail de l'urbanisme, mis à jour chaque mois. Seules les servitudes versées au Géoportail y figurent : la liste n'est pas exhaustive.
 - **Export pour QGIS** : chaque semaine, une version nommée par l'année et la semaine (ex. `2026-S49`) est déposée sur GitHub (onglet Releases) avec, par carte, un GeoPackage des immeubles (contours et toutes les colonnes) et l'export CSV complet.
@@ -45,6 +46,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 - Coupe AA′ hors Paris : la surface de nivellement d'îlot (notion du PLU de Paris) n'est plus tracée ; la légende décrit les règles du PLU ou du PLUi de la commune, ou signale qu'il n'est pas encore transcrit.
 
 ### Corrigé
+- **Nombre de logements** : la base nationale des bâtiments donne les logements par groupe de bâtiments, et ce total était recopié sur chaque bâtiment du groupe ; additionné, il était compté plusieurs fois (155 000 logements à Pantin, pour 27 600 au recensement). Chaque bâtiment reçoit désormais sa part, au prorata de sa surface de plancher estimée : la fiche indique « environ 46 dans ce bâtiment, sur les 242 de l'ensemble », et les totaux (synthèse par IRIS, quartier ou commune, mini-carte, recherche par critères) additionnent ces parts. Le nombre de logements revient dans la synthèse d'un périmètre. Un contrôle compare chaque commune au recensement de l'Insee. Effet après le prochain recalcul complet de chaque carte.
 - Prix au m² des ventes : calculé seulement quand toute la vente porte sur le même immeuble (une vente à cheval sur plusieurs immeubles donnait un prix faux).
 - Établissements Sirene : le premier immeuble d'une carte ne pouvait pas recevoir d'établissement par rattachement au voisin.
 - **API et MCP, adresses hors Paris** : « rue de Paris, Montreuil » désignait la rue de Montreuil à Paris (11e). La commune écrite après la virgule (ou après la voie) l'emporte désormais ; la même règle s'applique à la recherche de la carte et à l'analyse d'une liste d'adresses.

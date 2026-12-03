@@ -94,6 +94,25 @@ def arcgis(service, fields='*', where='1=1', geometry=True, page=2000, extra='')
     if len(out) < n * 0.98: raise RuntimeError('Apur %s incomplet (%d / %d)' % (service, len(out), n))
     return out
 
+def repartir(tot, grp, poids):
+    """Part de chaque bâtiment dans le total de son groupe BDNB (logements, logements sociaux, lots d'activité).
+
+    La BDNB décrit des groupes de bâtiments (souvent une copropriété entière) : recopier le total sur chacun de ses bâtiments
+    le compte autant de fois dès qu'on additionne. La part est proportionnelle au poids (surface de plancher estimée) et arrondie
+    au plus fort reste : la somme des parts d'un groupe redonne exactement son total. tot : total par bâtiment (le même pour tout
+    le groupe) ; grp : rang du groupe (-1 : aucun) ; poids : positif ou nul. Sans poids, parts égales."""
+    out = np.zeros(len(tot), np.int64); ok = np.where((grp >= 0) & (tot > 0))[0]
+    if not len(ok): return out
+    o = ok[np.argsort(grp[ok], kind='stable')]; g = grp[o]; cut = np.r_[0, np.where(g[1:] != g[:-1])[0] + 1, len(o)]
+    for a, b in zip(cut[:-1], cut[1:]):
+        m = o[a:b]; T_ = int(tot[m].max())
+        if b - a == 1: out[m] = T_; continue
+        w = np.asarray(poids[m], float); w = w if w.sum() > 0 else np.ones(len(m))
+        x = T_ * w / w.sum(); f = np.floor(x).astype(np.int64); r = T_ - int(f.sum())
+        if r: f[np.argsort(-(x - f), kind='stable')[:r]] += 1
+        out[m] = f
+    return out
+
 # ---------------------------------------------------------------- état du site
 class State:
     def __init__(self, d=None):

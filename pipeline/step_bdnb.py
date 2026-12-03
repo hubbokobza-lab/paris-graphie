@@ -1,6 +1,7 @@
 """Base de données nationale des bâtiments (CSTB), département 75."""
 import glob, numpy as np, pandas as pd, shapely, zipfile, pyproj
 from core import *
+from engine import warn
 
 S3 = 'https://open-data.s3.fr-par.scw.cloud/bdnb_millesime_{m}/millesime_{m}_dep75/open_data_millesime_{m}_dep75_csv'
 
@@ -14,6 +15,23 @@ def bdnb_url():
                 r = subprocess.run(['curl', '-sI', '-m', '20', '-o', '/dev/null', '-w', '%{http_code}', S3.format(m=m) + '_metadata.yml'], capture_output=True, text=True).stdout
                 if r == '200': return S3.format(m=m) + '.zip', m
     raise RuntimeError('BDNB : aucun millésime trouvé')
+
+def controle_insee(st, blp):
+    """Compare les logements par commune (somme des parts) au recensement de l'Insee (gp/index/logements_insee.json).
+    Un écart d'ensemble de plus de 25 %, ou une commune du simple au double, est signalé dans le journal du robot."""
+    try: ref = json.load(open(os.path.join(T.ROOT, 'gp', 'index', 'logements_insee.json')))['logements']
+    except Exception as e: log('  contrôle Insee impossible :', e); return None
+    arr = st.s('arr'); S = np.bincount(arr, weights=blp, minlength=len(T.INSEE) + 1); L = []
+    for i, c in enumerate(T.INSEE):
+        r = ref.get(c)
+        if r: L.append((c, int(S[i + 1]), r))
+    if not L: return None
+    a, b = sum(x[1] for x in L), sum(x[2] for x in L); k = a / b
+    log('  logements : %d dans la carte, %d au recensement Insee (rapport %.2f)' % (a, b, k))
+    hors = [(c, n, r) for c, n, r in L if r >= 2000 and not (.5 <= n / r <= 2)]
+    if not (.75 <= k <= 1.25): warn('Logements : écart avec le recensement', 'carte %s : %d contre %d (rapport %.2f)' % (T.NOM, a, b, k))
+    for c, n, r in hors[:8]: warn('Logements : commune à vérifier', '%s : %d contre %d au recensement' % (c, n, r))
+    return k
 
 def run(st):
     g = st.geo(); polys, rp, N = g.polys, g.rp, st.N
@@ -76,7 +94,8 @@ def run(st):
         if q and not any(x in q for x in ('Administration', 'Espace public', 'extraterritorial', 'Mairie', 'Préfecture', 'Ministère')): be[s] = 1
         bn[s] = min(255, num(F['nb_niveau'][j])); u = F['usage_niveau_1_txt'][j] or U['usage_principal_bdnb_open'][j]
         bu[s] = USG.get(U['usage_principal_bdnb_open'][j] or u, 0)
-        bl[s] = min(65535, max(num(F['nb_log'][j]), num(R['nb_log'][j]))); bs[s] = min(65535, num(P['nb_log'][j])); bt[s] = min(65535, num(R['nb_lot_tertiaire'][j]))
+        bl[s] = min(65535, num(F['nb_log'][j]) or num(R['nb_log'][j]));   # fichiers fonciers d'abord : le registre des copropriétés répète le total d'une copropriété sur chacun de ses groupes
+        bs[s] = min(65535, num(P['nb_log'][j])); bt[s] = min(65535, num(R['nb_lot_tertiaire'][j]))
         bm[s] = matcode(F['mat_mur_txt'][j]); c = D['classe_bilan_dpe'][j]; bd[s] = CL.get(c, 0) if c else 0
         c2 = D['classe_emission_ges'][j]; bg[s] = CL.get(c2, 0) if c2 else 0
         tok = num(DT_['emission_ges_dpe_tertiaire_m2'][j]) > 0
@@ -88,6 +107,12 @@ def run(st):
                   (D['date_etablissement_dpe'][j] or '')[:10], D['arrete_2021'][j] or '', ct or '', gt or '', (DT_['emission_ges_dpe_tertiaire_m2'][j] or '') if tok else '',
                   ((DT_['date_etablissement_dpe'][j] or '')[:10]) if tok else '', D['type_energie_chauffage'][j] or '', F['annee_construction'][j] or '',
                   (EQ['l_toponyme'][j] or '').strip('[]" ').replace('""', ''), (EQ['l_nature'][j] or '').strip('[]" ').replace('""', '')]
+    # part de chaque bâtiment dans les totaux de son groupe : ce sont ces parts qui s'additionnent (mini-carte, synthèses, recherche)
+    hm = st.s('h_med').astype(float); ar = shapely.area(np.asarray(polys, dtype=object))
+    poids = ar * np.maximum(1, np.round(hm / 30))          # emprise × niveaux estimés (h_med en décimètres, 3 m par niveau)
+    blp, bsp, btp = (np.minimum(65535, repartir(x.astype(np.int64), grp, poids)).astype(np.uint16) for x in (bl, bs, bt))
+    bsp = np.minimum(bsp, blp)
+    controle_insee(st, blp)
     st.set_arr('n', det)
-    for k, a_ in [('bn', bn), ('bu', bu), ('bl', bl), ('bs', bs), ('bt', bt), ('bm', bm), ('bd', bd), ('bg', bg), ('be', be)]: st.put(k, a_)
+    for k, a_ in [('bn', bn), ('bu', bu), ('bl', bl), ('bs', bs), ('bt', bt), ('blp', blp), ('bsp', bsp), ('btp', btp), ('bm', bm), ('bd', bd), ('bg', bg), ('be', be)]: st.put(k, a_)
     log('BDNB : niveaux %d, DPE %d, logements %d' % ((bn > 0).sum(), (bd > 0).sum(), (bl > 0).sum()))

@@ -1,0 +1,71 @@
+// ---------- fil d'Ariane de la fiche : carte › commune ou arrondissement › quartier › IRIS › parcelle › bâtiment.
+// Un clic sur un niveau ouvre la synthèse de ce périmètre (mêmes statistiques que la mini-carte de la légende).
+let ZFICHE=null,ARIO=null;   /* périmètre dont la synthèse est affichée ; dernières options du fil d'Ariane de la fiche */
+const ariCtr=s=>[(bbox[4*s]+bbox[4*s+2])/2,(bbox[4*s+1]+bbox[4*s+3])/2];
+const irisCourt=n=>{const p=String(n).split(' · ');return p.length>1?p.slice(1).join(' · '):p[0];};
+function ariLevels(s){const L=[];if(!BASE||s<0)return L;const [x,y]=ariCtr(s),hit=Z=>Z.findIndex(q=>q.rings.some(r=>inPts(r,x,y)));
+ const ia=BASE.a.findIndex(a=>GPX?a.n===unitName(ARR[s]):+a.n===ARR[s]);
+ if(ia>=0)L.push({id:'a',i:ia,n:unitName(ARR[s])});
+ if(BASE.q&&BASE.q.length){const i=hit(BASE.q);if(i>=0)L.push({id:'q',i,n:BASE.q[i].n});}
+ if(BASE.iris){const i=hit(BASE.iris);if(i>=0)L.push({id:'iris',i,n:'IRIS '+irisCourt(BASE.iris[i].n)});}
+ return L;}
+/* o.z : périmètre courant {id,i} ; o.pg : parcelle affichée ; o.bld : fiche d'un seul bâtiment */
+function arianeHtml(s,o={}){ARIO=o;if(!BASE)return '';if(typeof IRIS_ETAT!=='undefined'&&!IRIS_ETAT)chargerIris();
+ const P=['<span>'+esc(GPX?(H.nom_carte||'Grand Paris'):'Paris')+'</span>'];let cur=false;
+ for(const l of ariLevels(s)){const here=o.z&&o.z.id===l.id&&o.z.i===l.i;
+  P.push(here?'<b aria-current="true">'+esc(l.n)+'</b>':'<a href="#" class="ariz" data-z="'+l.id+':'+l.i+'" data-s="'+s+'" title="Synthèse de ce périmètre">'+esc(l.n)+'</a>');if(here)cur=true;}
+ const pl=PSEL?pLab(PSEL).split(' · ')[0]:'';
+ if(cur)P.push('<a href="#" class="arib" data-s="'+s+'">'+(pl?esc(pl):'Bâtiment')+'</a>');
+ else if(o.pg)P.push('<b aria-current="true">'+esc(pLab(o.pg).split(' · ')[0])+'</b>');
+ else{if(CARDM==='b'&&PSEL)P.push('<a href="#" class="pgback" title="Tous les bâtiments de la parcelle">'+esc(pl)+'</a>');P.push('<b aria-current="true">Bâtiment</b>');}
+ return '<nav id="ari" class="ari" aria-label="Fil d\'Ariane">'+P.join('<i aria-hidden="true">›</i>')+'</nav>';}
+function ariMaj(){const e=$('#ari');if(!e)return;if(ZFICHE)e.outerHTML=arianeHtml(ZFICHE.s0,{z:ZFICHE});else if(cardFor>=0)e.outerHTML=arianeHtml(cardFor,ARIO||{});}
+function zoneMembers(id,i){const S=[];
+ if(id==='a'){const a=BASE.a[i],v=GPX?UNITES.indexOf(a.n)+1:+a.n;for(let s=0;s<N;s++)if(ARR[s]===v)S.push(s);return S;}
+ const I=zoneIdx({id,z:id==='q'?BASE.q:BASE.iris});for(let s=0;s<N;s++)if(I[s]===i)S.push(s);return S;}
+const ZPER=[[0,1850,'avant 1850'],[1850,1915,'1850 à 1914'],[1915,1946,'1915 à 1945'],[1946,1976,'1946 à 1975'],[1976,2001,'1976 à 2000'],[2001,9999,'depuis 2001']];
+/* total de logements : seulement quand la carte donne la part de chaque bâtiment (sinon le total du groupe BDNB, répété, est surestimé) */
+const ZORD=[...(PARTS?['log']:[]),'soc','per','hm','dpe','pro','own','pc','ne'];   /* vacance et occupation des bureaux : trop fragiles à cette échelle */
+function zoneStats(S){const R=[],fr1=v=>(Math.round(v*10)/10).toString().replace('.',',');
+ let emp=0,sdp=0;for(const s of S){emp+=area[s];sdp+=SDPm(s);}
+ R.push(['Bâtiments',nf.format(S.length)],['Emprise bâtie',nf.format(Math.round(emp))+' m²'],['Surface de plancher estimée','≈ '+nf.format(Math.round(sdp/100)*100)+' m²']);
+ for(const k of ZORD){const Q=QSTAT[k];if(!Q)continue;let v=null;try{const A=Q.init();for(const s of S)Q.add(A,s);v=Q.val(A);}catch(e){v=null;}
+  if(v==null||(!v&&k!=='pc'))continue;
+  R.push([Q.t,Q.yr?String(Math.round(v)):Q.u==='%'?fr1(v)+' %':Q.u===' m'?fr1(v)+' m':nf.format(Math.round(v))]);}
+ const per=ZPER.map(()=>0);let nd=0;for(const s of S){const a=AN[s];if(a>1000){nd++;per[ZPER.findIndex(p=>a>=p[0]&&a<p[1])]++;}}
+ const dpe=[0,0,0,0,0,0,0];let ne=0;for(const s of S){const d=BD[s];if(d>=1&&d<=7){dpe[d-1]++;ne++;}}
+ return {R,per,nd,dpe,ne};}
+function zoneHtml(Z,T){const bar=(n,t,lab,col)=>'<div class="zbar"><span>'+lab+'</span><i><u style="width:'+(t?Math.max(1,Math.round(100*n/t)):0)+'%'+(col?';background:'+col:'')+'"></u></i><em>'+(t?Math.round(100*n/t):0)+' %</em></div>';
+ const DC=['#2e9b4f','#58b947','#c5d32c','#f2e31b','#f0b40f','#eb8235','#d7221f'];
+ let h=arianeHtml(Z.s0,{z:Z})+'<div class="t">'+esc(Z.nom)+'</div><div class="sb">'+esc(Z.genre)+' · '+nf.format(Z.S.length)+' bâtiment'+(Z.S.length>1?'s':'')+'</div>';
+ h+='<div class="zrows">'+T.R.map(r=>'<div><span class="k">'+esc(r[0])+' : </span><b>'+esc(r[1])+'</b></div>').join('')+'</div>';
+ if(T.nd)h+='<div class="ffam">Époques de construction</div><div class="k zn">'+nf.format(T.nd)+' bâtiments datés sur '+nf.format(Z.S.length)+'</div>'+ZPER.map((p,i)=>bar(T.per[i],T.nd,p[2])).join('');
+ if(T.ne>=10)h+='<div class="ffam">Étiquettes DPE</div><div class="k zn">'+nf.format(T.ne)+' immeubles avec un DPE</div>'+'ABCDEFG'.split('').map((l,i)=>bar(T.dpe[i],T.ne,'<span class="etq'+(i===0||i===6?' etq-c':'')+'" style="background:'+DC[i]+'">'+l+'</span>',DC[i])).join('');
+ h+='<div class="pdfrow"><button id="zcsv" type="button" class="pdfb">Exporter la synthèse (CSV)</button></div>';
+ h+='<div class="k pgn">Synthèse calculée dans le navigateur sur les bâtiments dont le centre tombe dans le périmètre. Les valeurs absentes (trop peu de données) ne sont pas affichées. Cliquez un bâtiment sur la carte pour revenir à sa fiche.</div>';
+ return h;}
+async function showZone(id,i,s0){if(!BASE)return;const z=(id==='a'?BASE.a:id==='q'?BASE.q:BASE.iris||[])[i];if(!z)return;
+ const S=zoneMembers(id,i),genre=id==='a'?(GPX?'Commune':'Arrondissement'):id==='q'?'Quartier administratif':'IRIS (Insee)';
+ const nom=id==='a'?unitName(GPX?UNITES.indexOf(z.n)+1:+z.n):String(z.n);
+ CTOK++;PTOK++;ZFICHE={id,i,s0,z,S,nom,genre};CARDM='z';sel=-1;hov=-1;cardFor=-2;
+ ZFICHE.T=zoneStats(S);
+ card.hidden=false;card.classList.remove('big');card.classList.add('pin');document.body.classList.toggle('cardv',!isMob());if(isMob()){document.body.classList.add('cardon');card.scrollTop=0;}
+ cb.innerHTML=zoneHtml(ZFICHE,ZFICHE.T);
+ let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of z.rings)for(const p of r){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1]);}
+ /* cadrage : sur ordinateur le périmètre tient entre le panneau et la fiche ; sur téléphone au-dessus du volet */
+ const m=isMob(),k=Math.max(fitK*.5,Math.min((m?W*.85:Math.max(220,W-680))/((c-a)||1),Hh*(m?.4:.8)/((d-b)||1),8));draw();flyView(k,(a+c)/2,(b+d)/2-(m?Hh*.22/k:0),700);}
+function zoneClose(){if(!ZFICHE)return;ZFICHE=null;if(CARDM==='z')CARDM='';}
+function drawZoneSel(){if(!ZFICHE)return;const k=view.k,X=x=>(x-view.cx)*k+W/2,Y=y=>Hh/2-(y-view.cy)*k;
+ lx.save();lx.setTransform(dpr,0,0,dpr,0,0);lx.strokeStyle='#e0a35c';lx.lineWidth=2.6;lx.lineJoin='round';lx.fillStyle='rgba(224,163,92,.07)';lx.beginPath();
+ for(const r of ZFICHE.z.rings){r.forEach((p,j)=>j?lx.lineTo(X(p[0]),Y(p[1])):lx.moveTo(X(p[0]),Y(p[1])));lx.closePath();}
+ lx.fill('evenodd');lx.stroke();lx.restore();}
+function zoneCsv(){const Z=ZFICHE;if(!Z)return;const q=v=>'"'+String(v).replace(/"/g,'""')+'"',L=[['Périmètre',Z.genre+' : '+Z.nom],...Z.T.R];
+ ZPER.forEach((p,i)=>L.push(['Bâtiments construits '+p[2],Z.T.per[i]]));if(Z.T.ne>=10)'ABCDEFG'.split('').forEach((l,i)=>L.push(['Immeubles DPE '+l,Z.T.dpe[i]]));
+ L.push(['Source','Paris-graphie, Bouchaud Architectes, données ouvertes ; '+location.origin+location.pathname]);
+ const u=URL.createObjectURL(new Blob(['﻿'+L.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+ a.href=u;a.download='paris-graphie-synthese-'+(Z.nom.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'perimetre')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('a.ariz,a.arib,#zcsv');if(!t)return;
+ if(t.id==='zcsv'){zoneCsv();return;}e.preventDefault();const s=+t.dataset.s;
+ if(t.classList.contains('arib')){zoneClose();sel=s;showCard(s,true);draw();return;}
+ const [id,i]=t.dataset.z.split(':');showZone(id,+i,s);});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&ZFICHE){zoneClose();showCard(-1);draw();}});

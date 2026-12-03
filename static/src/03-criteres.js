@@ -26,6 +26,8 @@ const SUR_LAB=["2000–2009","2010–2014","2015–2019","2020 et après","Aucun
 const SUR_COL=["#3288bd","#66c2a5","#fee08b","#f46d43",GRAY];
 const HT_LIM=[60,120,160,200,250,310,500,1000];
 const BN=S.bn||new Uint8Array(N),BU=S.bu||new Uint8Array(N),BL=S.bl||new Uint16Array(N),BS=S.bs||new Uint16Array(N),BT=S.bt||new Uint16Array(N),BM=S.bm||new Uint8Array(N),BD=S.bd||new Uint8Array(N),BG=S.bg||new Uint8Array(N),BE=S.be||new Uint8Array(N);
+/* BL, BS, BT : totaux du groupe de bâtiments BDNB (recopiés sur chacun de ses bâtiments) ; BLP, BSP, BTP : part estimée de ce bâtiment, la seule qui s'additionne */
+const BLP=S.blp||BL,BSP=S.bsp||BS,BTP=S.btp||BT,PARTS=!!S.blp;
 const nivEst=s=>Math.max(1,Math.round(HM[s]/30)),nivFF=s=>BN[s]>0&&HM[s]/10/BN[s]<=5.5,nivOf=s=>nivFF(s)?BN[s]:nivEst(s);   // niveaux des fichiers fonciers, sauf s'ils sont incohérents avec la hauteur
 const SPL=s=>Math.round(area[s]*nivOf(s)),SDPm=s=>Math.round(SPL(s)*.7),sdpTxt=s=>nf.format(Math.round(SPL(s)*.6/10)*10)+' à '+nf.format(Math.round(SPL(s)*.8/10)*10)+' m² (calcul : emprise × niveaux, moins 20 à 40 %)',CO2R=650,co2Of=s=>SDPm(s)*CO2R/1000;
 const DPE_COL=['#3a4652','#009c6d','#52b153','#a5cc74','#f4e70f','#f0b50f','#eb8235','#d7221f'],GES_COL=['#3a4652','#f6edfd','#e4c7f5','#d5a9f0','#cb95ed','#ba72e6','#a74ddd','#8a24c7'];
@@ -37,7 +39,7 @@ const OWN_LAB=['Aucun propriétaire personne morale connu (particuliers ou incon
 const M2_SAL=20;
 const YNOW=new Date().getFullYear();
 // surface de bureaux : surface de plancher estimée, moins 65 m² par logement dans les immeubles mixtes
-const offSDP=s=>Math.max(0,SPL(s)*.7-BL[s]*65);
+const offSDP=s=>Math.max(0,SPL(s)*.7-BLP[s]*65);
 function occOf(s){const sdp=offSDP(s);if(!(sdp>0)||!SNE[s])return null;const kn=SNEK[s]/SNE[s];if(kn<.5)return {kn,ok:0};
  const r=SEF[s]*M2_SAL/sdp;return {r,kn,ok:1,c:r<.25?1:r<.5?2:r<.8?3:4};}
 const occTxt=s=>{const o=occOf(s);if(!o)return '';if(!o.ok)return 'non calculable : effectif connu pour '+Math.round(o.kn*100)+' % des établissements seulement';
@@ -122,8 +124,8 @@ const CRIT=[
  {id:'typ',g:'Usages',name:'Typologie du bâti (Apur)',lab:TY_LAB,col:TY_COL,cls:s=>TYP[s]},
  {id:'ncm',g:'Usages',name:'Commerces en rez-de-chaussée (BDCOM 2017)',lab:['Aucun','1','2','3 à 5','6 et plus'],col:['#3a4652','#ffd166','#fdae61','#f46d43','#d53e4f'],cls:s=>{const n=NCM[s];return n===0?0:n===1?1:n===2?2:n<=5?3:4;}},
  {id:'usg',g:'Usages',name:'Usage principal (BDNB)',lab:USG_LAB,col:['#3a4652','#66c2a5','#abdda4','#3288bd','#c77dff','#9a9aa8'],cls:s=>BU[s]},
- {id:'log',g:'Usages',name:'Nombre de logements (BDNB)',lab:['Aucun ou inconnu','1 à 5','6 à 15','16 à 40','41 à 100','Plus de 100'],col:['#3a4652','#d9f0d3','#a6dba0','#5aae61','#1b7837','#00441b'],cls:s=>{const n=BL[s];return n===0?0:n<=5?1:n<=15?2:n<=40?3:n<=100?4:5;}},
- {id:'soc',g:'Usages',name:'Logements sociaux (RPLS)',lab:['Aucun ou inconnu','1 à 10','11 à 50','Plus de 50'],col:['#3a4652','#fde0dd','#f768a1','#ae017e'],cls:s=>{const n=BS[s];return n===0?0:n<=10?1:n<=50?2:3;}},
+ {id:'log',g:'Usages',name:'Nombre de logements (BDNB)',lab:['Aucun ou inconnu','1 à 5','6 à 15','16 à 40','41 à 100','Plus de 100'],col:['#3a4652','#d9f0d3','#a6dba0','#5aae61','#1b7837','#00441b'],cls:s=>{const n=BLP[s];return n===0?0:n<=5?1:n<=15?2:n<=40?3:n<=100?4:5;}},
+ {id:'soc',g:'Usages',name:'Logements sociaux (RPLS)',lab:['Aucun ou inconnu','1 à 10','11 à 50','Plus de 50'],col:['#3a4652','#fde0dd','#f768a1','#ae017e'],cls:s=>{const n=BSP[s];return n===0?0:n<=10?1:n<=50?2:3;}},
  {id:'vac',g:'Usages',name:'Suspicion de vacance des bureaux (indice sur 5)',lab:['Hors champ (pas de bureaux, équipement, gare, monument historique, hôtel, lieu culturel, propriétaire public)','0 à 1 : occupation apparente','2 : départs notables','3 : vacance partielle ou aucune trace d\'occupant','4 : probablement vide','5 : neuf ou restructuré, sans occupant','Transformation en logements engagée'],col:[GRAY,'#2c7bb6','#abd9e9','#ffffbf','#fdae61','#d7191c','#9e6ebd'],cls:s=>vacOf(s).c},
  {id:'occ',g:'Usages',name:'Taux d\'occupation apparent des bureaux (calcul)',lab:['Hors champ ou non calculable','Moins de 25 %','25 à 50 %','50 à 80 %','80 % et plus'],col:[GRAY,'#d7191c','#fdae61','#abd9e9','#2c7bb6'],cls:s=>{if(!vacOf(s).c||vacOf(s).c===6)return 0;const o=occOf(s);return o&&o.ok?o.c:0;}},
  {id:'own',g:'Propriété',name:'Propriétaire principal (personnes morales)',lab:OWN_LAB,col:[GRAY,'#d95fa6','#66c2a5','#fee08b','#3288bd','#f46d43','#9c8a54'],cls:s=>OWN[s]},
