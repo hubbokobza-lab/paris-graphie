@@ -10,7 +10,7 @@ from core import *
 from engine import Step, Engine
 import territoire as T
 import step_gp
-import step_base, step_ban, step_urba, step_misc, step_plu, step_usage, step_bdnb, step_cad, step_climat, step_tour, step_transport, step_osm_metro, step_culture, step_bouchaud, step_reseaux, step_dvf, step_sirene, step_proprio, step_site
+import step_base, step_ban, step_urba, step_misc, step_plu, step_usage, step_bdnb, step_cad, step_climat, step_tour, step_transport, step_osm_metro, step_culture, step_bouchaud, step_reseaux, step_dvf, step_sirene, step_proprio, step_site, step_sup
 
 def check(st, prev=None):
     """Garde-fous : on refuse de publier un résultat manifestement incomplet."""
@@ -56,6 +56,7 @@ STEPS = [
          force=lambda st: 'own' not in st.S, label='Propriétaires personnes morales'),
     Step('osm', lambda st, c: step_osm_metro.run(st), 'full', dates=['osmm'], files=['ov_osmm.json', 'ov_osms.json'], label='Métro (OpenStreetMap)'),
     Step('culture', lambda st, c: step_culture.run(st, c['done']), 'full', files=['ov_cult.json', 'ov_culte.json', 'cult.json', 'culte.json'], label='Lieux culturels et de culte'),
+    Step('sup', lambda st, c: step_sup.run(st), 30, dates=['sup'], files=['ov_sup.json'], label='Servitudes d\'utilité publique (Géoportail de l\'urbanisme)'),
     Step('bouchaud', lambda st, c: step_bouchaud.run(st), 'always', dates=['boa0', 'boa1', 'boa2'], files=['ov_boa0.json', 'ov_boa1.json', 'ov_boa2.json'], label='Projets Bouchaud'),
 ]
 

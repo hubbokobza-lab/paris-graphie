@@ -54,6 +54,8 @@ const OVL=[
  {id:'batmod',n:'Bâtiments modernes',k:'poly',a:.6,cols:['#4cc9f0'],lab:['Bâtiment moderne']},
  {id:'vec',n:'Volumétrie existante à conserver',k:'poly',a:.6,cols:['#f72585'],lab:['VEC']},
  {id:'gdmag',n:'Grands magasins',k:'poly',a:.6,cols:['#b5179e'],lab:['Grand magasin']}]},
+{g:'Servitudes d\'utilité publique',items:[
+ {id:'sup',n:'Servitudes versées au Géoportail de l\'urbanisme',k:'poly',a:.22,cols:['#8ab17d','#f4a261','#48cae4','#b08968','#c77dff','#9a9aa8'],hatch:['diag','back','horiz','diag','dots','back'],hsp:13,hal:.55,lab:['Patrimoine et sites (hors abords de monuments)','Énergie : électricité, gaz','Risques : plans de prévention, sites pollués','Transports, voies, cours d\'eau','Télécommunications','Autres servitudes']}]},
 {g:'Projets de l\'agence',items:[
  {id:'boa2',def:true,rr:7,halo:true,fixc:true,n:'Projets en cours (clic : page du projet)',k:'pt',cols:['#EADCB0'],lab:['En cours']},
  {id:'boa1',def:true,rr:7,halo:true,fixc:true,n:'Projets livrés depuis moins de 3 ans',k:'pt',cols:['#C2AB69'],lab:['Livré récemment']},

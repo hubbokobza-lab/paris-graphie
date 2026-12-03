@@ -1,0 +1,2 @@
+# Lint : voir .github/workflows/tests.yml. __revit__ est fourni par Revit (pyRevit, RevitPythonShell).
+builtins = ["__revit__"]

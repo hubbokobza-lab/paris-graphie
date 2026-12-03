@@ -15,6 +15,7 @@ const SRC={
  urb:['Ville de Paris, « Autorisations d\'Urbanisme - Historique » et « Dossiers récents d\'urbanisme »','https://opendata.paris.fr/explore/dataset/autorisations-durbanisme-h/'],
  cvp:['Ville de Paris, « Commission du Vieux Paris - Adresses instruites »','https://opendata.paris.fr/explore/dataset/commission-du-vieux-paris-adresses-instruites/'],
  gpu:['Géoportail de l\'urbanisme (État)','https://www.geoportail-urbanisme.gouv.fr/'],
+ sup:['Géoportail de l\'urbanisme (État), servitudes d\'utilité publique versées par leurs gestionnaires (Licence Ouverte)','https://www.geoportail-urbanisme.gouv.fr/'],
  reg:['Ville de Paris, Portail des règles d\'urbanisme (PLU bioclimatique)','https://regles-urbanisme.paris.fr/plu-bioclimatique/'],
  mer:['Ministère de la Culture, base Mérimée, « Immeubles protégés au titre des monuments historiques » (Licence Ouverte)','https://www.data.gouv.fr/datasets/immeubles-proteges-au-titre-des-monuments-historiques-2'],
  typ:['Apur, « Besoin théorique de chauffage et typologie au bâti », Open Data (licence ODbL)','https://opendata.apur.org/'],
