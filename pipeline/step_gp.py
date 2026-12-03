@@ -563,7 +563,7 @@ def regh_fichier():
         for q in J.get('perimetres', []):
             g = shape(q['g'])
             if not Z.contains(g.representative_point()): continue      # secteur de cette carte (pas un simple contact en limite)
-            R.append({'n': 'Périmètre de hauteur spécifique', 'ht': q['ht'], 't': '%g m (périmètre de hauteur spécifique du plan des indices)' % q['ht'], 'd': J['nom'], 'per': 1})
+            R.append({'n': 'Périmètre de hauteur spécifique', 'ht': q['ht'], 't': '%g m (périmètre de hauteur spécifique du %s)' % (q['ht'], J.get('plan', 'règlement graphique')), 'd': J['nom'], 'per': 1})
             ps = paths(loc(g), 0.3)
             if ps: per.append([len(R) - 1, '', ps])
         zs = []
