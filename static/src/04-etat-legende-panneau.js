@@ -41,12 +41,21 @@ function setCrit(c){
 const NOHIST=new Set(['neu','yr','typ','usg','bur','mur','toit','rc','cvp','pro','sa','zo','arr','rs']);
 
 // ---------- mini-carte des quartiers : une statistique par quartier administratif, pour les critères où l'agrégat a du sens
-let QIDX=null;
-function quartIdx(){if(QIDX||!BASE||!BASE.q||!BASE.q.length)return QIDX;QIDX=new Int16Array(N).fill(-1);
- const BB=BASE.q.map(q=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of q.rings)for(const p of r){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1]);}return [a,b,c,d];});
- for(let s=0;s<N;s++){const x=(bbox[4*s]+bbox[4*s+2])/2,y=(bbox[4*s+1]+bbox[4*s+3])/2;
-  for(let i=0;i<BB.length;i++){const B=BB[i];if(x<B[0]||x>B[2]||y<B[1]||y>B[3])continue;if(BASE.q[i].rings.some(r=>inPts(r,x,y))){QIDX[s]=i;break;}}}
- return QIDX;}
+/* découpages : quartiers administratifs (Paris) ou communes (Grand Paris), et IRIS de l'Insee (iris.json, chargé à la demande) */
+const ZON={};let ZSEL=null,IRIS_ETAT=0;
+function zonages(){if(!BASE)return [];const L=[];
+ if(BASE.q&&BASE.q.length)L.push({id:'q',lab:'quartier',un:'un quartier',z:BASE.q});
+ else if(GPX&&BASE.a&&BASE.a.length>1)L.push({id:'a',lab:'commune',un:'une commune',z:BASE.a});
+ L.push({id:'iris',lab:'IRIS',un:'un IRIS',z:BASE.iris||null});return L;}
+function chargerIris(){if(IRIS_ETAT)return;IRIS_ETAT=1;const KX=111320*Math.cos(H.lat0*Math.PI/180),KY=110574,P=c=>[(c[0]-H.lon0)*KX,(c[1]-H.lat0)*KY];
+ getJson('iris.json').then(j=>{BASE.iris=j.map(([n,polys,c,code])=>({n,code,rings:polys.map(p=>p[0].map(P)),c:P(c)}));IRIS_ETAT=2;buildLegend();}).catch(()=>{IRIS_ETAT=3;ZSEL=null;buildLegend();});}
+/* rang de la zone de chaque bâtiment (centre de son emprise), par une grille de 400 m */
+function zoneIdx(Z){if(ZON[Z.id])return ZON[Z.id];const z=Z.z,I=new Int16Array(N).fill(-1),C=400,G=new Map();
+ z.forEach((q,i)=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of q.rings)for(const p of r){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1]);}
+  for(let u=Math.floor(a/C);u<=Math.floor(c/C);u++)for(let v=Math.floor(b/C);v<=Math.floor(d/C);v++){const k=u*100003+v;let l=G.get(k);if(!l)G.set(k,l=[]);l.push(i);}});
+ for(let s=0;s<N;s++){const x=(bbox[4*s]+bbox[4*s+2])/2,y=(bbox[4*s+1]+bbox[4*s+3])/2,l=G.get(Math.floor(x/C)*100003+Math.floor(y/C));if(!l)continue;
+  for(const i of l)if(z[i].rings.some(r=>inPts(r,x,y))){I[s]=i;break;}}
+ return ZON[Z.id]=I;}
 const med=a=>{if(!a.length)return null;a.sort((x,y)=>x-y);return a[a.length>>1];};
 const QSTAT={
  vac:{t:'Part de la surface de bureaux probablement vide (notes 4 et 5)',u:'%',init:()=>[0,0],add:(A,s)=>{const v=vacOf(s);if(v.c>=1&&v.c<=5){const a=offSDP(s);A[1]+=a;if(v.c>=4)A[0]+=a;}},val:A=>A[1]>20000?100*A[0]/A[1]:null},
@@ -70,23 +79,28 @@ const MARCHE=[
  ['Loyer prime, quartier central des affaires','1 300 €/m²/an','BNP Paribas Real Estate, T2 2026','https://www.realestate.bnpparibas.fr/media/france/2026-08/REVIEW%20BUREAUX%20IDF%20-%20T2%202026.pdf']
 ];
 const QCACHE={};
-function miniMap(c,L){const Q=QSTAT[c.id];if(!Q||!quartIdx())return;
- if(!QCACHE[c.id]){const acc=BASE.q.map(()=>Q.init()),qi=quartIdx();for(let s=0;s<N;s++)if(qi[s]>=0)Q.add(acc[qi[s]],s);QCACHE[c.id]=acc.map(a=>Q.val(a));}
- const V=QCACHE[c.id],ok=V.filter(v=>v!=null).sort((a,b)=>a-b);if(!ok.length)return;
- const lo=ok[Math.floor(ok.length*.05)],hi=ok[Math.floor(ok.length*.95)];
- const box=document.createElement('div');box.className='qmap';box.innerHTML='<div class="k" style="margin:8px 0 3px">'+esc(Q.t)+', par quartier</div>';
+function miniMap(c,L){const Q=QSTAT[c.id],ZL=zonages();if(!Q||!ZL.length)return;
+ let Z=ZL.find(z=>z.id===ZSEL)||ZL[0];
+ if(Z.id==='iris'&&!Z.z){if(IRIS_ETAT===3)return;chargerIris();if(ZL.length>1)Z=ZL[0];else return;}
+ const ck=c.id+'/'+Z.id,ZZ=Z.z;
+ if(!QCACHE[ck]){const acc=ZZ.map(()=>Q.init()),qi=zoneIdx(Z);for(let s=0;s<N;s++)if(qi[s]>=0)Q.add(acc[qi[s]],s);QCACHE[ck]=acc.map(a=>Q.val(a));}
+ const V=QCACHE[ck],ok=V.filter(v=>v!=null).sort((a,b)=>a-b);
+ const lo=ok.length?ok[Math.floor(ok.length*.05)]:0,hi=ok.length?ok[Math.floor(ok.length*.95)]:0;
+ const box=document.createElement('div');box.className='qmap';
+ box.innerHTML='<div class="k" style="margin:8px 0 3px">'+esc(Q.t)+'</div><div class="k qzon">'+ZL.map(z=>'<button type="button" data-z="'+z.id+'"'+(z===Z?' aria-pressed="true"':'')+'>par '+z.lab+'</button>').join('')+(ZSEL==='iris'&&Z.id!=='iris'?'<span>chargement…</span>':'')+'</div>';
+ box.querySelectorAll('.qzon button').forEach(b=>b.onclick=()=>{ZSEL=b.dataset.z;buildLegend();});
  const cv=document.createElement('canvas'),W=260,Hh=190,dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=Hh*dpr;cv.style.width=W+'px';cv.style.height=Hh+'px';box.appendChild(cv);
- let a=1e9,b=1e9,c2=-1e9,d=-1e9;for(const q of BASE.q)for(const r of q.rings)for(const p of r){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c2=Math.max(c2,p[0]);d=Math.max(d,p[1]);}
+ let a=1e9,b=1e9,c2=-1e9,d=-1e9;for(const q of ZZ)for(const r of q.rings)for(const p of r){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c2=Math.max(c2,p[0]);d=Math.max(d,p[1]);}
  const k=Math.min((W-8)/(c2-a),(Hh-8)/(d-b)),ox=(W-(c2-a)*k)/2,oy=(Hh-(d-b)*k)/2,X=x=>ox+(x-a)*k,Y=y=>Hh-oy-(y-b)*k;
  /* même gamme que le calque lié (classes ordonnées) ; bleus par défaut */
  const CR=(c.grad?SPEC:(c.col||[]).filter(h=>h&&h!==GRAY)),RAMP=CR.length>=3?CR:['#f7fbff','#c6dbef','#6baed6','#2171b5','#08306b'],colOf=v=>{if(v==null)return '#3a4652';const t=hi>lo?Math.max(0,Math.min(.999,(v-lo)/(hi-lo))):.5;return RAMP[Math.floor(t*RAMP.length)];};
  const g=cv.getContext('2d');g.scale(dpr,dpr);g.lineWidth=.5;g.strokeStyle='rgba(0,0,0,.35)';
- BASE.q.forEach((q,i)=>{g.fillStyle=colOf(V[i]);for(const r of q.rings){g.beginPath();r.forEach((p,j)=>j?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.closePath();g.fill();g.stroke();}});
+ ZZ.forEach((q,i)=>{g.fillStyle=colOf(V[i]);for(const r of q.rings){g.beginPath();r.forEach((p,j)=>j?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.closePath();g.fill();g.stroke();}});
  const fm=v=>v==null?'données insuffisantes':Q.yr?String(Math.round(v)):(Q.u==='%'?(Math.round(v*10)/10).toString().replace('.',','):nf.format(Math.round(Q.u===' m'?v*10:v)/(Q.u===' m'?10:1)))+Q.u;
  const lg=document.createElement('div');lg.className='k qleg';lg.innerHTML='<span>'+fm(lo)+'</span><i style="background:linear-gradient(90deg,'+RAMP.join(',')+')"></i><span>'+fm(hi)+'</span>';box.appendChild(lg);
- const tp=document.createElement('div');tp.className='k';tp.style.minHeight='1.3em';tp.textContent='Survolez un quartier.';box.appendChild(tp);
+ const tp=document.createElement('div');tp.className='k';tp.style.minHeight='1.3em';tp.textContent=ok.length?'Survolez '+Z.un+'.':'Données insuffisantes à cette échelle.';box.appendChild(tp);
  cv.addEventListener('mousemove',e=>{const R=cv.getBoundingClientRect(),x=a+(e.clientX-R.left-ox)/k,y=b+(Hh-(e.clientY-R.top)-oy)/k;
-  const i=BASE.q.findIndex(q=>q.rings.some(r=>inPts(r,x,y)));tp.textContent=i<0?'':BASE.q[i].n+' : '+fm(V[i]);});
+  const i=ZZ.findIndex(q=>q.rings.some(r=>inPts(r,x,y)));tp.textContent=i<0?'':ZZ[i].n+' : '+fm(V[i]);});
  if(c.id==='vac'){const m=document.createElement('div');m.className='k';m.style.marginTop='8px';
   m.innerHTML='<b style="color:var(--ink)">Repères de marché publiés</b> (offre commercialisée, surfaces utiles ; à comparer avec prudence)'+MARCHE.map(r=>'<div style="margin-top:3px">'+esc(r[0])+' : <b style="color:var(--ink)">'+esc(r[1])+'</b> · <a href="'+r[3]+'" target="_blank" rel="noopener">'+esc(r[2])+'</a></div>').join('');box.appendChild(m);}
  L.appendChild(box);

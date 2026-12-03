@@ -57,6 +57,7 @@ STEPS = [
     Step('osm', lambda st, c: step_osm_metro.run(st), 'full', dates=['osmm'], files=['ov_osmm.json', 'ov_osms.json'], label='Métro (OpenStreetMap)'),
     Step('culture', lambda st, c: step_culture.run(st, c['done']), 'full', files=['ov_cult.json', 'ov_culte.json', 'cult.json', 'culte.json'], label='Lieux culturels et de culte'),
     Step('sup', lambda st, c: step_sup.run(st), 30, dates=['sup'], files=['ov_sup.json'], label='Servitudes d\'utilité publique (Géoportail de l\'urbanisme)'),
+    Step('iris', lambda st, c: step_iris.run(st), 365, dates=['iris'], files=['iris.json'], label='Contours des IRIS (Insee, IGN)'),
     Step('bouchaud', lambda st, c: step_bouchaud.run(st), 'always', dates=['boa0', 'boa1', 'boa2'], files=['ov_boa0.json', 'ov_boa1.json', 'ov_boa2.json'], label='Projets Bouchaud'),
 ]
 
@@ -75,6 +76,13 @@ if not T.PARIS:
     STEPS += [Step('trot', lambda st, c: step_gp.trot(st), 'full', files=['ov_trot.json'], label='Trottoirs estimés (cadastre et BD TOPO)'),
               Step('veg', lambda st, c: step_gp.veg(st), 'full', files=['ov_veg.json'], label='Hauteur de la végétation (Apur)'),
               Step('regh', lambda st, c: step_gp.regh(st), 'full', files=['ov_regh.json'], label='Règles de hauteur des PLU et PLUi transcrites')]
+
+PRODUITS = {f for s in STEPS for f in s.files} | {'mnt.json'}
+def fige(f):
+    """Fichier fourni tel quel par static/ et non par une étape. Hors Paris, le fond de plan, le relief et les calques sont
+    calculés pour chaque carte : le fichier de même nom dans static/ est celui de Paris et ne doit pas faire oublier le leur
+    (le 3 décembre 2026, la première mise à jour hebdomadaire des cartes a ainsi perdu base.json, mnt.json et ov_veg.json)."""
+    return os.path.exists(os.path.join(STATIC, f)) and (T.PARIS or f not in PRODUITS)
 
 def migrate(SD):
     """Anciennes marques de recalcul unique (avant le registre) -> versions d'étapes."""
@@ -110,16 +118,16 @@ def main():
     else:
         st = State(a.site)
         for f in os.listdir(a.site):     # on repart de tous les fichiers publiés
-            if f.endswith('.json') and not f.startswith(('arr_', 'data')) and not os.path.exists(os.path.join(STATIC, f)):
+            if f.endswith('.json') and not f.startswith(('arr_', 'data')) and not fige(f):
                 st.files[f] = open(os.path.join(a.site, f), 'rb').read()
     Engine(a.mode, st, prev, a.site, SD, today).run(STEPS)
     if a.mode == 'full' and a.site:     # calques d'exécutions précédentes non régénérés cette fois
         for f in os.listdir(a.site):
-            if f.startswith('ov_') and f not in st.files and not os.path.exists(os.path.join(STATIC, f)):
+            if f.startswith('ov_') and f not in st.files and not fige(f):
                 st.files[f] = open(os.path.join(a.site, f), 'rb').read()
     for s in STEPS:      # un calque attendu et absent (envoi manuel perdu, source en panne sans version précédente) se voit dans le journal
         for f in s.files:
-            if f not in st.files and not os.path.exists(os.path.join(STATIC, f)): print('::warning title=Fichier absent (%s)::%s : %s n\'est pas publié' % (T.NOM, s.label, f), flush=True)
+            if f not in st.files and not fige(f): print('::warning title=Fichier absent (%s)::%s : %s n\'est pas publié' % (T.NOM, s.label, f), flush=True)
     SD['_maj'] = today
     st.files['sources.json'] = json.dumps(SD, ensure_ascii=False).encode()
     check(st, prev)
