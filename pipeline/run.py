@@ -10,7 +10,7 @@ from core import *
 from engine import Step, Engine
 import territoire as T
 import step_gp
-import step_base, step_ban, step_urba, step_misc, step_plu, step_usage, step_bdnb, step_cad, step_climat, step_tour, step_transport, step_osm_metro, step_culture, step_bouchaud, step_reseaux, step_dvf, step_sirene, step_proprio, step_site, step_sup
+import step_base, step_ban, step_urba, step_misc, step_plu, step_usage, step_bdnb, step_cad, step_climat, step_tour, step_transport, step_osm_metro, step_culture, step_bouchaud, step_reseaux, step_dvf, step_sirene, step_proprio, step_site, step_sup, step_iris
 
 def check(st, prev=None):
     """Garde-fous : on refuse de publier un résultat manifestement incomplet."""

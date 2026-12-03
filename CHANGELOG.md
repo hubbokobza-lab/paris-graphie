@@ -9,6 +9,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ## 2026-12-03
 
 ### Ajouté
+- **Mini-carte par IRIS** : sous la légende, la statistique du critère (année médiane, hauteur, part de DPE F ou G, logements sociaux…) se lit par quartier ou par IRIS à Paris, par commune ou par IRIS dans le Grand Paris. Contours Insee et IGN.
 - **Servitudes d'utilité publique** : nouveau calque (monuments et sites, réseaux d'énergie, risques, transport, télécommunications), lu sur le Géoportail de l'urbanisme, mis à jour chaque mois. Seules les servitudes versées au Géoportail y figurent : la liste n'est pas exhaustive.
 - **Export pour QGIS** : chaque semaine, une version nommée par l'année et la semaine (ex. `2026-S49`) est déposée sur GitHub (onglet Releases) avec, par carte, un GeoPackage des immeubles (contours et toutes les colonnes) et l'export CSV complet.
 - **Étiquettes DPE** dans la fiche : la lettre est affichée dans sa couleur réglementaire.
