@@ -8,13 +8,15 @@ const a = L.findIndex(x => x.startsWith('const M2_SAL=')), b = L.findIndex(x => 
 if (a < 0 || b < a) throw new Error('bloc des calculs introuvable dans 03-criteres.js');
 const dh = src.match(/\{id:'dh',.*?cls:(s=>\{.*?\})\},?\n/s);
 if (!dh) throw new Error('critère « marge sous le plafond » introuvable');
-const NOMS = 'area,HM,BN,BU,BL,BE,BT,TYP,OWN,PF,bbox,GARES,XTRA,SNE,SCL,NA,AN,RE,LPC,TFO,SNEK,SEF,HP,HX';
+const NOMS = 'area,HM,BN,BU,BL,BLP,BE,BT,TYP,OWN,PF,bbox,GARES,XTRA,SNE,SCL,NA,AN,RE,LPC,TFO,SNEK,SEF,HP,HX';
 const code = 'const {' + NOMS + '}=D,nf=new Intl.NumberFormat("fr-FR");\n' + ligne('const nivEst=') + '\n' + ligne('const SPL=') + '\n'
   + L.slice(a, b + 1).join('\n') + '\nconst dh=' + dh[1] + ';\nreturn {nivOf,SPL,SDPm,offSDP,occOf,vacOf,burOf,dh,YNOW};';
 // un immeuble (indice 0) : immeuble de bureaux de 500 m² d'emprise, 6 niveaux, 20 m, sans logement, propriétaire privé
 const immeuble = o => { const D = { area: [500], HM: [200], BN: [6], BU: [3], BL: [0], BE: [0], BT: [0], TYP: [0], OWN: [0], PF: [0], bbox: [0, 0, 10, 10],
   GARES: [], XTRA: [], SNE: [0], SCL: [0], NA: [1], AN: [1900], RE: [0], LPC: [0], TFO: [0], SNEK: [0], SEF: [0], HP: [0], HX: [200] };
-  for (const k in o) D[k] = k === 'GARES' ? o[k] : [o[k]]; return new Function('D', code)(D); };
+  for (const k in o) D[k] = k === 'GARES' ? o[k] : [o[k]];
+  if (!D.BLP) D.BLP = D.BL;   // part du bâtiment dans les logements de son groupe : le total, pour un bâtiment seul
+  return new Function('D', code)(D); };
 let n = 0, ko = 0;
 const eq = (v, w, t) => { n++; if (JSON.stringify(v) !== JSON.stringify(w)) { ko++; console.log('ÉCHEC', t, ': obtenu', JSON.stringify(v), ', attendu', JSON.stringify(w)); } };
 const vac = o => { const v = immeuble(o).vacOf(0); return [v.c, v.f]; };
@@ -26,6 +28,7 @@ eq(immeuble({ BN: 0, HM: 10 }).nivOf(0), 1, 'au moins un niveau');
 // surface de plancher : emprise × niveaux ; milieu de fourchette à 70 %
 eq(immeuble({}).SPL(0), 3000, 'emprise × niveaux'); eq(immeuble({}).SDPm(0), 2100, 'surface de plancher, milieu de fourchette');
 eq(immeuble({ BL: 10 }).offSDP(0), 1450, 'surface de bureaux : 65 m² retirés par logement'); eq(immeuble({ BL: 100 }).offSDP(0), 0, 'surface de bureaux jamais négative');
+eq(immeuble({ BL: 100, BLP: 10 }).offSDP(0), 1450, 'surface de bureaux : seule la part du bâtiment dans les logements du groupe est retirée');
 // marge sous le plafond du PLU
 eq(immeuble({ HP: 0 }).dh(0), 0, 'pas de plafond'); eq(immeuble({ HP: 25, HX: 260 }).dh(0), 1, 'dépasse le plafond');
 eq(immeuble({ HP: 25, HX: 230 }).dh(0), 2, 'moins de 3 m'); eq(immeuble({ HP: 25, HX: 200 }).dh(0), 3, '3 à 9 m'); eq(immeuble({ HP: 25, HX: 100 }).dh(0), 4, '9 m et plus');
