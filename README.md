@@ -56,7 +56,7 @@ Le connecteur n'est visible que dans le compte qui l'a ajouté. Pour une équipe
 
     claude mcp add --transport http paris-graphie https://paris-graphie-api.hub-bokobza.workers.dev/mcp
 
-Outils proposés : `immeuble_paris` (une adresse, avec métro et RER à pied), `immeubles_paris` (jusqu'à 15 adresses), `sources_paris_graphie` (sources, méthodes et dates d'extraction).
+Outils proposés : `immeuble_paris` (une adresse, avec métro et RER à pied), `immeubles_paris` (jusqu'à 10 adresses), `sources_paris_graphie` (sources, méthodes et dates d'extraction).
 
 Règles d'usage pour un assistant ou un programme :
 
@@ -64,19 +64,22 @@ Règles d'usage pour un assistant ou un programme :
 2. Les rattachements des données aux bâtiments sont approximatifs. La surface de plancher, les niveaux quand ils ne viennent pas de la base nationale des bâtiments, la suspicion de vacance et les ordres de grandeur carbone sont des estimations, signalées comme telles dans les champs concernés.
 3. Ces informations ne remplacent ni un extrait cadastral, ni une note de renseignements d'urbanisme, ni le PLU opposable. Le PLU bioclimatique est repris sans valeur réglementaire.
 4. Une adresse hors de Paris intra-muros n'est pas couverte.
-5. L'API n'a pas de quota documenté. Limiter les rafales, et utiliser `/adresses` (15 adresses par requête) plutôt que de nombreux appels isolés.
+5. L'API accepte 120 requêtes par minute et par adresse IP (au-delà : HTTP 429). Utiliser `/adresses` (10 adresses par requête) plutôt que de nombreux appels isolés.
+6. Hors Paris, écrire la commune après une virgule (« 24 rue de Paris, Montreuil »). Une adresse hors du périmètre répond `hors périmètre` (HTTP 404) ; le champ `geocodage.score` donne la confiance du géocodeur IGN.
 
 ## API
 
 | Point d'accès | Contenu |
 |---|---|
 | `/adresse?q=40 rue Laffitte` | un immeuble, avec métro et RER à pied (`&marche=0` pour les omettre) |
-| `/adresses?q=adresse 1\|adresse 2` | jusqu'à 15 adresses |
+| `/adresses?q=adresse 1\|adresse 2` | jusqu'à 10 adresses |
 | `/voie?nom=rue Laffitte` | tous les bâtiments d'une voie |
 | `/sources` | sources, producteur de chaque indicateur, dates d'extraction |
 | `/mcp` | serveur MCP (outils `immeuble_paris`, `immeubles_paris`, `sources_paris_graphie`) |
 
-L'API lit les fichiers publiés chaque semaine par le robot (dossier `api/` de la branche `gh-pages`). Son code est dans `api-worker/`.
+Chaque réponse porte `indicateurs` (les libellés de la carte, souvent en classes) et `valeurs` (les mêmes grandeurs en nombres, à clés stables : `annee_construction`, `hauteur_maximale_m`, `niveaux`, `emprise_au_sol_m2`, `surface_plancher_min_m2`…). L'API répond à l'échelle du bâtiment ; la carte présente par défaut la parcelle, qui peut réunir plusieurs bâtiments.
+
+L'API lit les fichiers publiés chaque semaine par le robot (dossier `api/` du site). Son code est dans `api-worker/` ; il est déployé par le robot `.github/workflows/api.yml` à chaque modification de ce dossier.
 
 ## Données et sources
 
@@ -113,7 +116,7 @@ Les indicateurs suivants sont calculés par Paris-graphie (ils figurent aussi da
 
 ## Mise à jour automatique
 
-Le robot GitHub Actions (`.github/workflows/maj.yml`) recalcule le site et le publie sur la branche `gh-pages`, que GitHub Pages sert.
+Le robot GitHub Actions (`.github/workflows/maj.yml`) recalcule le site et le publie sur Cloudflare Pages (`paris-graphie.bouchaudarchitectes.com`). Le robot `.github/workflows/api.yml` déploie l'API (`api-worker/`) à chaque modification de son code.
 
 - **Chaque lundi** : autorisations d'urbanisme, dossiers récents et Commission du Vieux Paris (Ville de Paris), adresses (BAN), projets de l'agence, accès pour les IA. Sirene chaque mois, propriétaires tous les 90 jours.
 - **Chaque trimestre** (3 janvier, avril, juillet, octobre) : reconstruction complète.

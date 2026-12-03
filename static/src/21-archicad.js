@@ -8,7 +8,7 @@ var ACM=null;
   if(!b){b=document.createElement('div');b.id='acbar';document.body.appendChild(b);}
   b.classList.toggle('off',!ACM);
   b.innerHTML=ACM?'<b>Mode ArchiCAD</b> · '+(ACM.project?'projet « '+esc(ACM.project)+' »':'connecté')+' · Export <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg> puis ArchiCAD pour importer une zone ; bouton ArchiCAD dans la fenêtre Coupe':'<b>ArchiCAD non joignable</b> · ouvrez un projet dans ArchiCAD, la connexion revient seule';};
- const chk=()=>fetch('/__archicad/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{setAc(j&&j.ok!==undefined?j:null);if(j&&j.ok!==undefined)setTimeout(chk,10000);});
+ const chk=()=>!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)?null:fetch('/__archicad/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{setAc(j&&j.ok!==undefined?j:null);if(j&&j.ok!==undefined)setTimeout(chk,10000);});
  if(isLocal)chk();
 }
 /* relief du site (grille de 10 m, décimètres NGF) pour l'origine et le terrain */

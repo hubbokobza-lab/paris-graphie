@@ -3,7 +3,7 @@
 const SITE = 'https://paris-graphie.bouchaudarchitectes.com/';
 const KY = 110574;
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, mcp-session-id, mcp-protocol-version' };
-const J = (o, st = 200, cache = true) => new Response(JSON.stringify(o, null, 1), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache ? 'public, max-age=600' : 'no-store', ...CORS } });
+const J = (o, st = 200, cache = true, joli = false) => new Response(JSON.stringify(o, null, joli ? 1 : 0), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache && st === 200 ? 'public, max-age=3600' : 'no-store', ...CORS } });
 
 async function site(path, ttl = 3600) {          // fichier publié (parfois compressé en gzip sans en-tête)
   const r = await fetch(SITE + path, { cf: { cacheTtl: ttl, cacheEverything: true } });
@@ -15,30 +15,71 @@ async function site(path, ttl = 3600) {          // fichier publié (parfois com
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const nz = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
-let GPJ = null;
-const gp = async () => GPJ || (GPJ = await site('gp.json') || { cartes: { '75': { nom: 'Paris', dossier: '', lon0: 2.2255, lat0: 48.8162 } }, routage: { par_insee: {}, par_code_postal: {}, codes_postaux_ambigus: {} } });
+// mémoire de l'instance : seule une lecture réussie est gardée, 10 minutes (un échec passager ne fige pas « Paris seul »)
+const MEM = {}, TTL = 600000;
+async function memo(k, f) {
+  const m = MEM[k]; if (m && Date.now() - m.t < TTL) return m.v;
+  const v = await f(); if (v) MEM[k] = { t: Date.now(), v }; return v;
+}
+const GP0 = { cartes: { '75': { nom: 'Paris', dossier: '', lon0: 2.2255, lat0: 48.8162 } }, routage: { par_insee: {}, par_code_postal: {}, codes_postaux_ambigus: {} } };
+const gp = async () => await memo('gp', () => site('gp.json')) || GP0;
 function carteDe(J, p) {
   const R = J.routage, c = String(p.citycode || '');
   if (c.startsWith('751')) return '75';
   return R.par_insee[c] || (p.postcode && !R.codes_postaux_ambigus[p.postcode] && R.par_code_postal[p.postcode]) || null;
 }
-async function geocode(q) {          // adresse dans Paris ou la Métropole du Grand Paris : { p: propriétés IGN, carte }
+// ---------- géocodage (IGN) : classement des réponses, contrôle de la commune et du périmètre
+const ABRV = { bd: 'boulevard', bld: 'boulevard', boul: 'boulevard', av: 'avenue', ave: 'avenue', r: 'rue', pl: 'place', fg: 'faubourg', fbg: 'faubourg', st: 'saint', ste: 'sainte', sq: 'square', imp: 'impasse', pass: 'passage', all: 'allee', che: 'chemin', rte: 'route' };
+const VIDES = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'd', 'l', 'a', 'au', 'aux', 'et', 'en', 'sur', 'sous']);
+const NEUTRES = new Set(['paris', 'france', 'cedex', 'bis', 'ter', 'quater', 'arrondissement', 'arr', 'e', 'er', 'eme', 'ieme', 'ier']);
+const mots = z => z.split(' ').filter(Boolean);
+// Classe les réponses du géocodeur pour une saisie. La voie écrite telle quelle l'emporte, puis la commune écrite :
+// la commune se lit après la dernière virgule, sinon dans ce qui reste une fois la voie retirée (« 5 rue de Paris, Montreuil »
+// désigne Montreuil, pas la rue de Montreuil à Paris).
+function classer(q, F, q0 = q) {
+  const i = q.lastIndexOf(','), zq = ' ' + nz(q) + ' ', z0 = ' ' + nz(q0) + ' ', zh = i >= 0 ? ' ' + nz(q.slice(i + 1)) + ' ' : null;
+  return F.map((f, k) => {
+    const p = f.properties || {}, st = nz(p.street || (p.type === 'street' ? p.name : '') || ''), ci = nz(p.city || '#');
+    const contig = !!st && zq.includes(' ' + st + ' ');
+    const reste = zh || (contig ? zq.replace(' ' + st + ' ', ' ') : zq);
+    const ville = reste.includes(' ' + ci + ' ') || (!!p.postcode && reste.includes(' ' + p.postcode + ' ')) || (String(p.citycode || '').startsWith('751') && reste.includes(' paris '));
+    const sig = mots(st).slice(1).filter(w => w.length > 2 && !VIDES.has(w));          // mots propres de la voie (sans « rue », « avenue »…)
+    const voie = !sig.length || sig.some(w => z0.includes(' ' + w + ' '));          // jugé sur la saisie d'origine
+    return { f, p, k, st, ci, contig, ville, voie, reste, rang: 2 * contig + ville };
+  }).sort((a, b) => b.rang - a.rang || a.k - b.k);
+}
+const ign = (t, plus = '') => fetch('https://data.geopf.fr/geocodage/search?limit=10&index=address' + plus + '&q=' + encodeURIComponent(t), { cf: { cacheTtl: 86400, cacheEverything: true } }).then(r => r.json()).catch(() => null);
+// Renvoie { p, carte, score } ou { hors: libellé } (adresse reconnue hors du périmètre) ou null (introuvable).
+async function geocode(q) {
   const J = await gp();
+  const qa = q.replace(/[A-Za-zÀ-ÿ]+\.?/g, w => ABRV[nz(w)] || w);   // bd → boulevard, st → saint
   const essai = async t => {
-    const r = await fetch('https://data.geopf.fr/geocodage/search?limit=10&index=address&q=' + encodeURIComponent(t)).then(r => r.json()).catch(() => null);
-    const tz = ' ' + nz(t) + ' ', F = (r && r.features || []).slice();
-    F.sort((a, b) => tz.includes(' ' + nz(b.properties.city || '#') + ' ') - tz.includes(' ' + nz(a.properties.city || '#') + ' '));   // la commune écrite l'emporte
-    for (const f of F) { const c = carteDe(J, f.properties); if (c) return { p: f.properties, carte: c }; }
-    return null;
+    const r = await ign(t), C = classer(t, (r && r.features || []).slice(), qa);
+    const tete = C[0];
+    const c = C.find(x => x.voie && (x.p.score || 0) >= 0.35 && carteDe(J, x.p));
+    if (tete && tete.ville && tete.voie && !carteDe(J, tete.p) && (!c || tete.rang > c.rang)) return { hors: tete.p.label };   // la commune écrite est hors périmètre
+    if (!c) return null;
+    if (!c.ville) {          // un nom de commune étranger au résultat traîne dans la saisie (« Lyon 1 rue de la République »)
+      const pris = new Set([...mots(c.st), ...mots(c.ci)]);
+      const L = mots(c.reste).filter(w => !/\d/.test(w) && w.length > 2 && !VIDES.has(w) && !NEUTRES.has(w) && !pris.has(w)).join(' ');
+      if (L) {
+        const m = await ign(L, '&type=municipality');
+        const h = (m && m.features || []).find(f => nz(f.properties.city || f.properties.name || '') === L && (f.properties.score || 0) > 0.8);
+        if (h && !carteDe(J, h.properties)) return { hors: h.properties.label || h.properties.city };
+      }
+    }
+    const autres = c.ville ? [] : [...new Set(C.filter(x => x !== c && x.voie && x.rang === c.rang && x.st === c.st && x.ci !== c.ci && carteDe(J, x.p)).map(x => x.p.city))].slice(0, 6);
+    return { p: c.p, carte: carteDe(J, c.p), score: c.p.score, autres };
   };
-  return await essai(q) || (/paris|750\d\d|\b9[1-5]\d{3}\b/i.test(q) ? null : await essai(q + ' Paris'));
+  const g = await essai(qa);
+  return g || (/paris|750\d\d|\b9[1-5]\d{3}\b/i.test(q) ? null : await essai(qa + ', Paris'));
 }
 const base = (J, c) => SITE + J.cartes[c].dossier;
 const INDEX = {};
 async function voieSlug(street, c = '75', city = '') {
   const J = await gp();
-  INDEX[c] = INDEX[c] || await site(J.cartes[c].dossier + 'api/voies.json');
-  const z = nz(street), cz = nz(city), I = INDEX[c];
+  const I = INDEX[c] = await memo('voies' + c, () => site(J.cartes[c].dossier + 'api/voies.json'));
+  const z = nz(street), cz = nz(city);
   const v = I && (I.voies.find(x => nz(x[0]) === z && (!x[2] || !cz || nz(x[2]) === cz)) || I.voies.find(x => nz(x[0]) === z));
   return v ? v[1] : (c === '75' ? slug(street) : slug(city) + '--' + slug(street));
 }
@@ -59,7 +100,7 @@ async function walk(lon, lat, c = '75') {
   const R = await Promise.all(C.map(async ([d, g]) => {
     const glo = LON0 + g[0] / KX, gla = LAT0 + g[1] / KY;
     try {
-      const r = await fetch(`https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=pedestrian&optimization=shortest&start=${lon},${lat}&end=${glo.toFixed(6)},${gla.toFixed(6)}&distanceUnit=meter&timeUnit=minute&getSteps=false&geometryFormat=polyline`).then(r => r.json());
+      const r = await fetch(`https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=pedestrian&optimization=shortest&start=${lon},${lat}&end=${glo.toFixed(6)},${gla.toFixed(6)}&distanceUnit=meter&timeUnit=minute&getSteps=false&geometryFormat=polyline`, { cf: { cacheTtl: 86400, cacheEverything: true } }).then(r => r.json());
       if (r && r.distance > 0) return { station: g[2], distance_a_pied_m: Math.round(r.distance), temps_a_pied_min: Math.max(1, Math.round(r.distance / 75)), calcul: 'itinéraire piéton IGN' };
     } catch (e) {}
     return { station: g[2], distance_a_pied_m: Math.round(d * 1.3), temps_a_pied_min: Math.max(1, Math.round(d * 1.3 / 75)), calcul: 'estimation (vol d\'oiseau × 1,3)' };
@@ -69,26 +110,49 @@ async function walk(lon, lat, c = '75') {
 
 async function adresse(q, opts = {}) {
   const G = await geocode(q), J = await gp();
-  if (!G || !G.p.street) return { saisie: q, statut: 'adresse introuvable à Paris et dans la Métropole du Grand Paris' };
-  const g = G.p, c = G.carte, B = base(J, c);
+  if (G && G.hors) return { saisie: q, statut: 'hors périmètre', adresse_reconnue: G.hors, perimetre: 'Paris et Métropole du Grand Paris (130 communes)' };
+  if (!G || !(G.p.street || G.p.type === 'street')) return { saisie: q, statut: 'adresse introuvable à Paris et dans la Métropole du Grand Paris' };
+  const g = Object.assign({}, G.p), c = G.carte, B = base(J, c);
+  if (!g.street) g.street = g.name;
+  if (!g.housenumber) {          // le géocodeur n'a rendu que la voie : le numéro saisi est cherché dans les données de la voie
+    const m = nz(q).match(/^(\d+)\s*(bis|ter|quater|b|t|q)?\b/); if (m) { g.housenumber = m[1] + (m[2] ? ' ' + m[2] : ''); g.label = m[1] + (m[2] ? ' ' + ({ b: 'bis', t: 'ter', q: 'quater' }[m[2]] || m[2]) : '') + ' ' + g.label; }
+  }
   const V = await voieData(g.street, c, g.city);
   if (!V) return { saisie: q, statut: 'voie absente des données', voie: g.street };
-  const num = String(g.housenumber || '').toLowerCase().replace(/^(\d+)\s*(bis|ter|quater|b|t|q)?$/, (m, n, s) => n + (s ? ' ' + ({ b: 'bis', t: 'ter', q: 'quater' }[s] || s) : ''));
+  const num = String(g.housenumber || '').toLowerCase().trim().replace(/^(\d+)\s*(bis|ter|quater|b|t|q)?$/, (m, n, s) => n + (s ? ' ' + ({ b: 'bis', t: 'ter', q: 'quater' }[s] || s) : ''));
   let k = V.numeros[num], approx = false;
   if (k == null && g.housenumber) {           // numéro absent : le plus proche du même côté
     const n0 = parseInt(g.housenumber); let bd = 1e9;
     for (const [n, b] of Object.entries(V.numeros)) { const d = Math.abs(parseInt(n) - n0); if ((parseInt(n) - n0) % 2 === 0 && d < bd) { bd = d; k = b; } }
     if (bd > 6) k = null; else approx = true;
   }
-  if (k == null) return { saisie: q, statut: 'aucun bâtiment rattaché à cette adresse', adresse: g.label };
+  if (k == null) { const n0 = parseInt(g.housenumber), P = isFinite(n0) ? Object.keys(V.numeros).sort((a, b) => Math.abs(parseInt(a) - n0) - Math.abs(parseInt(b) - n0)).slice(0, 4) : [];
+    return { saisie: q, statut: 'aucun bâtiment rattaché à cette adresse', adresse: g.label, ...(P.length ? { numeros_les_plus_proches: P } : {}) }; }
   const row = Object.fromEntries(V.champs.map((c, i) => [c, V.batiments[k][i]]).filter(([, v]) => v !== null && v !== ''));
-  const out = { saisie: q, statut: approx ? 'ok (numéro voisin)' : 'ok', adresse: g.label, commune: g.city, territoire: J.cartes[c].nom, batiment: Number(k), carte: B + '?b=' + row.lon + ',' + row.lat, indicateurs: row };
+  const out = { saisie: q, statut: approx ? 'ok (numéro voisin)' : 'ok', adresse: g.label, commune: g.city, territoire: J.cartes[c].nom, geocodage: { score: Math.round((G.score || 0) * 100) / 100, source: 'IGN Géoplateforme' },
+    batiment: Number(k), echelle: 'bâtiment (la carte présente par défaut la parcelle, qui peut réunir plusieurs bâtiments)', carte: B + '?b=' + row.lon + ',' + row.lat, indicateurs: row, valeurs: valeurs(row) };
+  if (G.autres && G.autres.length) out.autres_communes_possibles = { note: 'Commune non précisée dans la saisie : cette voie existe aussi dans d\'autres communes. Préciser la commune après une virgule.', communes: G.autres };
   if (opts.walk !== false && row.lon) out.metro_rer_a_pied = await walk(row.lon, row.lat, c);
   out.sources = 'https://' + opts.host + '/sources';
   out.editeur = 'Paris-graphie, Bouchaud Architectes (https://www.bouchaudarchitectes.com/hors-piste/paris-graphie)';
   out.avertissement = 'Données ouvertes, rattachements approximatifs ; surface de plancher et indice de vacance sont des estimations. Vérifier sur les sources.';
   return out;
 }
+
+// valeurs chiffrées, à clés stables, tirées des libellés (pour les programmes : tri, filtre, calcul)
+function valeurs(r) {
+  const num = v => { if (v == null || v === '') return null; const x = parseFloat(String(v).replace(/[\s  ]/g, '').replace(',', '.')); return isFinite(x) ? x : null; };
+  const sp = String(r['Surface de plancher estimée (m²)'] || '').split('à').map(num);
+  const V = {
+    annee_construction: num(r['Année de construction']), hauteur_mediane_m: num(r['Hauteur médiane (m)']), hauteur_maximale_m: num(r['Hauteur maximale (m)']),
+    niveaux: num(r['Niveaux']), emprise_au_sol_m2: num(r['Emprise au sol (m²)']), surface_plancher_min_m2: sp[0] ?? null, surface_plancher_max_m2: sp[1] ?? null,
+    dpe_energie: /^[A-G]$/.test(r['DPE, étiquette énergie'] || '') ? r['DPE, étiquette énergie'] : null, dpe_climat: /^[A-G]$/.test(r['DPE, étiquette climat (GES)'] || '') ? r['DPE, étiquette climat (GES)'] : null,
+    plafond_plu_m: num(r['Plafond de hauteur du PLU']), suspicion_vacance_sur_5: typeof r['Suspicion de vacance (sur 5)'] === 'number' ? r['Suspicion de vacance (sur 5)'] : null,
+    siren_proprietaire: r['SIREN du propriétaire'] || null, longitude: r.lon ?? null, latitude: r.lat ?? null
+  };
+  return Object.fromEntries(Object.entries(V).filter(([, v]) => v !== null));
+}
+const trouve = o => /^ok/.test(o.statut || '');
 
 const DOC = host => ({
   nom: 'API Paris-graphie (Bouchaud Architectes)',
@@ -98,6 +162,8 @@ const DOC = host => ({
   description: 'Indicateurs des immeubles de Paris et de la Métropole du Grand Paris, 130 communes (âge, hauteur, niveaux, surface de plancher estimée, usages, DPE, patrimoine, PLU, autorisations d\'urbanisme, occupants, propriétaires personnes morales, suspicion de vacance des bureaux), mis à jour chaque semaine à partir de données ouvertes.',
   carte: SITE,
   cartes: { Paris: SITE, 'Hauts-de-Seine et Argenteuil': SITE + '92/', 'Seine-Saint-Denis': SITE + '93/', 'Val-de-Marne et 6 communes de l\'Essonne': SITE + '94/' },
+  reponse: 'statut « ok » (HTTP 200) ; sinon « hors périmètre », « adresse introuvable… », « voie absente des données » ou « aucun bâtiment rattaché… » (HTTP 404 sur /adresse). « indicateurs » : libellés de la carte ; « valeurs » : les mêmes en nombres, à clés stables ; « geocodage.score » : confiance du géocodeur IGN (0 à 1).',
+  limites: '120 requêtes par minute et par adresse IP ; réponses gardées en cache une heure.',
   hors_paris: 'Mêmes indicateurs, sauf les couches propres à la Ville de Paris (PLU bioclimatique chiffré, Commission du Vieux Paris) ; permis : Sitadel.',
   points_d_acces: {
     ['https://' + host + '/adresse?q=40 rue Laffitte']: 'un immeuble, avec distances à pied au métro et RER (ajouter &marche=0 pour les omettre)',
@@ -110,31 +176,42 @@ const DOC = host => ({
 });
 
 // ---------- serveur MCP minimal (JSON-RPC sur HTTP, sans état)
+const RO = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
+const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const TOOLS = [
-  { name: 'immeuble_paris', description: 'Indicateurs d\'un immeuble de Paris ou de la Métropole du Grand Paris (130 communes) à partir de son adresse : année, hauteur, niveaux, surface de plancher estimée, usages, DPE, patrimoine, PLU, permis, occupants, propriétaires personnes morales, suspicion de vacance, métro et RER à pied. Avec les sources.', inputSchema: { type: 'object', properties: { adresse: { type: 'string', description: 'Adresse à Paris ou dans le Grand Paris, avec la commune hors Paris, ex. 40 rue Laffitte ou 5 rue de Paris, Montreuil' } }, required: ['adresse'] } },
-  { name: 'immeubles_paris', description: 'Mêmes indicateurs pour une liste d\'adresses à Paris et dans le Grand Paris, mêlées (10 au plus par appel), sans distances à pied.', inputSchema: { type: 'object', properties: { adresses: { type: 'array', items: { type: 'string' } } }, required: ['adresses'] } },
-  { name: 'sources_paris_graphie', description: 'Liste des sources de données, producteur de chaque indicateur et dates d\'extraction.', inputSchema: { type: 'object', properties: {} } }
+  { name: 'immeuble_paris', title: 'Immeuble (Paris et Grand Paris)', annotations: RO, description: 'Indicateurs d\'un immeuble de Paris ou de la Métropole du Grand Paris (130 communes) à partir de son adresse : année, hauteur, niveaux, surface de plancher estimée, usages, DPE, patrimoine, PLU, permis, occupants, propriétaires personnes morales, suspicion de vacance, métro et RER à pied. Avec les sources.', inputSchema: { type: 'object', properties: { adresse: { type: 'string', description: 'Adresse à Paris ou dans le Grand Paris, avec la commune hors Paris, ex. 40 rue Laffitte ou 24 rue de Paris, Montreuil' } }, required: ['adresse'] } },
+  { name: 'immeubles_paris', title: 'Liste d\'immeubles (Paris et Grand Paris)', annotations: RO, description: 'Mêmes indicateurs pour une liste d\'adresses à Paris et dans le Grand Paris, mêlées (10 au plus par appel), sans distances à pied.', inputSchema: { type: 'object', properties: { adresses: { type: 'array', items: { type: 'string' } } }, required: ['adresses'] } },
+  { name: 'sources_paris_graphie', title: 'Sources de Paris-graphie', annotations: RO, description: 'Liste des sources de données, producteur de chaque indicateur et dates d\'extraction.', inputSchema: { type: 'object', properties: {} } }
 ];
 async function mcp(req, host) {
-  const m = await req.json().catch(() => null);
+  const m = await req.json().catch(() => undefined);
+  if (m === undefined || m === null || typeof m !== 'object') return J({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'JSON illisible' } }, 400, false);
   const one = async r => {
     if (!r || r.id === undefined) return null;   // notification
     const ok = result => ({ jsonrpc: '2.0', id: r.id, result });
-    if (r.method === 'initialize') return ok({ protocolVersion: (r.params && r.params.protocolVersion) || '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'paris-graphie', version: '1.0' }, instructions: 'Paris-graphie, outil de Bouchaud Architectes : données ouvertes sur les immeubles de Paris et de la Métropole du Grand Paris (130 communes). Toujours citer les sources renvoyées. Contact : h.bokobza@bouchaudarchitectes.com' });
+    if (r.method === 'initialize') return ok({ protocolVersion: VERSIONS.includes(r.params && r.params.protocolVersion) ? r.params.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'paris-graphie', title: 'Paris-graphie (Bouchaud Architectes)', version: '1.1' }, instructions: 'Paris-graphie, outil de Bouchaud Architectes : données ouvertes sur les immeubles de Paris et de la Métropole du Grand Paris (130 communes). Toujours citer les sources renvoyées. Contact : h.bokobza@bouchaudarchitectes.com' });
     if (r.method === 'ping') return ok({});
     if (r.method === 'resources/list') return ok({ resources: [] });
     if (r.method === 'resources/templates/list') return ok({ resourceTemplates: [] });
     if (r.method === 'prompts/list') return ok({ prompts: [] });
     if (r.method === 'tools/list') return ok({ tools: TOOLS });
     if (r.method === 'tools/call') {
-      const a = (r.params && r.params.arguments) || {}; let res;
+      const P = r.params || {}, a = P.arguments || {}; let res;
+      const refus = t => ok({ content: [{ type: 'text', text: t }], isError: true });
       try {
-      if (r.params.name === 'immeuble_paris') res = await adresse(String(a.adresse || ''), { host });
-      else if (r.params.name === 'immeubles_paris') res = await Promise.all((a.adresses || []).slice(0, 10).map(q => adresse(String(q), { host, walk: false })));
-      else if (r.params.name === 'sources_paris_graphie') res = await site('api/sources.json');
-      else return { jsonrpc: '2.0', id: r.id, error: { code: -32602, message: 'outil inconnu' } };
-      } catch (e) { return ok({ content: [{ type: 'text', text: 'Erreur : ' + String(e && e.message || e) }], isError: true }); }
-      return ok({ content: [{ type: 'text', text: JSON.stringify(res) }] });
+        if (P.name === 'immeuble_paris') {
+          if (typeof a.adresse !== 'string' || !a.adresse.trim()) return refus('Argument « adresse » manquant : une adresse en texte, par exemple « 40 rue Laffitte » ou « 24 rue de Paris, Montreuil ».');
+          res = await adresse(a.adresse, { host });
+        } else if (P.name === 'immeubles_paris') {
+          const L = typeof a.adresses === 'string' ? a.adresses.split(/[|\n]/) : a.adresses;
+          if (!Array.isArray(L) || !L.length) return refus('Argument « adresses » manquant : un tableau d\'adresses en texte (10 au plus).');
+          res = { resultats: await Promise.all(L.map(q => String(q).trim()).filter(Boolean).slice(0, 10).map(q => adresse(q, { host, walk: false }))) };
+          if (L.length > 10) res.note = 'Seules les 10 premières adresses ont été traitées.';
+        } else if (P.name === 'sources_paris_graphie') res = await site('api/sources.json');
+        else return { jsonrpc: '2.0', id: r.id, error: { code: -32602, message: 'outil inconnu' } };
+      } catch (e) { return refus('Erreur : ' + String(e && e.message || e)); }
+      if (!res) return refus('Données momentanément indisponibles.');
+      return ok({ content: [{ type: 'text', text: JSON.stringify(res) }], structuredContent: res });
     }
     return { jsonrpc: '2.0', id: r.id, error: { code: -32601, message: 'méthode non prise en charge' } };
   };
@@ -143,25 +220,38 @@ async function mcp(req, host) {
   return J(out, 200, false);
 }
 
+async function route(req, u, host, p) {
+  if (p === '/') return J(DOC(host), 200, true, true);
+  if (p === '/sources') { const S = await site('api/sources.json'); return S ? J(S) : J({ erreur: 'sources momentanément indisponibles' }, 503, false); }
+  if (p === '/adresse') { const q = u.searchParams.get('q'); if (!q) return J({ erreur: 'paramètre q manquant' }, 400); const o = await adresse(q, { host, walk: u.searchParams.get('marche') !== '0' }); return J(o, trouve(o) ? 200 : 404); }
+  if (p === '/adresses') { const L = (u.searchParams.get('q') || '').split('|').map(s => s.trim()).filter(Boolean); if (!L.length) return J({ erreur: 'paramètre q manquant (adresses séparées par |)' }, 400); return J({ resultats: await Promise.all(L.slice(0, 10).map(q => adresse(q, { host, walk: false }))), ...(L.length > 10 ? { note: 'Seules les 10 premières adresses ont été traitées.' } : {}), sources: 'https://' + host + '/sources' }); }
+  if (p === '/voie') {
+    const n = u.searchParams.get('nom'), cm = u.searchParams.get('commune') || ''; if (!n) return J({ erreur: 'paramètre nom manquant' }, 400);
+    const G = await gp(), gc = cm && !/^paris\b/i.test(cm) ? await geocode(n + ', ' + cm) : null;   // la commune donne la carte
+    const cartes = !cm || /^paris\b/i.test(cm) ? ['75'] : gc && gc.carte && gc.carte !== '75' ? [gc.carte] : Object.keys(G.cartes).filter(c => c !== '75');
+    for (const c of cartes) { const V = await voieData(n, c, cm); if (V) return J(V); }
+    return J({ erreur: 'voie introuvable' }, 404);
+  }
+  return J({ erreur: 'point d\'accès inconnu', aide: 'https://' + host + '/' }, 404);
+}
+
 export default {
-  async fetch(req) {
+  async fetch(req, env, ctx) {
     const u = new URL(req.url), host = u.host, p = u.pathname.replace(/\/+$/, '') || '/';
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     try {
-      if (req.method === 'POST' && (p === '/mcp' || p === '/' || p === '/sse')) return mcp(req, host);   // MCP, y compris si l'adresse saisie est la racine
-      if (p === '/mcp') return new Response(null, { status: 405, headers: { allow: 'POST', ...CORS } });
-      if (p === '/') return J(DOC(host));
-      if (p === '/sources') return J(await site('api/sources.json'));
-      if (p === '/adresse') { const q = u.searchParams.get('q'); if (!q) return J({ erreur: 'paramètre q manquant' }, 400); return J(await adresse(q, { host, walk: u.searchParams.get('marche') !== '0' })); }
-      if (p === '/adresses') { const L = (u.searchParams.get('q') || '').split('|').map(s => s.trim()).filter(Boolean).slice(0, 10); return J({ resultats: await Promise.all(L.map(q => adresse(q, { host, walk: false }))), sources: 'https://' + host + '/sources' }); }
-      if (p === '/voie') {
-        const n = u.searchParams.get('nom'), cm = u.searchParams.get('commune') || ''; if (!n) return J({ erreur: 'paramètre nom manquant' }, 400);
-        const G = await gp(), gc = cm && !/^paris\b/i.test(cm) ? await geocode(n + ', ' + cm) : null;   // la commune donne la carte
-        const cartes = !cm || /^paris\b/i.test(cm) ? ['75'] : gc && gc.carte !== '75' ? [gc.carte] : Object.keys(G.cartes).filter(c => c !== '75');
-        for (const c of cartes) { const V = await voieData(n, c, cm); if (V) return J(V); }
-        return J({ erreur: 'voie introuvable' }, 404);
+      if (env && env.LIMITE && p !== '/') {          // limite de débit par adresse IP (liaison « ratelimits » de wrangler.toml)
+        const { success } = await env.LIMITE.limit({ key: req.headers.get('cf-connecting-ip') || 'anonyme' });
+        if (!success) return new Response(JSON.stringify({ erreur: 'trop de requêtes : 120 par minute au plus, réessayer dans une minute' }), { status: 429, headers: { 'content-type': 'application/json; charset=utf-8', 'retry-after': '60', ...CORS } });
       }
-      return J({ erreur: 'point d\'accès inconnu', aide: 'https://' + host + '/' }, 404);
-    } catch (e) { return J({ erreur: String(e && e.message || e) }, 500); }
+      if (req.method === 'POST' && (p === '/mcp' || p === '/' || p === '/sse')) return await mcp(req, host);   // MCP, y compris si l'adresse saisie est la racine
+      if (p === '/mcp') return new Response(null, { status: 405, headers: { allow: 'POST', ...CORS } });
+      if (req.method !== 'GET' && req.method !== 'HEAD') return J({ erreur: 'méthode non prise en charge' }, 405, false);
+      const cle = new Request(u.toString(), { method: 'GET' }), C = typeof caches !== 'undefined' && caches.default;
+      const deja = C && await C.match(cle); if (deja) return deja;
+      const R = await route(req, u, host, p);
+      if (C && R.status === 200 && ctx) ctx.waitUntil(C.put(cle, R.clone()));
+      return R;
+    } catch (e) { return J({ erreur: String(e && e.message || e) }, 500, false); }
   }
 };

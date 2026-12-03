@@ -1,0 +1,19 @@
+# API et serveur MCP de Paris-graphie (Cloudflare Worker). Déployé par .github/workflows/api.yml.
+name = "paris-graphie-api"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+account_id = "89b1320409893cbaacd86188f3f4c2dd"
+workers_dev = true
+
+# journaux et mesures d'usage (tableau de bord Cloudflare, Workers > paris-graphie-api > Observabilité)
+[observability]
+enabled = true
+
+# limite de débit : 120 requêtes par minute et par adresse IP (env.LIMITE dans worker.js)
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60

@@ -107,6 +107,8 @@ Hors de Paris, certaines couches propres à la Ville de Paris n'existent pas (PL
 
 - {B} est la carte. L'API se trouve à https://paris-graphie-api.hub-bokobza.workers.dev/ :
   /adresse?q=40 rue Laffitte (un immeuble, avec métro et RER à pied), /adresses?q=a|b|c (10 au plus), /voie?nom=rue Laffitte, /sources.
+  Hors Paris, écrire la commune après une virgule : /adresse?q=24 rue de Paris, Montreuil. Une adresse hors des 131 communes répond « hors périmètre » (HTTP 404).
+  Chaque réponse porte « indicateurs » (libellés de la carte) et « valeurs » (les mêmes en nombres, à clés stables). 120 requêtes par minute et par adresse IP.
 - Serveur MCP pour assistants IA : https://paris-graphie-api.hub-bokobza.workers.dev/mcp (HTTP, outils immeuble_paris, immeubles_paris, sources_paris_graphie).
 
 ## Interroger une adresse sans navigateur (fichiers statiques)
@@ -121,7 +123,7 @@ Hors de Paris, certaines couches propres à la Ville de Paris n'existent pas (PL
 
 ## Interroger une liste d'adresses avec un navigateur
 
-- Ouvrir {B}?adresses=12 rue de Rivoli|3 boulevard Haussmann|5 rue de Paris, Montreuil (adresses séparées par |, Paris et Grand Paris mêlés) : le tableau s'affiche et s'exporte en CSV.
+- Ouvrir {B}?adresses=12 rue de Rivoli|3 boulevard Haussmann|24 rue de Paris, Montreuil (adresses séparées par |, Paris et Grand Paris mêlés) : le tableau s'affiche et s'exporte en CSV.
 - Ou, dans la page : await window.parisGraphie.analyse(["12 rue de Rivoli", "3 boulevard Haussmann"]) renvoie un tableau d'objets.
 - Un bâtiment précis : {B}?b=<longitude>,<latitude>
 

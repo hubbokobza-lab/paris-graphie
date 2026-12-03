@@ -14,12 +14,22 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 - Grand Paris, trottoirs affichés par défaut à l'échelle de la rue sur les cartes `/92/`, `/93/` et `/94/`, dans le même gris qu'à Paris et avec la même case « Trottoirs et terre-pleins ». Hors Paris il n'existe pas de plan de voirie en open data : l'emprise est estimée (espace hors parcelles cadastrales, moins la chaussée de la BD TOPO de l'IGN, jusqu'à 10 m du bord de chaussée). Elle est indicative, sans les terre-pleins, et la légende le précise.
 
 ### Modifié
+- API : chaque réponse porte en plus `valeurs` (hauteurs, niveaux, emprise, surface de plancher, année, DPE… en nombres, à clés stables), `geocodage.score` (confiance du géocodeur IGN), `echelle` et, si la commune n'est pas précisée, `autres_communes_possibles`. Une adresse non trouvée répond en HTTP 404 sur `/adresse` (le corps reste le même). Les champs existants ne changent pas.
+- API : limite de 120 requêtes par minute et par adresse IP (HTTP 429 au-delà) ; réponses gardées en cache une heure. `/adresses` et `immeubles_paris` : 10 adresses par appel (la documentation en annonçait 15).
+- MCP : résultat structuré (`structuredContent`) en plus du texte, outils déclarés en lecture seule.
+- Site : les fichiers de détail par voie (`api/voies/`, `api/lots/`) et les adresses techniques `*.pages.dev` ne sont plus indexables par les moteurs de recherche ; HTTPS imposé (HSTS).
+- Lien `?adresses=` : 50 adresses au plus quand la liste vient d'un lien (500 dans la fenêtre d'analyse).
 - Grand Paris : la minimap et sa pastille « Nouveau » disparaissent. Les cartes voisines sont dessinées autour de la carte ouverte (contour, nom, « Ouvrir la carte ») ; un clic à l'intérieur ouvre la carte. La vue d'ensemble laisse un peu de marge pour les voir.
 - Écran d'accueil des cartes du Grand Paris : « Paris-graphie » sur une ligne, le nom du département en dessous, affichés dès le début du chargement (le titre ne changeait qu'une fois la carte chargée).
 - Noms des communes du Grand Paris : un nom qui en chevaucherait un autre attend le zoom suivant ; sur téléphone, ils n'apparaissent qu'une fois la carte un peu agrandie.
 - Coupe AA′ hors Paris : la surface de nivellement d'îlot (notion du PLU de Paris) n'est plus tracée ; la légende décrit les règles du PLU ou du PLUi de la commune, ou signale qu'il n'est pas encore transcrit.
 
 ### Corrigé
+- **API et MCP, adresses hors Paris** : « rue de Paris, Montreuil » désignait la rue de Montreuil à Paris (11e). La commune écrite après la virgule (ou après la voie) l'emporte désormais ; la même règle s'applique à la recherche de la carte et à l'analyse d'une liste d'adresses.
+- **API et MCP, adresses hors périmètre** : une adresse située hors de Paris et des 130 communes du Grand Paris (« 1 rue de la République, Lyon ») répondait « ok » sur une rue homonyme. Elle répond maintenant « hors périmètre » ; une adresse introuvable ne retombe plus sur une voie sans rapport.
+- API : quand le géocodeur ne rend que la voie (abréviation « bd », arrondissement écrit « 9e »), le numéro saisi est cherché dans les données de la voie ; `gp.json` n'est plus figé sur « Paris seul » après un échec passager de lecture.
+- Analyse d'une liste d'adresses : un numéro absent remplacé par son voisin est signalé « ok (numéro voisin) » au lieu de « ok ».
+- MCP : JSON illisible → erreur `-32700` (au lieu d'une réponse vide) ; argument manquant ou mal typé → message clair ; version de protocole négociée parmi celles prises en charge.
 - Cartes voisines : leur nom reste à un point fixe de la carte au lieu de se replacer (et de sauter) à chaque déplacement de la vue ; il s'affiche quand ce point est à l'écran.
 - Cartes du Grand Paris : le titre de l'onglet reste celui du référencement (« Paris-graphie : immeubles des Hauts-de-Seine… ») au lieu d'être remplacé au chargement ; le bouton de recadrage ne dit plus « Recadrer sur Paris ».
 

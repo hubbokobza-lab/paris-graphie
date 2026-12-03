@@ -1,0 +1,37 @@
+name: API (Cloudflare Worker)
+
+on:
+  push:
+    branches: [main]
+    paths: ['api-worker/**', '.github/workflows/api.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-worker
+  cancel-in-progress: false
+
+jobs:
+  deploiement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Contrôle de syntaxe
+        run: cp api-worker/worker.js /tmp/worker.mjs && node --check /tmp/worker.mjs
+      - name: Déploiement
+        working-directory: api-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4 deploy --message "$(git log -1 --format='%h %s' | cut -c1-90)"
+      - name: Contrôle de l'API en ligne
+        run: |
+          sleep 15
+          A=https://paris-graphie-api.hub-bokobza.workers.dev
+          curl -fsS -G "$A/adresse" --data-urlencode "q=40 rue Laffitte" --data-urlencode "marche=0" | grep -q '"statut":"ok"'
+          curl -fsS -G "$A/adresse" --data-urlencode "q=24 rue de Paris, Montreuil" --data-urlencode "marche=0" | grep -q 'Montreuil'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -G "$A/adresse" --data-urlencode "q=1 rue de la République, Lyon")" = 404
+          curl -fsS -X POST "$A/mcp" -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | grep -q immeuble_paris
+          echo "API en ligne : contrôles passés"

@@ -82,6 +82,24 @@ jobs:
               if 'hubbokobza-lab.github.io/paris-graphie/' in t:
                   open(f, 'w', encoding='utf-8').write(t.replace('https://hubbokobza-lab.github.io/paris-graphie/', 'https://paris-graphie.bouchaudarchitectes.com/'))
           PY
-          printf '/*\n  Access-Control-Allow-Origin: *\n/arr_*\n  X-Robots-Tag: noindex\n/*/arr_*\n  X-Robots-Tag: noindex\n' > _headers
+          # en-têtes : accès ouvert aux scripts, HTTPS imposé ; pas d'indexation des fichiers de détail (mutations DVF dans arr_*, accès IA par voie)
+          # ni des adresses techniques *.pages.dev (copies du site)
+          cat > _headers <<'EOF'
+          /*
+            Access-Control-Allow-Origin: *
+            Strict-Transport-Security: max-age=31536000
+          /arr_*
+            X-Robots-Tag: noindex
+          /*/arr_*
+            X-Robots-Tag: noindex
+          /api/voies/*
+            X-Robots-Tag: noindex
+          /*/api/lots/*
+            X-Robots-Tag: noindex
+          https://paris-graphie.pages.dev/*
+            X-Robots-Tag: noindex
+          https://:version.paris-graphie.pages.dev/*
+            X-Robots-Tag: noindex
+          EOF
           python "$GITHUB_WORKSPACE/pipeline/site_publie.py" inventaire .
           npx --yes wrangler@4 pages deploy . --project-name paris-graphie --branch main --commit-message "Données du $(date -u +%F)" --commit-dirty=true

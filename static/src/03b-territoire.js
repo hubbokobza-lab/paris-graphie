@@ -67,6 +67,18 @@ function drawGp(){
 function gpHover(x,y){if(!GPC.length)return;const [wx,wy]=s2w(x,y),g=pick(wx,wy)>=0?null:gpAt(wx,wy);if(g!==gpHov){gpHov=g;cv.style.cursor=g?'pointer':'';draw();}}
 
 /* adresse hors de la base locale : géocodeur IGN ; résultat dans une autre carte → lien vers cette carte (?b=lon,lat ouvre le bâtiment) */
+/* Classement des réponses du géocodeur (même règle que l'API) : la voie écrite telle quelle l'emporte, puis la commune écrite, lue après
+   la dernière virgule, sinon dans ce qui reste une fois la voie retirée (« 24 rue de Paris, Montreuil » désigne Montreuil, pas la rue de Montreuil à Paris). */
+const GP_VIDES=new Set(['de','du','des','la','le','les','d','l','a','au','aux','et','en','sur','sous']);
+const gpNz=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();   /* ponctuation comprise (virgule avant la commune) */
+function gpClasser(q,F){
+ const i=q.lastIndexOf(','),zq=' '+gpNz(q)+' ',zh=i>=0?' '+gpNz(q.slice(i+1))+' ':null;
+ return F.map((f,k)=>{const p=f.properties||{},st=gpNz(p.street||(p.type==='street'?p.name:'')||''),ci=gpNz(p.city||'#');
+  const contig=!!st&&zq.includes(' '+st+' '),reste=zh||(contig?zq.replace(' '+st+' ',' '):zq);
+  const ville=reste.includes(' '+ci+' ')||(!!p.postcode&&reste.includes(' '+p.postcode+' '))||(String(p.citycode||'').startsWith('751')&&reste.includes(' paris '));
+  const sig=st.split(' ').slice(1).filter(w=>w.length>2&&!GP_VIDES.has(w)),voie=!sig.length||sig.some(w=>zq.includes(' '+w+' '));
+  return {f,k,voie,ville,rang:2*contig+ville};}).sort((a,b)=>b.rang-a.rang||a.k-b.k);
+}
 let gpTok=0;
 async function gpGeocode(q,n){
  const t=++gpTok;if(q.trim().length<5||n>=5)return [];
@@ -74,7 +86,7 @@ async function gpGeocode(q,n){
  const J=await gpLoad();if(!J)return [];
  let F=[];try{const r=await fetch('https://data.geopf.fr/geocodage/search?limit=10&index=address&q='+encodeURIComponent(q),{signal:AbortSignal.timeout(4000)});F=r.ok?(await r.json()).features||[]:[];}catch(e){return [];}
  if(t!==gpTok)return null;
-  const tz=' '+nz(q)+' ';F.sort((a,b)=>tz.includes(' '+nz(b.properties.city||'#')+' ')-tz.includes(' '+nz(a.properties.city||'#')+' '));
+ F=gpClasser(q,F).filter(x=>x.voie).map(x=>x.f);
  const out=[];
  for(const f of F){const p=f.properties||{},c=gpCarteDe(J,p);if(!c)continue;const [lo,la]=f.geometry.coordinates;
   if(c===CARTE){if(n)continue;const [x,y]=llToW(lo,la);out.push({t:p.name||p.label,s:p.city||'',x:x*2,y:y*2,k:p.type==='street'?1.8:7,street:p.type==='street'});}
