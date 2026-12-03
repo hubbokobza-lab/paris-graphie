@@ -62,6 +62,11 @@ async function geoAdr(t){const J=await gpLoad();if(!J)return null;
  try{const r=await fetch('https://data.geopf.fr/geocodage/search?limit=10&index=address&q='+encodeURIComponent(t),{signal:AbortSignal.timeout(6000)});const F=r.ok?(await r.json()).features||[]:[];
   const C=gpClasser(t,F),tete=C[0];   /* voie puis commune écrites : même classement que l'API */
   if(tete&&tete.ville&&tete.voie&&!gpCarteDe(J,tete.f.properties))return {hors:tete.f.properties.label};   /* la commune écrite est hors du périmètre */
+  const iv=t.lastIndexOf(','),L=iv>=0?gpNz(t.slice(iv+1)).replace(/\b\d{5}\b/g,'').trim():'';
+  if(L&&!(tete&&tete.ville)){   /* commune écrite après la virgule, sans voie de ce nom chez elle : est-elle dans le périmètre ? (comme l'API) */
+   const m=await fetch('https://data.geopf.fr/geocodage/search?limit=3&index=address&type=municipality&q='+encodeURIComponent(L),{signal:AbortSignal.timeout(6000)}).then(r=>r.ok?r.json():null).catch(()=>null);
+   const h=(m&&m.features||[]).find(f=>gpNz(f.properties.city||f.properties.name||'')===L&&(f.properties.score||0)>.8);
+   if(h&&!gpCarteDe(J,h.properties))return {hors:h.properties.label||h.properties.city};}
   for(const {f,voie} of C){if(!voie)continue;const c=gpCarteDe(J,f.properties);if(c)return {carte:c,p:f.properties,lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1]};}}catch(e){}
  return null;}
 const API_IDX={};
@@ -124,15 +129,19 @@ window.parisGraphie={analyse,toCsv,bldRow,dumpStreets,sources:()=>({methodologie
  box.innerHTML='<div class="alp"><div class="alh"><b>Analyse d\'une liste d\'adresses</b><button id="alx" aria-label="Fermer">✕</button></div>'
   +'<div class="k">Une adresse par ligne, à Paris ou dans la Métropole du Grand Paris (la commune aide). Exemple : 12 rue de Rivoli, 75004 Paris ; 24 rue de Paris, Montreuil</div>'
   +'<textarea id="alt" rows="7" spellcheck="false" placeholder="12 rue de Rivoli\n3 bd Haussmann\n27 rue La Fayette"></textarea>'
-  +'<div id="alsg" hidden></div>'+'<div class="alb"><button id="alg">Analyser</button><button id="alc" disabled>Exporter (Excel, CSV)</button><span class="k" id="als"></span></div><div id="alr"></div></div>';
+  +'<div id="alsg" hidden></div>'+'<div class="alb"><button id="alg">Analyser</button><button id="alv" disabled>Voir sur la carte</button><button id="alc" disabled>Exporter (Excel, CSV)</button><span class="k" id="als"></span></div><div id="alr"></div></div>';
  document.body.appendChild(box);
  const sb=document.createElement('button');sb.id='alo';sb.type='button';sb.textContent='Analyser une liste d\'adresses';$('#srch').after(sb);
  let ROWS=[];
  const run=async()=>{const L=$('#alt').value.split(/\n+/).map(s=>s.trim()).filter(Boolean).slice(0,500);$('#als').textContent='Analyse de '+L.length+' adresses…';
   ROWS=await analyse(L);const ok=ROWS.filter(r=>/^ok/.test(r.Statut)).length;$('#als').textContent=ok+' sur '+ROWS.length+' adresses localisées';$('#alc').disabled=!ROWS.length;
   const K=[];for(const r of ROWS)for(const k of Object.keys(r))if(!K.includes(k)&&!['Adresse saisie','lon','lat','Lien'].includes(k))K.push(k);
-  $('#alr').innerHTML='<table><tr><th>Saisie</th>'+K.map(k=>'<th>'+esc(k)+(colSrc(k)?'<div class="k" style="font-weight:400;font-size:var(--fs-xs)">'+esc(colSrc(k))+'</div>':'')+'</th>').join('')+'</tr>'+ROWS.map((r,i)=>'<tr data-i="'+i+'"'+(/^ok/.test(r.Statut)?'':' class="ko"')+'><td>'+esc(r['Adresse saisie'])+'</td>'+K.map(k=>'<td>'+esc(r[k]??'')+'</td>').join('')+'</tr>').join('')+'</table>';
-  $('#alr').querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=()=>{const r=ROWS[+tr.dataset.i];if(!/^ok/.test(r.Statut))return;if(r['Carte']&&r['Carte']!==(H.nom_carte||'Paris')&&r['Lien']){location.href=r['Lien'];return;}box.hidden=true;goTo(Object.assign({t:r['Adresse trouvée'],k:7},xyOf(r)));});};
+  $('#alr').innerHTML='<table><tr><th>N°</th><th>Saisie</th>'+K.map(k=>'<th>'+esc(k)+(colSrc(k)?'<div class="k" style="font-weight:400;font-size:var(--fs-xs)">'+esc(colSrc(k))+'</div>':'')+'</th>').join('')+'</tr>'+ROWS.map((r,i)=>'<tr data-i="'+i+'"'+(/^ok/.test(r.Statut)?'':' class="ko"')+'><td>'+(i+1)+'</td><td>'+esc(r['Adresse saisie'])+'</td>'+K.map(k=>'<td>'+esc(r[k]??'')+'</td>').join('')+'</tr>').join('')+'</table>';
+  $('#alr').querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=()=>{const r=ROWS[+tr.dataset.i];if(!/^ok/.test(r.Statut))return;if(r['Carte']&&r['Carte']!==(H.nom_carte||'Paris')&&r['Lien']){location.href=r['Lien'];return;}box.hidden=true;PINH=PINS.findIndex(p=>p.n===+tr.dataset.i+1);goTo(Object.assign({t:r['Adresse trouvée'],k:7},xyOf(r)));});
+  /* repères numérotés sur la carte : le numéro est celui de la ligne du tableau ; les adresses d'une autre carte restent dans le tableau, avec leur lien */
+  const ici=H.nom_carte||'Paris';setPins(ROWS.map((r,i)=>{if(!/^ok/.test(r.Statut)||!r.lon||(r['Carte']&&r['Carte']!==ici))return null;const [x,y]=llToW(r.lon,r.lat);return {x,y,n:i+1,t:r['Adresse trouvée']};}).filter(Boolean),'a');
+  const np=PINS.length,na=ok-np;$('#alv').disabled=!np;
+  pinChip(np?np+' adresse'+(np>1?'s':'')+' repérée'+(np>1?'s':'')+(na>0?' ('+na+' sur une autre carte)':''):'',()=>{box.hidden=false;},()=>{setPins([],'');pinChip();$('#alv').disabled=true;});};
  const xyOf=r=>{const [x,y]=llToW(r.lon,r.lat);return {x:x*2,y:y*2};};
  { // suggestions d'adresse pour la ligne en cours de saisie
   const ta=$('#alt'),sb_=$('#alsg');let S=[],si=-1,tm=0;
@@ -145,7 +154,7 @@ window.parisGraphie={analyse,toCsv,bldRow,dumpStreets,sources:()=>({methodologie
   ta.addEventListener('keydown',ev=>{if(sb_.hidden)return;if(ev.key==='ArrowDown'){si=Math.min(S.length-1,si+1);show();ev.preventDefault();}else if(ev.key==='ArrowUp'){si=Math.max(0,si-1);show();ev.preventDefault();}else if(ev.key==='Enter'&&si>=0){pickS(si);ev.preventDefault();}else if(ev.key==='Escape'){S=[];show();}});
   ta.addEventListener('blur',()=>setTimeout(()=>{S=[];show();},150));
  }
- $('#alg').onclick=run;$('#alx').onclick=()=>box.hidden=true;sb.onclick=()=>{box.hidden=false;$('#alt').focus();};
+ $('#alg').onclick=run;$('#alv').onclick=()=>{box.hidden=true;pinFit();};$('#alx').onclick=()=>box.hidden=true;sb.onclick=()=>{box.hidden=false;$('#alt').focus();};
  $('#alc').onclick=()=>{const u=URL.createObjectURL(new Blob([toCsv(ROWS)],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='paris-graphie-adresses.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);};
  const P=new URLSearchParams(location.search);
  if(P.get('adresses')){$('#alt').value=P.get('adresses').split('|').slice(0,50).join('\n');   /* liste venue d'un lien : 50 adresses au plus */box.hidden=false;run();}

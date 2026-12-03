@@ -3,7 +3,7 @@ const st={crit:CRIT[0],en:null,y0:1700,y1:2026,h0:0,h1:60,n0:1,n1:15,und:true,re
 const CTX=pack('#1c2833'),GHOST=pack('#16212b');
 const shapeCol=new Uint32Array(N);
 const vcol=new Uint8Array(totalV*4),vcol32=new Uint32Array(vcol.buffer);
-let nShown=0;
+let nShown=0;var RMASK=null;          /* résultat de la recherche par critères (17b) : 1 = immeuble trouvé */
 function recolor(){
  const c=st.crit,en=st.en,k=c.k;
  const yAct=st.y0>1700||st.y1<2026,hAct=st.h0>0||st.h1<60;
@@ -19,6 +19,7 @@ function recolor(){
   if(ok&&st.igh)ok=IG[s]===1;
   if(ok&&st.cvp)ok=CN[s]>0;
   if(ok&&st.rcn)ok=RC[s]>0;
+  if(ok&&RMASK)ok=RMASK[s]===1;
   let col;
   if(!ok)col=CTX;
   else if(!en[k[s]])col=GHOST;

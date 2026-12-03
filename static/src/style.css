@@ -346,3 +346,19 @@ footer #ftb button[hidden]{display:none}
 #card .pgback{display:inline-block;margin:2px 0 6px;font-size:var(--fs-xs)}
 /* Grand Paris : minimap des cartes, en haut à gauche, à droite du panneau (fond transparent ; carte courante en bleu clair) */
 #acc h2 .accn{display:block;margin-top:.22em;font-size:.56em;font-weight:500;letter-spacing:-.01em;color:#92bee4}
+
+/* repères numérotés et recherche par critères (17b) */
+#pchip{position:fixed;top:12px;left:342px;z-index:6;display:flex;gap:8px;align-items:center;background:#0f1a24;color:#fff;border:1px solid #ffd27f;border-radius:6px;padding:6px 8px 6px 12px;font-size:var(--fs-s);box-shadow:0 2px 10px rgba(0,0,0,.3);max-width:calc(100vw - 360px)}#pchip[hidden]{display:none}
+#pchip button{all:unset;cursor:pointer;padding:3px 8px;border-radius:4px;border:1px solid #47607a;font-size:var(--fs-xs)}#pchip button:hover{background:#1a2938}#pchip button[hidden]{display:none}
+@media(max-width:760px){#pchip{left:8px;right:8px;top:8px;max-width:none;flex-wrap:wrap}}
+#rco{all:unset;cursor:pointer;display:block;margin:6px 0 0;font-size:var(--fs-s);color:var(--ink2);text-decoration:underline}
+#rchw{position:fixed;inset:0;z-index:var(--z-modal);background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px}#rchw[hidden]{display:none}
+#rchw .alp{background:var(--bg);color:var(--ink);border-radius:6px;max-width:1100px;width:100%;max-height:90vh;overflow:auto;padding:14px 16px;font-size:var(--fs-m);box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#rchw .alh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#rcx{all:unset;cursor:pointer;font-size:var(--fs-l);padding:2px 6px}
+#rchw .rcp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}#rchw .rcp button{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:14px;padding:3px 10px;font-size:var(--fs-s)}#rchw .rcp button:hover{background:var(--white);color:#111}
+#rchw .rcc{border:1px solid var(--line);border-radius:5px;padding:8px 10px;margin:6px 0}#rchw .rch{display:flex;gap:10px;align-items:baseline}#rchw .rch .k{flex:1;font-size:var(--fs-xs)}#rchw .rcd{all:unset;cursor:pointer;padding:0 6px}
+#rchw .rck{display:flex;flex-wrap:wrap;gap:3px 16px;margin-top:6px;font-size:var(--fs-s)}#rchw .rck label{display:flex;align-items:center;gap:5px;cursor:pointer}#rchw .rck i{width:10px;height:10px;border-radius:2px;display:inline-block}
+#rchw .rcb{margin-top:6px;font-size:var(--fs-s)}#rchw .rcb input{width:90px;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--white);color:#111}
+#rchw .rca{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0}#rcs{font:inherit;font-size:var(--fs-s);padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:var(--white);color:#111;max-width:100%}#rchw .rcv{font-size:var(--fs-s);display:flex;gap:6px;align-items:center;cursor:pointer}
+#rchw .alb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}#rchw .alb .rcsp{flex:1}#rchw .alb button{all:unset;cursor:pointer;background:var(--ink);color:var(--white);padding:6px 12px;border-radius:4px;font-size:var(--fs-s)}#rchw .alb button[disabled]{opacity:.4;cursor:default}#rchw .alb button.rcsec{background:transparent;color:var(--ink2);text-decoration:underline;padding:6px 4px}
+#rcr{overflow:auto;max-height:50vh}#rcr table{border-collapse:collapse;font-size:var(--fs-s);white-space:nowrap}#rcr td{max-width:340px;overflow:hidden;text-overflow:ellipsis}#rcr th,#rcr td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}#rcr th{position:sticky;top:0;background:var(--bg)}#rcr tr[data-i]{cursor:pointer}#rcr tr[data-i]:hover{background:var(--white);color:#111}

@@ -60,7 +60,7 @@ var gpQ=false;
 var hovQ=false;const BOA_IDS=new Set(['boa0','boa1','boa2']);
 function urlClick(wx,wy){const tol=9/view.k;for(const o of OVO){if(!o.on||!o.d||!o.d.pts||!o.raw||!o.raw.u)continue;let best=null,bd=tol*tol;for(const p of o.d.pts){const dx=p[0]-wx,dy=p[1]-wy,dd=dx*dx+dy*dy;if(dd<bd&&p[4]){bd=dd;best=p;}}if(best){window.open(best[4],'_blank','noopener');return true;}}return false;}
 function p70Click(wx,wy){const o=OVO.find(o=>o.id==='p70');if(!o||!o.on)return false;const q=p70Of(H.lon0+wx/(111320*Math.cos(H.lat0*Math.PI/180)),H.lat0+wy/110574);if(!q)return false;window.open('https://paris1970.fr/carre/'+q[0],'_blank','noopener');return true;}
-function end(e){const was=pts.size===1&&!moved;pts.delete(e.pointerId);if(was){if(urlClick(...s2w(e.clientX,e.clientY))||p70Click(...s2w(e.clientX,e.clientY)))return;ovTip(e.clientX,e.clientY);const [wx,wy]=s2w(e.clientX,e.clientY);mapClick(wx,wy,e.pointerType==='mouse');}}
+function end(e){const was=pts.size===1&&!moved;pts.delete(e.pointerId);if(was){if(urlClick(...s2w(e.clientX,e.clientY))||p70Click(...s2w(e.clientX,e.clientY)))return;ovTip(e.clientX,e.clientY);const [wx,wy]=s2w(e.clientX,e.clientY);if(pinClick(wx,wy))return;mapClick(wx,wy,e.pointerType==='mouse');}}
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)));},{passive:false});
 cv.addEventListener('dblclick',e=>zoomAt(e.clientX,e.clientY,2));
