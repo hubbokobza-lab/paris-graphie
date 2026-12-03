@@ -48,7 +48,7 @@ function zonages(){if(!BASE)return [];const L=[];
  else if(GPX&&BASE.a&&BASE.a.length>1)L.push({id:'a',lab:'commune',un:'une commune',z:BASE.a});
  if(IRIS_ETAT!==3)L.push({id:'iris',lab:'IRIS',un:'un IRIS',z:BASE.iris||null});return L;}   /* 3 : iris.json absent de la carte */
 function chargerIris(){if(IRIS_ETAT)return;IRIS_ETAT=1;const KX=111320*Math.cos(H.lat0*Math.PI/180),KY=110574,P=c=>[(c[0]-H.lon0)*KX,(c[1]-H.lat0)*KY];
- getJson('iris.json').then(j=>{BASE.iris=j.map(([n,polys,c,code])=>({n,code,rings:polys.map(p=>p[0].map(P)),c:P(c)}));IRIS_ETAT=2;buildLegend();}).catch(()=>{IRIS_ETAT=3;ZSEL=null;buildLegend();});}
+ getJson('iris.json').then(j=>{BASE.iris=j.map(([n,polys,c,code])=>({n,code,rings:polys.map(p=>p[0].map(P)),c:P(c)}));IRIS_ETAT=2;buildLegend();ariMaj();}).catch(()=>{IRIS_ETAT=3;ZSEL=null;buildLegend();});}
 /* rang de la zone de chaque bâtiment (centre de son emprise), par une grille de 400 m */
 function zoneIdx(Z){if(ZON[Z.id])return ZON[Z.id];const z=Z.z,I=new Int16Array(N).fill(-1),C=400,G=new Map();
  z.forEach((q,i)=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of q.rings)for(const p of r){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1]);}

@@ -107,7 +107,7 @@ with sync_playwright() as p:
  pg.goto(URL);pg.wait_for_function("!!(window.parisGraphie&&document.querySelector('#crit details.lsec'))",timeout=90000);pg.wait_for_timeout(1000)
  # tutoriel
  pg.evaluate("__t.tuto()");pg.wait_for_timeout(6000);st_=0
- for i in range(4):
+ for i in range(5):
   ok(pg.is_visible('#tuw'),'tuto ordinateur : étape %d'%(i+1));pg.click('#tuw .tuo');pg.wait_for_timeout(7000)
  ok(not pg.is_visible('#tuw'),'tuto ordinateur : fermé à la fin')
  pg.close()
@@ -127,7 +127,7 @@ with sync_playwright() as p:
  pg.click('#cutsb');pg.wait_for_timeout(300);ok(pg.is_visible('#cutw .cutside'),'téléphone paysage : volet des calques')
  pg.click('#cutx');pg.set_viewport_size({'width':390,'height':844});pg.wait_for_timeout(500)
  pg.evaluate("__t.tuto()");pg.wait_for_timeout(6000)
- for i in range(4):
+ for i in range(5):
   ok(pg.is_visible('#tuw'),'tuto téléphone : étape %d'%(i+1));pg.click('#tuw .tuo');pg.wait_for_timeout(8000)
  pg.close();b.close()
 print('\n%d/%d contrôles OK'%(sum(c for c,_ in R),len(R)))

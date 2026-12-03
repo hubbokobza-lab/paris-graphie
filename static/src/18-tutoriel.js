@@ -1,7 +1,8 @@
-/* ---------- tutoriel des premières visites : 4 étapes, bouton Passer, relançable depuis le pied de page ---------- */
+/* ---------- tutoriel des premières visites : 5 étapes, bouton Passer, relançable depuis le pied de page ---------- */
 const TUTO=[
  {el:[isMob()?'#panel':'#scroll'],h:'Une adresse, des calques',p:'Tapez une adresse pour centrer la carte sur un immeuble. Dans la liste, choisissez un calque, ici l\'âge du bâti : les bâtiments se colorent selon ce critère et la légende s\'affiche. Un clic ouvre la fiche de la parcelle et de tous ses bâtiments ; un second clic, celle d\'un bâtiment.',demo:tuD1},
  {el:['#pdfb'],h:'La fiche PDF',p:'Dans la fiche d\'une parcelle, le bouton « Exporter la fiche de la parcelle en PDF » produit un dossier complet : carte, données sourcées, autorisations, plans historiques et coupes sur rue tracées automatiquement, de l\'immeuble d\'en face jusqu\'au fond de la parcelle.',img:'tuto-fiche.jpg',demo:tuD2},
+ {el:['#ari'],h:'Remonter au quartier',p:'En tête de la fiche, le fil d\'Ariane situe la parcelle dans son IRIS, son quartier et son arrondissement (ou sa commune). Un clic sur l\'un de ces niveaux ouvre sa synthèse : nombre d\'immeubles, logements, époques de construction, hauteurs, étiquettes DPE. Un clic sur un bâtiment ramène à sa fiche.',demo:tuD2b},
  {el:['#zoom','#zpm'],map:1,h:'Le plan, en DXF ou en PDF',p:'Le bouton Plan propose deux formats avant de tracer un rectangle : DXF géoréférencé en Lambert 93 (un calque par couche, pour ArchiCAD, AutoCAD ou QGIS) ou PDF vectoriel aux couleurs de la carte, calques affichés compris.',img:'tuto-plan.jpg',demo:tuD3},
  {el:['#zoom'],map:1,h:'La coupe',p:'Le bouton Coupe permet de tracer une ligne de A vers A\' : terrain IGN, bâti, gabarits du PLU avec leurs règles, arbres selon leur essence et nuage de points LiDAR HD, avec un curseur de profondeur, un plan de repérage et la mesure. Export DXF et PDF vectoriel.',img:'tuto-coupe.jpg',demo:tuD4}];
 function flyView(k1,cx1,cy1,ms=1100){return new Promise(r=>{const k0=view.k,cx0=view.cx,cy0=view.cy,t0=performance.now();const st_=()=>{const u=Math.min(1,(performance.now()-t0)/ms),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;view.k=k0*Math.pow(k1/k0,e);view.cx=cx0+(cx1-cx0)*e;view.cy=cy0+(cy1-cy0)*e;draw();if(u<1)requestAnimationFrame(st_);else r();};requestAnimationFrame(st_);});}
@@ -43,6 +44,8 @@ async function tuD1(tok){const sc=$('#scroll'),b=$('#scroll button[data-id="per"
 async function tuD2(tok){if(st.crit.id!=='per'){const b=$('#scroll button[data-id="per"]');if(b)b.click();}
  await tSheet(false,tok);const s=await tZoom(1);if(s<0||tok!==TS.tok)return;const bc=tInside(s);await tMove(bc[0],bc[1]);await tClick();if(tok!==TS.tok)return;
  sel=s;await showCard(s,true);draw();await tSleep(450);if(tok!==TS.tok)return;const pb=$('#pdfb');if(pb){pb.scrollIntoView({block:'nearest',behavior:'smooth'});await tSleep(500);}TS.place&&TS.place();if(await tGo('#pdfb'))await tClick();}
+async function tuD2b(tok){await tSheet(false,tok);if(cardFor<0){const s=await tZoom(1);if(s<0||tok!==TS.tok)return;sel=s;await showCard(s,true);draw();await tSleep(450);if(tok!==TS.tok)return;}
+ const a=$('#ari');if(a){card.scrollTop=0;a.scrollIntoView({block:'nearest'});await tSleep(300);}TS.place&&TS.place();await tGo('#ari a.ariz');}
 const tBox=(a,b,p)=>{const A_=tW2s(...a),B_=tW2s(...b);return {left:Math.min(A_[0],B_[0])-p,top:Math.min(A_[1],B_[1])-p,right:Math.max(A_[0],B_[0])+p,bottom:Math.max(A_[1],B_[1])+p};};
 // déplacement vers un bouton, recalé si le bouton a bougé pendant le trajet (volet, fiche)
 async function tGo(q,ms){let p=tPos(q);if(!p)return null;await tMove(p[0],p[1],ms);const p2=tPos(q);if(p2&&Math.hypot(p2[0]-p[0],p2[1]-p[1])>3){await tMove(p2[0],p2[1],220);p=p2;}return p;}
