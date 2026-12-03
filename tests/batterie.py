@@ -53,7 +53,7 @@ with sync_playwright() as p:
  ok(pg.evaluate("!document.querySelector('#card').hidden && /La Fayette/i.test(document.querySelector('#card').textContent)"),'recherche « 65 bis rue la fayette » et fiche')
  secs=pg.evaluate("[...document.querySelectorAll('#card details.fsec')].map(d=>{d.open=true;return d.querySelector('summary').textContent.trim().slice(0,30)})")
  ok(len(secs)>=8,'fiche : %d rubriques (%s)'%(len(secs),' | '.join(secs)))
- ok(pg.evaluate("document.querySelectorAll('#card .ffam').length")==2,'fiche : deux intertitres')
+ ok(pg.evaluate("document.querySelectorAll('#card .ffam:not(.pgmain)').length")==2,'fiche : deux intertitres')
  f,sz,h=dl(pg,lambda:pg.click('#card #pdfb'),'fiche.pdf',300000);ok(f and h[:4]==b'%PDF' and sz>50000,'fiche PDF (%s octets) %s'%(sz,'' if f else h))
  if f:
   import subprocess;t=subprocess.run(['pdftotext',f,'-'],capture_output=True,text=True).stdout

@@ -1,15 +1,15 @@
 // ---------- Repères numérotés sur la carte (analyse d'une liste d'adresses, recherche par critères) ----------
-/* PINS : [{x,y,n,t}] en coordonnées de la carte ; n = numéro de ligne du tableau. Dessinés par-dessus tous les calques (drawLabels). */
+/* PINS : [{x,y,n,t}] en coordonnées de la carte ; n = numéro de ligne du tableau. Blanc cerclé de rouge orangé : à ne pas confondre avec les points des projets de l'agence. Dessinés par-dessus tous les calques (drawLabels). */
 var PINS=PINS||[],PINH=-1,PINSRC='';
 function drawPins(){
  if(!PINS.length)return;const k=view.k;lx.setTransform(dpr,0,0,dpr,0,0);const X=x=>(x-view.cx)*k+W/2,Y=y=>Hh/2-(y-view.cy)*k;
  const petit=PINS.length>120&&k<.5;          /* beaucoup de repères vus de loin : de simples points */
  lx.save();lx.textAlign='center';lx.textBaseline='middle';
  const un=(p,on)=>{const x=X(p.x),y=Y(p.y);if(x<-20||x>W+20||y<-20||y>Hh+20)return;
-  if((petit||!p.n)&&!on){lx.beginPath();lx.arc(x,y,p.n?4:3,0,6.2832);lx.fillStyle='#ffd27f';lx.fill();lx.lineWidth=1.5;lx.strokeStyle='#0f1a24';lx.stroke();return;}
+  if((petit||!p.n)&&!on){lx.beginPath();lx.arc(x,y,p.n?4.5:3.5,0,6.2832);lx.fillStyle='#ff5a3c';lx.fill();lx.lineWidth=1.5;lx.strokeStyle='#fff';lx.stroke();return;}
   const t=p.n?String(p.n):'',r=on?13:t.length>2?12:10.5;
-  lx.beginPath();lx.arc(x,y,r,0,6.2832);lx.fillStyle=on?'#fff':'#ffd27f';lx.fill();lx.lineWidth=2;lx.strokeStyle='#0f1a24';lx.stroke();
-  lx.font='700 '+(t.length>2?9.5:11)+'px "Avenir Next",Avenir,Inter,system-ui,sans-serif';lx.fillStyle='#0f1a24';lx.fillText(t,x,y+.5);};
+  lx.beginPath();lx.arc(x,y,r,0,6.2832);lx.fillStyle=on?'#ff5a3c':'#fff';lx.fill();lx.lineWidth=2.5;lx.strokeStyle=on?'#fff':'#ff5a3c';lx.stroke();
+  lx.font='700 '+(t.length>2?9.5:11)+'px "Avenir Next",Avenir,Inter,system-ui,sans-serif';lx.fillStyle=on?'#fff':'#0f1a24';lx.fillText(t,x,y+.5);};
  PINS.forEach((p,i)=>{if(i!==PINH&&!p.n)un(p,false);});PINS.forEach((p,i)=>{if(i!==PINH&&p.n)un(p,false);});if(PINS[PINH])un(PINS[PINH],true);
  lx.restore();
 }

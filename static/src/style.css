@@ -348,7 +348,7 @@ footer #ftb button[hidden]{display:none}
 #acc h2 .accn{display:block;margin-top:.22em;font-size:.56em;font-weight:500;letter-spacing:-.01em;color:#92bee4}
 
 /* repères numérotés et recherche par critères (17b) */
-#pchip{position:fixed;top:12px;left:342px;z-index:6;display:flex;gap:8px;align-items:center;background:#0f1a24;color:#fff;border:1px solid #ffd27f;border-radius:6px;padding:6px 8px 6px 12px;font-size:var(--fs-s);box-shadow:0 2px 10px rgba(0,0,0,.3);max-width:calc(100vw - 360px)}#pchip[hidden]{display:none}
+#pchip{position:fixed;top:12px;left:342px;z-index:6;display:flex;gap:8px;align-items:center;background:#0f1a24;color:#fff;border:1px solid #ff5a3c;border-radius:6px;padding:6px 8px 6px 12px;font-size:var(--fs-s);box-shadow:0 2px 10px rgba(0,0,0,.3);max-width:calc(100vw - 360px)}#pchip[hidden]{display:none}
 #pchip button{all:unset;cursor:pointer;padding:3px 8px;border-radius:4px;border:1px solid #47607a;font-size:var(--fs-xs)}#pchip button:hover{background:#1a2938}#pchip button[hidden]{display:none}
 @media(max-width:760px){#pchip{left:8px;right:8px;top:8px;max-width:none;flex-wrap:wrap}}
 #rco{all:unset;cursor:pointer;display:block;margin:6px 0 0;font-size:var(--fs-s);color:var(--ink2);text-decoration:underline}
