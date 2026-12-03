@@ -8,6 +8,10 @@
   "methode": "Nombre de niveaux des fichiers fonciers (CSTB, BDNB) quand il est cohérent avec la hauteur (au plus 5,5 m par niveau) ; sinon, hauteur médiane Apur divisée par 3 m, arrondie."
  },
  {
+  "indicateur": "Nombre de logements",
+  "methode": "Base de données nationale des bâtiments (CSTB) : nombre de logements des fichiers fonciers, à défaut celui du registre des copropriétés. La base décrit des groupes de bâtiments (souvent une copropriété ou une résidence entière) : la fiche donne le total du groupe et, quand il réunit plusieurs bâtiments, la part estimée de chacun, au prorata de sa surface de plancher estimée (emprise × niveaux). Seules ces parts sont additionnées dans les synthèses par IRIS, quartier ou commune, la mini-carte et la recherche par critères. Chaque total communal est comparé au recensement de l'Insee à chaque recalcul ; l'écart habituel est de l'ordre de +10 % (les fichiers fonciers sont plus récents et comptent plus large que le recensement). La part d'un bâtiment est une estimation, pas un décompte."
+ },
+ {
   "indicateur": "Surface de plancher estimée",
   "methode": "Emprise au sol du bâtiment (polygone Apur) multipliée par le nombre de niveaux, puis réduite de 20 à 40 % pour tenir compte des murs, des circulations, des vides et des locaux non comptés. Le résultat est donné en fourchette ; les calculs qui ont besoin d'une valeur unique prennent le milieu (moins 30 %). Ce n'est pas une surface de plancher au sens du code de l'urbanisme."
  },

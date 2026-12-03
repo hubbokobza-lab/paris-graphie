@@ -54,7 +54,7 @@ function bdnbRows(s,B){
  const [gid,ng,usg,nniv,nlog,nsoc,nter,ntot,mur,toit,dpe,ges,gesm2,dpedt,a21,dpet,gest,gestm2,dptdt,chauf,anff,topo,nat]=B;
  if(topo||nat)R.push(['Équipement',(topo||'')+(nat?(topo?' · ':'')+nat:''),'bdnb']);
  if(usg)R.push(['Usage principal',usg,'bdnb']);
- if(nlog)R.push(['Logements',nlog+(nsoc?' dont '+nsoc+' logements sociaux (RPLS)':''),'bdnb']);
+ if(nlog)R.push(['Logements',(ng>1&&PARTS?'environ '+BLP[s]+' dans ce bâtiment, sur les '+nlog+' de l\'ensemble'+(nsoc?' (dont '+nsoc+' logements sociaux, RPLS)':''):nlog+(nsoc?' dont '+nsoc+' logements sociaux (RPLS)':'')),'bdnb']);
  if(ntot)R.push(['Copropriété',ntot+' lots'+(nter?', dont '+nter+' lots d\'activité':''),'bdnb']);
  if(mur&&!/^INDET/.test(mur))R.push(['Murs (déclaration fiscale)',mur.toLowerCase(),'bdnb']);
  if(toit&&!/^INDET/.test(toit))R.push(['Toiture (déclaration fiscale)',toit.toLowerCase(),'bdnb']);
@@ -62,7 +62,7 @@ function bdnbRows(s,B){
  if(dpe)R.push(['DPE logement représentatif',dpe+' énergie, '+(ges||'?')+' climat'+(gesm2?' ('+Math.round(+gesm2)+' kg CO₂e/m²/an)':'')+(dpedt?', établi le '+dpedt.split('/').reverse().join('/'):'')+(a21==='0'?' (ancienne méthode)':''),'dpe']);
  if(dpet)R.push(['DPE tertiaire',dpet+' énergie, '+(gest||'?')+' climat'+(gestm2?' ('+Math.round(+gestm2)+' kg CO₂e/m²/an)':'')+(dptdt?', '+dptdt.split('/').reverse().join('/'):''),'dpe']);
  if(chauf)R.push(['Chauffage (DPE)',chauf,'dpe']);
- if(ng>1)R.push(['Ensemble bâti BDNB',ng+' emprises Apur regroupées ; logements et lots sont comptés pour l\'ensemble','bdnb']);
+ if(ng>1)R.push(['Ensemble bâti BDNB',ng+' emprises regroupées ; logements et lots sont connus pour l\'ensemble'+(PARTS?', la part de chaque bâtiment est estimée au prorata de sa surface de plancher':''),'bdnb']);
  return R;}
 function co2Txt(s){const c=co2Of(s);return '≈ '+nf.format(Math.round(c/10)*10)+' t CO₂e pour reconstruire à neuf '+nf.format(SDPm(s))+' m² de plancher (milieu de la fourchette) (à '+CO2R+' kg CO₂e/m², seuil RE2020 2025 des logements collectifs). Réhabiliter en évite une large part.';}
 function bdnbHtml(s,B,pin){

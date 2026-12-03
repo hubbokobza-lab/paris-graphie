@@ -24,8 +24,8 @@ function zoneMembers(id,i){const S=[];
  if(id==='a'){const a=BASE.a[i],v=GPX?UNITES.indexOf(a.n)+1:+a.n;for(let s=0;s<N;s++)if(ARR[s]===v)S.push(s);return S;}
  const I=zoneIdx({id,z:id==='q'?BASE.q:BASE.iris});for(let s=0;s<N;s++)if(I[s]===i)S.push(s);return S;}
 const ZPER=[[0,1850,'avant 1850'],[1850,1915,'1850 à 1914'],[1915,1946,'1915 à 1945'],[1946,1976,'1946 à 1975'],[1976,2001,'1976 à 2000'],[2001,9999,'depuis 2001']];
-/* pas de total de logements : la BDNB les donne par groupe de bâtiments et la valeur est répétée sur chacun (total surestimé) */
-const ZORD=['soc','per','hm','dpe','pro','own','pc','ne'];   /* vacance et occupation des bureaux : trop fragiles à cette échelle */
+/* total de logements : seulement quand la carte donne la part de chaque bâtiment (sinon le total du groupe BDNB, répété, est surestimé) */
+const ZORD=[...(PARTS?['log']:[]),'soc','per','hm','dpe','pro','own','pc','ne'];   /* vacance et occupation des bureaux : trop fragiles à cette échelle */
 function zoneStats(S){const R=[],fr1=v=>(Math.round(v*10)/10).toString().replace('.',',');
  let emp=0,sdp=0;for(const s of S){emp+=area[s];sdp+=SDPm(s);}
  R.push(['Bâtiments',nf.format(S.length)],['Emprise bâtie',nf.format(Math.round(emp))+' m²'],['Surface de plancher estimée','≈ '+nf.format(Math.round(sdp/100)*100)+' m²']);
