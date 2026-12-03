@@ -49,12 +49,13 @@ def write_page(out):
         if (f.endswith('.json') and f != 'maj.json') or f in ASSETS: h.update(f.encode()); h.update(open(os.path.join(out, f), 'rb').read())
     open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(html(dv=h.hexdigest()[:12]))
     if not T.PARIS: return      # carte du Grand Paris : publiée dans un sous-dossier du site, sans domaine ni plan du site propres
+    shutil.copy(os.path.join(STATIC, 'mentions-legales.html'), out)   # hors ASSETS : la retoucher ne change pas la version des données
     open(os.path.join(out, '.nojekyll'), 'w').write('')      # carte du Grand Paris : publiée dans un sous-dossier du site, sans domaine ni plan du site propres
     open(os.path.join(out, 'CNAME'), 'w').write('paris-graphie.bouchaudarchitectes.com\n')   # domaine propre (alias CNAME dans la zone DNS de bouchaudarchitectes.com, gérée chez Wix)
     # référencement : robots.txt et plan du site (la page, la notice pour les IA, l'index de l'API)
     open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nAllow: /\nDisallow: /arr_\nSitemap: %ssitemap.xml\n' % SITE_URL)
     today = time.strftime('%Y-%m-%d')
-    urls = [SITE_URL, SITE_URL + 'llms.txt'] + ([SITE_URL + 'api/'] if os.path.isdir(os.path.join(out, 'api')) else [])
+    urls = [SITE_URL, SITE_URL + 'llms.txt', SITE_URL + 'mentions-legales.html'] + ([SITE_URL + 'api/'] if os.path.isdir(os.path.join(out, 'api')) else [])
     open(os.path.join(out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join('<url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (u, today) for u in urls) + '</urlset>\n')
 
 CARTES_GP = ('92', '93', '94')

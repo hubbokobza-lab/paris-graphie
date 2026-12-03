@@ -29,7 +29,13 @@ jobs:
       - name: Tests du worker de l'API (sans réseau)
         run: node api-worker/test.mjs
 
+      - name: Tests unitaires des calculs de la page (niveaux, surface, vacance, marge PLU)
+        run: node tests/calculs.mjs
+
       - run: pip install -r requirements.txt -r requirements-controle.txt && python -m playwright install --with-deps chromium
+
+      - name: Tests unitaires du pipeline (encodage des flux)
+        run: python tests/calculs.py
 
       - name: Lecture des PDF produits (pdftotext)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils

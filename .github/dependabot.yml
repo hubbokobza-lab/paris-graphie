@@ -1,0 +1,12 @@
+# Mises à jour proposées une fois par mois, regroupées : une demande de fusion pour Python, une pour les actions GitHub.
+# Les tests (tests.yml) tournent sur chaque proposition avant fusion.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule: { interval: monthly }
+    groups: { python: { patterns: ['*'] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ['*'] } }
