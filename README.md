@@ -74,9 +74,10 @@ Règles d'usage pour un assistant ou un programme :
 | `/adresse?q=40 rue Laffitte` | un immeuble, avec métro et RER à pied (`&marche=0` pour les omettre) |
 | `/adresses?q=adresse 1\|adresse 2` | jusqu'à 10 adresses |
 | `/voie?nom=rue Laffitte` | tous les bâtiments d'une voie |
-| `/sources` | sources, producteur de chaque indicateur, dates d'extraction |
+| `/recherche?commune=Paris 9e&annee_max=1900&surface_min=3000&usage=tertiaire` | immeubles d'un arrondissement ou d'une commune répondant à des critères (année, hauteur, niveaux, emprise, surface, DPE, vacance, usage, typologie, propriétaire, zone du PLU, protection) ; 4 zones au plus par appel |
+| `/sources` | sources, producteur et licence de chaque source et de chaque indicateur, dates d'extraction |
 | `/openapi.json` | description OpenAPI 3.1 de l'API |
-| `/mcp` | serveur MCP (outils `immeuble_paris`, `immeubles_paris`, `voie_paris_graphie`, `sources_paris_graphie`) |
+| `/mcp` | serveur MCP (outils `immeuble_paris`, `immeubles_paris`, `voie_paris_graphie`, `recherche_paris_graphie`, `sources_paris_graphie`) |
 
 Les mêmes points d'accès existent sous `/v1/` (`/v1/adresse?q=…`) : adresse figée, à préférer dans un programme.
 

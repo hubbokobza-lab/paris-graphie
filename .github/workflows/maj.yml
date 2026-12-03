@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'weekly (étapes dues), full (tout reconstruire) ou site (page seulement)'
+        description: 'weekly (étapes dues), full (tout reconstruire à Paris), site (page seulement) ou cartes-fond (recalcul complet des cartes du Grand Paris)'
         type: choice
-        options: [weekly, full, site]
+        options: [weekly, full, site, cartes-fond]
         default: weekly
 
 permissions:
@@ -25,8 +25,9 @@ concurrency:
 jobs:
   # Cartes du Grand Paris (92, 93, 94) : mêmes étapes hebdomadaires que Paris (adresses, autorisations d'urbanisme, et selon
   # leur échéance ventes, Sirene, propriétaires, réseaux de chaleur, bâti cadastral), à partir de la version en ligne.
-  # Les étapes de fond (bâti Apur, zonage des PLU et PLUi, BDNB, végétation…) demandent les documents d'urbanisme
-  # téléchargés : elles restent calculées sur le poste de l'agence (gp/LISEZMOI.md), puis publiées par ce robot.
+  # Les étapes de fond (bâti Apur, zonage des PLU et PLUi, BDNB, végétation…) ne tournent qu'à la demande, par le mode
+  # « cartes-fond » : toutes les sources sont alors téléchargées (3,7 Go) et le zonage est lu sur le Géoportail de l'urbanisme.
+  # Les règles de hauteur transcrites viennent de gp/regles/.
   # Une carte en échec n'arrête rien : sa version en ligne est gardée.
   cartes:
     name: Cartes du Grand Paris
@@ -50,14 +51,20 @@ jobs:
         run: python pipeline/site_publie.py recuperer ../site_actuel
 
       - name: Sources de la semaine (BAN, Sitadel, DVF, bâti cadastral, Sirene, propriétaires)
+        if: github.event.inputs.mode != 'cartes-fond'
         run: mkdir -p _gp && python gp/scripts/sources.py _gp hebdo sirene pm
+
+      - name: Toutes les sources (recalcul de fond)
+        if: github.event.inputs.mode == 'cartes-fond'
+        run: pip install -r requirements-gp.txt && mkdir -p _gp && python gp/scripts/sources.py _gp
 
       - name: Calcul des trois cartes
         run: |
           mkdir -p _cartes
           for c in 92 93 94; do
             if [ ! -f ../site_actuel/$c/data.json ]; then echo "::warning title=Carte $c::absente du site en ligne, non recalculée"; continue; fi
-            if PG_CARTE=$c python pipeline/run.py weekly --site ../site_actuel/$c --out _cartes/$c; then
+            M=weekly; if [ "${{ github.event.inputs.mode }}" = "cartes-fond" ]; then M=full; fi
+            if PG_CARTE=$c python pipeline/run.py $M --site ../site_actuel/$c --out _cartes/$c; then
               echo "carte $c recalculée"
             else
               echo "::warning title=Carte $c non recalculée::la version en ligne est gardée"; rm -rf _cartes/$c
@@ -114,6 +121,7 @@ jobs:
           MODE="${{ github.event.inputs.mode || 'weekly' }}"
           if [ "${{ github.event.schedule }}" = "43 2 3 1,4,7,10 *" ]; then MODE=full; fi
           if [ "${{ github.event_name }}" = "push" ]; then MODE=site; fi
+          if [ "$MODE" = "cartes-fond" ]; then MODE=weekly; fi
           echo "Mode : $MODE"
           python pipeline/run.py "$MODE" --site ../site_actuel --out ../site_neuf
 

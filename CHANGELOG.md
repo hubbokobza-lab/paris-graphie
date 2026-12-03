@@ -9,6 +9,11 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ## 2026-12-03
 
 ### Ajouté
+- **Comparaison d'immeubles** : bouton « Comparer » dans la fiche ; jusqu'à 6 immeubles gardés dans le navigateur d'une visite à l'autre, tableau côte à côte (lignes différentes en gras), repères sur la carte, export CSV.
+- **Profil** (panneau des calques) : architecte, investisseur ou courtier, particulier ou copropriété, urbaniste ou collectivité. Chaque profil affiche ses critères et calques sans passer par le mode avancé ; lien `?profil=archi|invest|part|urba`.
+- **API et MCP, recherche par critères** : `/recherche?commune=Paris 9e&annee_max=1900&surface_min=3000&usage=tertiaire` et outil MCP `recherche_paris_graphie` (année, hauteur, niveaux, emprise, surface, DPE, vacance, usage, typologie, propriétaire, zone du PLU, protection ; par arrondissement ou commune). Effectif à la prochaine mise à jour des fichiers `api/`.
+- API : `identifiants` (Référentiel national des bâtiments, BDNB, parcelle) dans `/adresse` ; `/sources` donne la licence de chaque source et de chaque champ.
+- Robot : mode `cartes-fond`, recalcul complet des cartes du Grand Paris (zonage lu sur le Géoportail de l'urbanisme).
 - **Recherche d'immeubles par critères** (bouton sous la recherche d'adresse) : conditions cumulées sur les classes de la légende (usage, DPE, vacance des bureaux, protection, propriétaire, marge de surélévation…) et sur des grandeurs chiffrées (année, hauteur, niveaux, surface de plancher, emprise, logements, prix au m²), sur toute la carte ou dans la vue affichée. Les immeubles trouvés restent en couleur et sont repérés ; tableau des 300 plus grands, export CSV (5 000 au plus), lien à partager (`?r=`), exemples prêts à l'emploi.
 - **Analyse d'une liste d'adresses** : chaque adresse localisée est repérée sur la carte par une pastille portant le numéro de sa ligne ; un clic sur la pastille ouvre la fiche. Bouton « Voir sur la carte », bandeau pour revenir au tableau ou effacer les repères.
 - **API et MCP à la parcelle** : la réponse porte `parcelle` (référence cadastrale, contenance, emprise bâtie, surface de plancher, années, liste de tous les bâtiments), comme la fiche de la carte. Effectif à la prochaine mise à jour hebdomadaire des fichiers par voie.
@@ -21,6 +26,8 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 - Grand Paris, trottoirs affichés par défaut à l'échelle de la rue sur les cartes `/92/`, `/93/` et `/94/`, dans le même gris qu'à Paris et avec la même case « Trottoirs et terre-pleins ». Hors Paris il n'existe pas de plan de voirie en open data : l'emprise est estimée (espace hors parcelles cadastrales, moins la chaussée de la BD TOPO de l'IGN, jusqu'à 10 m du bord de chaussée). Elle est indicative, sans les terre-pleins, et la légende le précise.
 
 ### Modifié
+- Lien `?b=` : il ne se décale plus à l'ouverture, et désigne toujours un point situé dans le bâtiment (bâtiments en L ou à cour).
+- Premier chargement allégé : `data.json` pèse 14 % de moins (4,8 Mo au lieu de 5,5 Mo à Paris), sans changement de contenu.
 - API : chaque réponse porte en plus `valeurs` (hauteurs, niveaux, emprise, surface de plancher, année, DPE… en nombres, à clés stables), `geocodage.score` (confiance du géocodeur IGN), `echelle` et, si la commune n'est pas précisée, `autres_communes_possibles`. Une adresse non trouvée répond en HTTP 404 sur `/adresse` (le corps reste le même). Les champs existants ne changent pas.
 - API : limite de 120 requêtes par minute et par adresse IP (HTTP 429 au-delà) ; réponses gardées en cache une heure. `/adresses` et `immeubles_paris` : 10 adresses par appel (la documentation en annonçait 15).
 - MCP : résultat structuré (`structuredContent`) en plus du texte, outils déclarés en lecture seule.

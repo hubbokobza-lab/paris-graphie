@@ -1,0 +1,2 @@
+# recalcul de fond des cartes du Grand Paris (hauteur de la végétation : lecture d'images GeoTIFF)
+rasterio>=1.4,<2

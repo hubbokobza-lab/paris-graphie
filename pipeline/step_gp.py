@@ -241,17 +241,47 @@ def urba(st, ban):
 ZT = {'U': 1, 'AU': 2, 'AUc': 2, 'AUs': 2, 'A': 3, 'N': 4}
 
 
+PLU_WFS = ('https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=wfs_du:zone_urba&outputFormat=application/json'
+           '&count=1000&startIndex=%d&sortBy=gid&bbox=%f,%f,%f,%f,urn:ogc:def:crs:EPSG::4326')
+
+
+def plu_wfs():
+    """Zones des PLU et PLUi de la carte, lues sur le Géoportail de l'urbanisme (flux WFS wfs_du:zone_urba), en coordonnées de la carte.
+    Une zone est gardée si elle appartient à la carte : son point intérieur dans le contour des communes, ou la carte couvre plus de sa moitié
+    (les documents des communes voisines débordent sur l'emprise)."""
+    from shapely.geometry import shape
+    Z0 = T.zone_ll(); x0, y0, x1, y1 = Z0.bounds
+    F, si = [], 0
+    while True:
+        P = json.loads(http(PLU_WFS % (si, y0, x0, y1, x1), timeout=300))['features']
+        F += P; si += len(P)
+        if len(P) < 1000: break
+    assert F, 'Géoportail de l\'urbanisme : aucune zone reçue'
+    out, vus = [], set()
+    for f in F:
+        q = f.get('properties') or {}
+        if not f.get('geometry') or q.get('gid') in vus: continue
+        vus.add(q.get('gid'))
+        g = shapely.make_valid(shape(f['geometry']))
+        if g.is_empty or not g.intersects(Z0): continue
+        if not (g.representative_point().within(Z0) or g.intersection(Z0).area > .5 * g.area): continue
+        out.append((proj(g), dict(q, _doc=q.get('idurba') or q.get('partition') or '?')))
+    return out
+
 def plu(st):
     g = st.geo(); polys, areas, rp, N = g.polys, g.areas, g.rp, st.N
     Z = proj(T.zone_ll(0.003))
-    man = json.load(open(os.path.join(T.GP, 'manifeste.json')))
-    docs = man['cartes'][T.CODE]['plu']
+    mp = os.path.join(T.GP, 'manifeste.json')
     zones = []
-    for d in docs:
-        p = os.path.join(os.path.dirname(T.GP), man['plu'][d]['chemin'], 'sig', 'zone_urba.geojson')
-        for gg, q in load_geojson(p):
-            gg = shapely.make_valid(gg)
-            if gg.intersects(Z): zones.append((gg, dict(q, _doc=d)))
+    if os.path.exists(mp):          # poste de l'agence : documents d'urbanisme téléchargés (PLU-Grand-Paris/)
+        man = json.load(open(mp)); docs = man['cartes'][T.CODE]['plu']
+        for d in docs:
+            p = os.path.join(os.path.dirname(T.GP), man['plu'][d]['chemin'], 'sig', 'zone_urba.geojson')
+            for gg, q in load_geojson(p):
+                gg = shapely.make_valid(gg)
+                if gg.intersects(Z): zones.append((gg, dict(q, _doc=d)))
+    else:                           # robot : zonage lu en ligne sur le Géoportail de l'urbanisme
+        zones = plu_wfs(); docs = sorted({q['_doc'] for _, q in zones})
     log('PLU : %d zones dans %d documents' % (len(zones), len(docs)))
     lab = lambda q: '%s%s (%s)' % (q.get('libelle') or '?', (' : ' + q['libelong']) if q.get('libelong') else '', q['_doc'].split('_')[0])
     overlay(st, 'zonage', zones, 'poly', lambda q: {1: 0, 2: 1, 3: 3, 4: 3}.get(ZT.get(q.get('typezone') or '', 1), 5), lab, tol=1.0)
