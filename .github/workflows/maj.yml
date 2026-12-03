@@ -190,6 +190,10 @@ jobs:
             X-Robots-Tag: noindex
           /*/api/lots/*
             X-Robots-Tag: noindex
+          /api/recherche/*
+            X-Robots-Tag: noindex
+          /*/api/recherche/*
+            X-Robots-Tag: noindex
           https://paris-graphie.pages.dev/*
             X-Robots-Tag: noindex
           https://:version.paris-graphie.pages.dev/*
