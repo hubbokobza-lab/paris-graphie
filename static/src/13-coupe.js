@@ -171,7 +171,7 @@ async function cutData(A,B){const ZV=zOff();lidarLib().catch(()=>{});   /* altit
  // gabarits-enveloppes en bordure de voie, de part et d'autre de chaque voie coupée
  const G=[],FH=[18,20,15,23,null,10,7,12,25],FN=['bleu clair','noir','violet','gris','marron foncé','vert','kaki','orange','bleu marine'];
  const zoneAt=t=>{const [x,y]=xy(Math.min(L,Math.max(0,t))),p=polyAt(zon,x,y);return p?p.c:null;};
- for(const v of V){if(v.big||v.w<2)continue;for(const dir of [-1,1]){const tl=dir<0?v.s0:v.s1;
+ for(const v of (GPX?[]:V)){if(v.big||v.w<2)continue;for(const dir of [-1,1]){   /* règles du PLU de Paris : rien hors de Paris (chaque commune a son PLU ou PLUi) */const tl=dir<0?v.s0:v.s1;
   let fl=null,bd=1e9;for(const q of FX){const dd=(q.t-tl)*dir;if(dd>-3&&dd<6&&Math.abs(q.t-tl)<bd){bd=Math.abs(q.t-tl);fl=q;}}
   const zc=zoneAt(tl+dir*2);if(!fl&&zc!=null&&zc>1)continue;   // UV, N, PSMV : pas de gabarit sur voie du PLU
   const t0=fl?fl.t:tl,zn=nivAt(t0+dir*.3);if(zn==null)continue;const sn=Math.max(.25,(fl&&fl.sn)||v.sn||1),P=v.w;
@@ -185,7 +185,7 @@ async function cutData(A,B){const ZV=zOff();lidarLib().catch(()=>{});   /* altit
    txt='voie sans filet : P = '+fr(P)+' m, H = P + 25 % = '+fr(Hh)+' m (28 m au plus), quart de cercle r = '+fr(r)+' m';rule=['Voie sans filet, P = '+fr(P)+' m','H = 1,25 × P = '+fr(Hh)+' m'+(Hh>=28?' (plafonné à 28)':''),'¼ de cercle r = 0,25 × P = '+fr(r)+' m'+(r===3&&.25*P<3?' (min. 3)':r===7&&.25*P>7?' (max. 7)':'')];}
   pr.push([18,Hh+h]);const z0=zn-ZV,il=ilotAt(t0+dir*.3),lo=Math.max(0,il?il.ta:0),hi=Math.min(L,il?il.tb:L),cl=t=>Math.min(hi,Math.max(lo,t));G.push({t0,dir,z0,zn,H:Hh,h,txt,rule:[...rule,'attache '+zn+' m NGF'+(fl?' sur le filet':' en limite de voie')],fil:!!fl,pts:pr.map(([d,z])=>[cl(t0+dir*d/sn),z0+z])});}}
  // au-delà de la bande de constructibilité principale de 18 m : 15 m au-dessus de la surface de nivellement
- const B15=step(t=>{const i=ilotAt(t),v=nivAt(t);if(!i||v==null)return null;const inA=i.zA!=null&&t-i.ta<18/Math.max(.25,i.sA),inB=i.zB!=null&&i.tb-t<18/Math.max(.25,i.sB);return inA||inB?null:v-ZV+15;});
+ const B15=step(t=>{if(GPX)return null;const i=ilotAt(t),v=nivAt(t);if(!i||v==null)return null;const inA=i.zA!=null&&t-i.ta<18/Math.max(.25,i.sA),inB=i.zB!=null&&i.tb-t<18/Math.max(.25,i.sB);return inA||inB?null:v-ZV+15;});
  // arbres
  const A_=[],arb=await arbP;let tsrcA='';
  if(Array.isArray(arb)){tsrcA='Ville de Paris, « Les arbres » (essence, hauteur, circonférence), lu en direct';

@@ -10,7 +10,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ### Ajouté
 - **Grand Paris** : trois nouvelles cartes, avec les mêmes indicateurs, fiches, outils et exports que Paris : Hauts-de-Seine et Argenteuil (`/92/`), Seine-Saint-Denis (`/93/`), Val-de-Marne et 6 communes de l'Essonne (`/94/`), soit les 130 communes de la Métropole. Paris reste à la racine. « Commune » y remplace « Arrondissement » ; les autorisations d'urbanisme viennent de Sitadel (SDES) et le zonage du Géoportail de l'urbanisme.
-- Minimap en haut à gauche, à droite du panneau : les 4 cartes, la carte courante en bleu clair ; un clic ouvre une autre carte.
+- Minimap en haut à gauche, à droite du panneau : les 4 cartes, la carte courante en bleu clair ; un clic ouvre une autre carte. Pastille « Nouveau » jusqu’au 9 décembre.
 - Recherche d'adresse : une adresse située dans une autre carte est proposée avec un lien qui ouvre directement son bâtiment (`?b=lon,lat`).
 - Analyse d'une liste d'adresses : une même liste peut mêler Paris et le Grand Paris ; chaque adresse est lue sur sa carte. Colonnes « Carte » et « Commune ».
 - API et serveur MCP : adresses du Grand Paris (`/adresse`, `/adresses`, `/voie?nom=…&commune=…`), avec la commune et la carte dans la réponse. Les outils MCP gardent leurs noms. Fichiers statiques par carte : `92/api/voies.json`, `93/api/…`, `94/api/…`, voies regroupées par commune dans `api/lots/`. `llms.txt` décrit les 4 cartes.
@@ -24,6 +24,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ### Modifié
 - Prix au m² : une seule échelle pour les 4 cartes (de moins de 4 000 € à plus de 15 000 €), pour comparer Paris et la petite couronne.
 - API : `/adresses` et l'outil MCP `immeubles_paris` traitent 10 adresses par appel au lieu de 15.
+- Coupe AA′ hors Paris : les gabarits-enveloppes sur voie et la règle des 15 m hors bande du PLU de Paris ne sont plus appliqués aux communes du Grand Paris, qui ont leur propre PLU ou PLUi.
 - Fiche hors Paris : les liens propres à Paris (Archives de Paris, Commission du Vieux Paris, Vergue, Vasserot, PLU bioclimatique) ne sont pas proposés ; le lien du Géoportail de l'urbanisme mène au PLU ou PLUi de la commune.
 - Carte : zoom fluide à l'échelle de la rue et de la parcelle ; les limites d'arrondissements et de quartiers ne sont plus tracées hors de l'écran (jusqu'à 200 ms gagnées par image au zoom maximal).
 - Carte : la fenêtre des projets Bouchaud (photo, intitulé, mission) réapparaît au survol de leurs points ; seuls ces calques sont examinés au survol, au plus une fois par image, le reste reste au clic.

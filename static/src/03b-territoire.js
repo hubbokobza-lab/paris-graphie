@@ -38,7 +38,8 @@ async function gpNav(){
  const d=document.createElement('nav');d.id='gpnav';d.setAttribute('aria-label','Cartes du Grand Paris');
  const svg='<svg viewBox="'+J.mini.viewBox+'" role="img" aria-hidden="true">'+Object.entries(J.mini.d).map(([c,p])=>'<path data-carte="'+c+'" d="'+p+'"'+(c===CARTE?' class="cur"':'')+'><title>'+esc(J.cartes[c].nom)+'</title></path>').join('')
   +Object.entries(J.mini.lab).map(([c,[x,y]])=>'<text x="'+x+'" y="'+y+'"'+(c===CARTE?' class="cur"':'')+'>'+c+'</text>').join('')+'</svg>';
- d.innerHTML=svg;document.body.appendChild(d);
+ const GP_NOUVEAU=Date.parse('2026-12-10T00:00:00+01:00');      /* pastille « Nouveau » : 7 jours après la mise en ligne du Grand Paris (2 décembre 2026) */
+ d.innerHTML=svg+(Date.now()<GP_NOUVEAU?'<span class="gpnew">Nouveau</span>':'');document.body.appendChild(d);
  d.querySelectorAll('path').forEach(p=>{const c=p.dataset.carte;if(c===CARTE)return;p.addEventListener('click',()=>{location.href=gpUrl(c);});});
 }
 
