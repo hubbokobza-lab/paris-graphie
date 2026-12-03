@@ -30,6 +30,23 @@ def dl(pg,action,name,timeout=180000):
     with pg.expect_download(timeout=timeout) as d: action()
     p='/tmp/out_'+name;d.value.save_as(p);b=open(p,'rb').read(8);return p,os.path.getsize(p),b
   except Exception as e: return None,0,str(e)[:120]
+def tuto(pg,nom):
+ """Tutoriel : six chapitres ; chaque geste est fait par « Montre-moi », le bilan du chapitre doit s'afficher, puis « Suivant »."""
+ etat="(()=>{const w=document.querySelector('#tuw');return w?w.dataset.i+':'+w.dataset.g:''})()"
+ pg.evaluate("__t.tuto(0)");pg.wait_for_timeout(3000)
+ for i in range(5):
+  for n in range(9):
+   e=pg.evaluate(etat)
+   if not e.startswith('%d:'%i) or e.endswith(':ok'):break
+   if pg.evaluate("(()=>{const b=document.querySelector('#tuw .tum');if(!b||b.disabled)return false;b.click();return true})()"):
+    try:pg.wait_for_function("e=>{const w=document.querySelector('#tuw');return !w||w.dataset.i+':'+w.dataset.g!==e}",arg=e,timeout=60000)
+    except Exception:break
+   else:pg.wait_for_timeout(500)
+  ok(pg.evaluate(etat)=='%d:ok'%i,'tuto %s : chapitre %d mené au bout (%s)'%(nom,i+1,pg.evaluate(etat)))
+  pg.evaluate("document.querySelector('#tuw .tuo,#tuw .tus').click()");pg.wait_for_timeout(5000)
+ ok(pg.evaluate(etat).startswith('5:') and pg.locator('#tuw .tuf button').count()==3,'tuto %s : fin, trois pistes proposées'%nom)
+ pg.evaluate("document.querySelector('#tuw .tuo').click()");pg.wait_for_timeout(600)
+ ok(not pg.is_visible('#tuw') and not pg.evaluate("document.querySelector('#card').hidden"),'tuto %s : fermé à la fin, immeuble gardé à l\'écran'%nom)
 with sync_playwright() as p:
  b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'])
  # ---------------- ordinateur
@@ -106,10 +123,7 @@ with sync_playwright() as p:
  ok(not pg.is_visible('#acc') and pg.evaluate("document.querySelector('#q').value").startswith('65 bis'),'accueil : la saisie passe à la recherche')
  pg.goto(URL);pg.wait_for_function("!!(window.parisGraphie&&document.querySelector('#crit details.lsec'))",timeout=90000);pg.wait_for_timeout(1000)
  # tutoriel
- pg.evaluate("__t.tuto()");pg.wait_for_timeout(6000);st_=0
- for i in range(5):
-  ok(pg.is_visible('#tuw'),'tuto ordinateur : étape %d'%(i+1));pg.click('#tuw .tuo');pg.wait_for_timeout(7000)
- ok(not pg.is_visible('#tuw'),'tuto ordinateur : fermé à la fin')
+ tuto(pg,'ordinateur')
  pg.close()
  # ---------------- téléphone
  pg=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,accept_downloads=True)
@@ -126,9 +140,7 @@ with sync_playwright() as p:
  ok(hh>250,'téléphone paysage : coupe plein écran (%d px)'%hh)
  pg.click('#cutsb');pg.wait_for_timeout(300);ok(pg.is_visible('#cutw .cutside'),'téléphone paysage : volet des calques')
  pg.click('#cutx');pg.set_viewport_size({'width':390,'height':844});pg.wait_for_timeout(500)
- pg.evaluate("__t.tuto()");pg.wait_for_timeout(6000)
- for i in range(5):
-  ok(pg.is_visible('#tuw'),'tuto téléphone : étape %d'%(i+1));pg.click('#tuw .tuo');pg.wait_for_timeout(8000)
+ tuto(pg,'téléphone')
  pg.close();b.close()
 print('\n%d/%d contrôles OK'%(sum(c for c,_ in R),len(R)))
 for e in ERR[:30]: print('ERREUR',e[:300])

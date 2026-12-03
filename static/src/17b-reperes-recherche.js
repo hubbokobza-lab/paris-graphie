@@ -68,6 +68,7 @@ const RC_PRETS=[
  ['Logements bientôt interdits à la location (DPE F ou G)','dpe:6.7;LOG:1-'],
  ['Immeubles d\'avant 1914 sans protection patrimoniale','AN:-1914;pro:0'],
  ['Marge de surélévation de 9 m et plus','dh:4;NIV:3-'],
+ ['Bureaux d\'avant 1851 réhabilités depuis 2020 (7 niveaux et plus)','typ:3;AN:-1850;reh:5;NIV:7-'],
  ['Grands immeubles tertiaires de sociétés','usg:3;own:4.5;SP:2000-']];
 {const box=document.createElement('div');box.id='rchw';box.hidden=true;
  box.innerHTML='<div class="alp"><div class="alh"><b>Rechercher des immeubles par critères</b><button id="rcx" type="button" aria-label="Fermer">✕</button></div>'

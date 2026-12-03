@@ -12,7 +12,7 @@ if(ESSAI){
   const go=()=>{const v=q.value;close();if(isMob())$('#panel').classList.remove('min');const t=$('#q');t.value=v;t.focus();t.dispatchEvent(new Event('input',{bubbles:true}));};q.addEventListener('input',go);
   /* tutoriel : à la première visite, quand on choisit d'explorer la carte (pas quand on cherche une adresse : on veut sa fiche) ; toujours proposé sur l'accueil */
   let seen=false;try{seen=!!localStorage.getItem('pg_tuto');}catch(e){seen=true;}
-  $('#acce').onclick=()=>{close();if(!seen&&!navigator.webdriver)setTimeout(()=>{if(!$('#tuw'))tuto();},450);};
+  $('#acce').onclick=()=>{close();};   /* le tutoriel ne s'impose plus : il est proposé par le bouton voisin et par le pied de page */
   $('#acct').onclick=()=>{close();setTimeout(()=>{if(!$('#tuw'))tuto();},400);};a.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
   /* saisie ou clic pendant le chargement : repris maintenant */if(q.value.trim())go();else if(a.dataset.want)$('#'+a.dataset.want).click();
  }
