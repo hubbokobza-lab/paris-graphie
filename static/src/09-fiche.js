@@ -293,7 +293,7 @@ async function showCard(s,pin,o={}){const tk=++PTOK;zoneClose();
  if(o.bld){CARDM='b';if(PSEL&&!PSEL.S.includes(s))PSEL=null;return showCardB(s,pin,{});}
  const P=o.pg||await parcelOfB(s).catch(()=>null);if(tk!==PTOK)return;
  if(!P||P.main==null){PSEL=null;CARDM='b';return showCardB(s,pin,{});}
- PSEL=P;CARDM='p';const f=(typeof ADPREF!=='undefined'&&ADPREF&&ADPREF.s===s&&P.S.includes(s))?s:P.main;sel=f;draw();
+ PSEL=P;CARDM='p';ARIB=s;const f=(typeof ADPREF!=='undefined'&&ADPREF&&ADPREF.s===s&&P.S.includes(s))?s:P.main;sel=f;draw();
  return showCardB(f,pin,{pg:P});}
 async function showCardB(s,pin,o={}){const ct=++CTOK;
  if(s<0){card.hidden=true;cardFor=-1;document.body.classList.remove('cardon','cardv');permalink(-1);return;}

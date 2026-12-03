@@ -42,7 +42,7 @@ STEPS = [
     Step('plu', lambda st, c: step_plu.run(st), 'full', dates=['plu', 'pat', 'arch', 'reg', 'gpu'], critical=True, label='PLU, patrimoine, risques'),
     Step('usage', lambda st, c: step_usage.run(st), 'full', dates=['typ', 'com'], critical=True, label='Usages et commerces'),
     Step('bdnb', lambda st, c: step_bdnb.run(st), 'full', dates=['bdnb', 'dpe'], critical=True, label='BDNB'),
-    Step('cad', lambda st, c: step_cad.run(st), 'full', dates=['cad'], arr={'c': 'b'}, files=['ov_cad.json'], label='Cadastre'),
+    Step('cad', lambda st, c: step_cad.run(st), 'full', version=2, dates=['cad'], streams={'bp': 'B'}, arr={'c': 'b'}, files=['ov_cad.json'], label='Cadastre'),
     Step('cadb', lambda st, c: step_cad.batiments(st), 90, dates=['cadb'], files=['ov_cadb.json'], label='Bâti cadastral'),
     Step('voirie', lambda st, c: step_cad.voirie(st), 'full', dates=['voir'], critical=True, label='Plan de voirie'),
     Step('transport', lambda st, c: step_transport.run(st), 'full', dates=['tcf'], files=['ov_tcf.json', 'ov_bus.json', 'ov_gare.json', 'ov_acc.json', 'gares.json'], label='Transports'),
@@ -75,7 +75,7 @@ if not T.PARIS:
         if s.id == 'plu': s.label = 'Zonage PLU (GPU) et patrimoine (Apur)'
     STEPS += [Step('trot', lambda st, c: step_gp.trot(st), 'full', files=['ov_trot.json'], label='Trottoirs estimés (cadastre et BD TOPO)'),
               Step('veg', lambda st, c: step_gp.veg(st), 'full', files=['ov_veg.json'], label='Hauteur de la végétation (Apur)'),
-              Step('regh', lambda st, c: step_gp.regh(st), 'full', files=['ov_regh.json'], label='Règles de hauteur des PLU et PLUi transcrites')]
+              Step('regh', lambda st, c: step_gp.regh(st), 'full', version=2, files=['ov_regh.json'], label='Règles de hauteur des PLU et PLUi transcrites')]
 
 PRODUITS = {f for s in STEPS for f in s.files} | {'mnt.json'}
 def fige(f):
