@@ -37,6 +37,9 @@ jobs:
       - name: Données en ligne
         run: python pipeline/site_publie.py recuperer ../site_actuel
 
+      - name: Outil de réduction du JavaScript (esbuild)
+        run: npm install -g esbuild@0.24.2
+
       - name: Page de la branche sur les données en ligne
         run: python pipeline/run.py site --site ../site_actuel --out ../site_essai
 

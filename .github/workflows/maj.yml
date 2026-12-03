@@ -58,6 +58,9 @@ jobs:
         if: github.event.inputs.mode == 'cartes-fond'
         run: pip install -r requirements-gp.txt && mkdir -p _gp && python gp/scripts/sources.py _gp
 
+      - name: Outil de réduction du JavaScript (esbuild)
+        run: npm install -g esbuild@0.24.2
+
       - name: Calcul des trois cartes
         run: |
           mkdir -p _cartes
@@ -113,6 +116,9 @@ jobs:
             if git ls-remote --exit-code --heads origin gh-pages; then git fetch --depth 1 origin gh-pages && git worktree add ../site_actuel FETCH_HEAD; fi; }
 
       - run: pip install -r requirements.txt
+
+      - name: Outil de réduction du JavaScript (esbuild)
+        run: npm install -g esbuild@0.24.2
 
       - name: Calcul
         env:

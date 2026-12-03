@@ -20,6 +20,24 @@ def template():
     assert page.count('/*CSS*/') == 1 and page.count('/*JS*/') == 1
     return page.replace('/*CSS*/', css).replace('/*JS*/', '<script>\n(async function(){\n"use strict";\n' + js + '})();')
 
+def minifie(t):
+    """Réduit le JavaScript de la page avec esbuild (espaces, noms locaux) quand il est installé (le robot l'installe ;
+    sur un poste sans esbuild la page reste telle quelle). Le code source de static/src n'est pas touché.
+    PG_MIN=0 désactive ; toute erreur d'esbuild laisse la page non réduite, avec un avertissement."""
+    import subprocess
+    exe = shutil.which('esbuild')
+    if not exe or os.environ.get('PG_MIN') == '0': return t
+    a = t.index('<script>\n(async function(){\n"use strict";\n') + len('<script>')
+    b = t.index('</script>', a)
+    try:
+        r = subprocess.run([exe, '--minify', '--charset=utf8', '--loader=js'], input=t[a:b].encode('utf-8'), capture_output=True, timeout=300)
+        js = r.stdout.decode('utf-8').strip()
+        assert r.returncode == 0 and len(js) > 100000 and '</script' not in js, r.stderr.decode('utf-8', 'replace')[:500]
+    except Exception as e:
+        print('::warning title=Minification::page publiée non réduite (%s)' % str(e)[:300], flush=True); return t
+    print('  JavaScript réduit : %d Ko → %d Ko' % ((b - a) // 1024, len(js) // 1024), flush=True)
+    return t[:a] + js + t[b:]
+
 def html(hooks=False, dv=None):
     """hooks=True : accès de test (tests/batterie.py) aux outils internes ; jamais publié."""
     t = template()
@@ -34,7 +52,7 @@ def html(hooks=False, dv=None):
     # pour qu'une simple republication de la page ne force pas à retélécharger 7 Mo.
     t = re.sub(r"const DV='\w+';", "const DV='%s';" % (dv or time.strftime('%Y%m%d%H%M')), t, count=1)
     if hooks: t = t.replace('window.parisGraphie={', 'window.__ms=()=>MS;window.__xc=()=>XC;window.__t={tuto:()=>tuto(),tcut:()=>TS.cut&&cutShow(TS.cut.A,TS.cut.B),sel:()=>sel};window.__cut=(a,b,c,d)=>cutShow(llToW(a,b),llToW(c,d));window.parisGraphie={', 1)
-    return t
+    return minifie(t)
 
 def write_page(out):
     """Page, méthodologie et fichiers statiques : tout ce qui ne dépend pas des données."""
