@@ -22,6 +22,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 - Coupe AA′ : le bâtiment ou la parcelle sélectionnés sont détourés comme sur la carte (trait blanc cerné de sombre, en tirets pour une parcelle), sur le plan de repérage et autour de leur volume dans la coupe (profil LiDAR HD quand il est chargé, sinon emprise Apur à la hauteur médiane).
 
 ### Modifié
+- Référencement du Grand Paris : titre, description, lien canonique, données structurées et texte lisible sans JavaScript propres à chacune des cartes `/92/`, `/93/` et `/94/` (elles reprenaient celles de Paris, avec le lien canonique de la page d'accueil) ; page d'accueil, description et texte lisible sans JavaScript étendus au Grand Paris, avec liens vers les trois cartes et les principales communes ; les trois cartes figurent dans le plan du site.
 - Prix au m² : une seule échelle pour les 4 cartes (de moins de 4 000 € à plus de 15 000 €), pour comparer Paris et la petite couronne.
 - API : `/adresses` et l'outil MCP `immeubles_paris` traitent 10 adresses par appel au lieu de 15.
 - Coupe AA′ hors Paris : les gabarits-enveloppes sur voie et la règle des 15 m hors bande du PLU de Paris ne sont plus appliqués aux communes du Grand Paris, qui ont leur propre PLU ou PLUi.
