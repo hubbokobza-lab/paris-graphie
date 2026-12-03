@@ -27,6 +27,7 @@ function zoneMembers(id,i){const S=[];
  if(id==='a'){const a=BASE.a[i],v=GPX?UNITES.indexOf(a.n)+1:+a.n;for(let s=0;s<N;s++)if(ARR[s]===v)S.push(s);return S;}
  const I=zoneIdx({id,z:id==='q'?BASE.q:BASE.iris});for(let s=0;s<N;s++)if(I[s]===i)S.push(s);return S;}
 const ZMG=['','Dépasse le plafond','Moins de 3 m','3 à 9 m','9 m et plus'],ZMC=['','#d53e4f','#f46d43','#e0b93c','#3fa98a'];
+const ZBP=S.bp||null;   /* 1 + part (en %) de l'emprise à moins de 18 m d'une limite de voie ; 0 = non mesuré ; absent tant que la carte n'est pas recalculée */
 const ZTY=['Non renseigné','Logement collectif','Mixte (logement et activité)','Tertiaire ou industriel','Logement individuel','Non déterminé'];
 const ZUSG=[1,4,2,3,5,0];   /* ordre d'affichage des typologies Apur, « non déterminé » et « non renseigné » en dernier */
 const ZPER=[[0,1850,'avant 1850'],[1850,1915,'1850 à 1914'],[1915,1946,'1915 à 1945'],[1946,1976,'1946 à 1975'],[1976,2001,'1976 à 2000'],[2001,9999,'depuis 2001']];
@@ -42,8 +43,9 @@ function zoneStats(S){const R=[],fr1=v=>(Math.round(v*10)/10).toString().replace
  const dpe=[0,0,0,0,0,0,0];let ne=0;for(const s of S){const d=BD[s];if(d>=1&&d<=7){dpe[d-1]++;ne++;}}
  /* usages : surface de plancher estimée, rangée selon la typologie du bâti de l'Apur */
  const usg=TY_LAB.map(()=>0);let su=0;for(const s of S){const v=SDPm(s);usg[TYP[s]<TY_LAB.length?TYP[s]:0]+=v;su+=v;}
- /* marge sous le plafond du PLU : même classement que le calque, par bâtiment */
- const mg=[0,0,0,0,0];let nm=0;if(HP)for(const s of S){const h=HP[s];if(!h)continue;const m=h-HX[s]/10;mg[m<0?1:m<3?2:m<9?3:4]++;nm++;}
+ /* marge sous le plafond du PLU : même classement que le calque, par bâtiment. Quand la carte le sait (flux bp), seuls comptent
+    les bâtiments dont la moitié au moins de l'emprise est dans la bande de 18 m le long des voies : derrière, le plafond ne dit pas grand-chose */
+ const mg=[0,0,0,0,0];let nm=0;if(HP)for(const s of S){const h=HP[s];if(!h)continue;if(ZBP&&!(ZBP[s]>50))continue;const m=h-HX[s]/10;mg[m<0?1:m<3?2:m<9?3:4]++;nm++;}
  return {R,per,nd,dpe,ne,usg,su,mg,nm};}
 function zoneHtml(Z,T){const bar=(n,t,lab,col)=>'<div class="zbar"><span>'+lab+'</span><i><u style="width:'+(t?Math.max(1,Math.round(100*n/t)):0)+'%'+(col?';background:'+col:'')+'"></u></i><em>'+(t?Math.round(100*n/t):0)+' %</em></div>';
  const DC=['#2e9b4f','#58b947','#c5d32c','#f2e31b','#f0b40f','#eb8235','#d7221f'];
@@ -51,7 +53,7 @@ function zoneHtml(Z,T){const bar=(n,t,lab,col)=>'<div class="zbar"><span>'+lab+'
  h+='<div class="zrows">'+T.R.map(r=>'<div><span class="k">'+esc(r[0])+' : </span><b>'+esc(r[1])+'</b></div>').join('')+'</div>';
  if(T.nd)h+='<div class="ffam">Époques de construction</div><div class="k zn">'+nf.format(T.nd)+' bâtiments datés sur '+nf.format(Z.S.length)+'</div>'+ZPER.map((p,i)=>bar(T.per[i],T.nd,p[2])).join('');
  if(T.su>0&&T.usg[0]<T.su)h+='<div class="ffam">Usages</div><div class="k zn">Part de la surface de plancher estimée, selon la typologie du bâti de l\'Apur</div>'+ZUSG.map(i=>T.usg[i]||(i&&i<5)?bar(T.usg[i],T.su,ZTY[i]).replace('class="zbar"','class="zbar zbw"'):'').join('')+'<div class="k zn">Chaque bâtiment compte en entier dans sa catégorie. L\'Apur ne sépare pas les bureaux des autres activités : « tertiaire ou industriel » les réunit, et un bâtiment mixte mêle logement et activité.</div>';
- if(T.nm>=10)h+='<div class="ffam">Marge sous le plafond du PLU (indicatif)</div><div class="k zn">'+nf.format(T.nm)+' bâtiments avec un plafond renseigné sur '+nf.format(Z.S.length)+'</div>'+[4,3,2,1].map(i=>bar(T.mg[i],T.nm,ZMG[i],ZMC[i]).replace('class="zbar"','class="zbar zbw"')).join('')+'<div class="k zn">Plafond des hauteurs moins hauteur maximale du bâtiment. Ce n\'est pas un droit à surélever : gabarit sur rue, prospects, protections et structure ne sont pas pris en compte.</div>';
+ if(T.nm>=10)h+='<div class="ffam">Marge sous le plafond du PLU'+(ZBP?', bâtiments sur rue':'')+' (indicatif)</div><div class="k zn">'+nf.format(T.nm)+(ZBP?' bâtiments dans la bande de 18 m le long des voies, sur ':' bâtiments avec un plafond renseigné sur ')+nf.format(Z.S.length)+'</div>'+[4,3,2,1].map(i=>bar(T.mg[i],T.nm,ZMG[i],ZMC[i]).replace('class="zbar"','class="zbar zbw"')).join('')+'<div class="k zn">Plafond des hauteurs moins hauteur maximale du bâtiment. '+(ZBP?'Sont comptés les bâtiments dont la moitié au moins de l\'emprise est à moins de 18 m d\'une limite de voie (bande de constructibilité principale) ; la voie est l\'espace non cadastré, si bien qu\'un jardin ou une place cadastrés ne comptent pas. ':'')+'Ce n\'est pas un droit à surélever : gabarit sur rue, prospects, protections et structure ne sont pas pris en compte.</div>';
  if(T.ne>=10)h+='<div class="ffam">Étiquettes DPE</div><div class="k zn">'+nf.format(T.ne)+' immeubles avec un DPE</div>'+'ABCDEFG'.split('').map((l,i)=>bar(T.dpe[i],T.ne,'<span class="etq'+(i===0||i===6?' etq-c':'')+'" style="background:'+DC[i]+'">'+l+'</span>',DC[i])).join('');
  h+='<div class="pdfrow"><button id="zcsv" type="button" class="pdfb">Exporter la synthèse (CSV)</button></div>';
  h+='<div class="k pgn">Synthèse calculée dans le navigateur sur les bâtiments dont le centre tombe dans le périmètre. Les valeurs absentes (trop peu de données) ne sont pas affichées. Cliquez un bâtiment sur la carte pour revenir à sa fiche.</div>';
@@ -72,7 +74,7 @@ function drawZoneSel(){if(!ZFICHE)return;const k=view.k,X=x=>(x-view.cx)*k+W/2,Y
  for(const r of ZFICHE.z.rings){r.forEach((p,j)=>j?lx.lineTo(X(p[0]),Y(p[1])):lx.moveTo(X(p[0]),Y(p[1])));lx.closePath();}
  lx.fill('evenodd');lx.stroke();lx.restore();}
 function zoneCsv(){const Z=ZFICHE;if(!Z)return;const q=v=>'"'+String(v).replace(/"/g,'""')+'"',L=[['Périmètre',Z.genre+' : '+Z.nom],...Z.T.R];
- ZPER.forEach((p,i)=>L.push(['Bâtiments construits '+p[2],Z.T.per[i]]));if(Z.T.su>0&&Z.T.usg[0]<Z.T.su)ZUSG.forEach(i=>L.push(['Surface de plancher estimée, typologie Apur : '+TY_LAB[i].toLowerCase()+' (m²)',Math.round(Z.T.usg[i]/100)*100]));if(Z.T.nm>=10)[4,3,2,1].forEach(i=>L.push(['Bâtiments, marge sous le plafond du PLU : '+ZMG[i].toLowerCase(),Z.T.mg[i]]));if(Z.T.ne>=10)'ABCDEFG'.split('').forEach((l,i)=>L.push(['Immeubles DPE '+l,Z.T.dpe[i]]));
+ ZPER.forEach((p,i)=>L.push(['Bâtiments construits '+p[2],Z.T.per[i]]));if(Z.T.su>0&&Z.T.usg[0]<Z.T.su)ZUSG.forEach(i=>L.push(['Surface de plancher estimée, typologie Apur : '+TY_LAB[i].toLowerCase()+' (m²)',Math.round(Z.T.usg[i]/100)*100]));if(Z.T.nm>=10)[4,3,2,1].forEach(i=>L.push(['Bâtiments'+(ZBP?' sur rue (bande de 18 m)':'')+', marge sous le plafond du PLU : '+ZMG[i].toLowerCase(),Z.T.mg[i]]));if(Z.T.ne>=10)'ABCDEFG'.split('').forEach((l,i)=>L.push(['Immeubles DPE '+l,Z.T.dpe[i]]));
  L.push(['Source','Paris-graphie, Bouchaud Architectes, données ouvertes ; '+location.origin+location.pathname]);
  const u=URL.createObjectURL(new Blob(['﻿'+L.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
  a.href=u;a.download='paris-graphie-synthese-'+(Z.nom.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'perimetre')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);}

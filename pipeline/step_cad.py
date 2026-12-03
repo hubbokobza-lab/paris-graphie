@@ -60,6 +60,24 @@ def parcelles_locales(p):
     if len(L) < 20000: raise RuntimeError('cadastre incomplet (%d parcelles)' % len(L))
     json.dump(L, open(p, 'w')); return L
 
+BANDE = 18   # profondeur, en mètres, de la bande de constructibilité principale du PLU bioclimatique de Paris (UG.3.2.4)
+
+def bande(gs, polys, areas, rattaches):
+    """Part de l'emprise de chaque bâtiment située à moins de BANDE mètres d'une limite de voie.
+    0 = non mesuré (bâtiment hors de toute parcelle), sinon 1 + pourcentage (1 à 101).
+    Les voies sont l'espace non cadastré : la réunion des parcelles donne les îlots, comme dans l'outil Coupe.
+    Limites : un jardin ou une place cadastrés ne comptent pas comme voie ; le bord de la carte compte comme une voie."""
+    U = shapely.union_all(gs)
+    U = shapely.buffer(shapely.buffer(U, .5), -.5)      # ferme les interstices de dessin entre parcelles voisines
+    fond = shapely.get_parts(shapely.buffer(U, -BANDE)); fond = fond[~shapely.is_empty(fond)]
+    loin = np.zeros(len(polys)); out = np.zeros(len(polys), np.uint8)
+    if len(fond):
+        bi, fi = shapely.STRtree(fond).query(polys, predicate='intersects')
+        np.add.at(loin, bi, shapely.area(shapely.intersection(polys[bi], fond[fi])))
+    for b in rattaches:
+        if areas[b] > 0: out[b] = 1 + int(round(100 * (1 - min(1.0, loin[b] / areas[b]))))
+    return out
+
 def run(st):
     g = st.geo(); polys, areas, N = g.polys, g.areas, st.N
     feats = []; geo = []
@@ -76,6 +94,8 @@ def run(st):
         if a > 0.5 and a > 0.05 * areas[b]: acc[int(b)].append((a, p_))
     st.set_arr('c', {b: [[geo[p_][1], int(geo[p_][2])] for a, p_ in sorted(L, reverse=True)[:4]] for b, L in acc.items()})
     log('cadastre : %d bâtiments rattachés' % len(acc))
+    bp = bande(gs, polys, areas, acc); st.put('bp', bp, 'B')
+    log('bande de %d m : %d bâtiments mesurés, %d pour moitié au moins dans la bande' % (BANDE, int((bp > 0).sum()), int((bp > 50).sum())))
 
 ETALAB_BAT = 'https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/departements/75/cadastre-75-batiments.json.gz'
 BAT_TYPE = {'01': 0, '02': 1}       # bâti dur, bâti léger (codes du plan cadastral)

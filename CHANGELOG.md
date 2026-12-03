@@ -9,7 +9,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ## 2026-12-03
 
 ### Ajouté
-- **Synthèse d'un périmètre** (IRIS, quartier, arrondissement ou commune) : répartition des **usages** (part de la surface de plancher estimée selon la typologie du bâti de l'Apur) et, à Paris, répartition de la **marge sous le plafond du PLU** (indicatif). Les deux figurent dans l'export CSV.
+- **Synthèse d'un périmètre** (IRIS, quartier, arrondissement ou commune) : répartition des **usages** (part de la surface de plancher estimée selon la typologie du bâti de l'Apur) et, à Paris, répartition de la **marge sous le plafond du PLU** parmi les bâtiments sur rue, c'est-à-dire dans la bande de 18 m le long des voies (indicatif ; sur tous les bâtiments tant que la carte n'a pas été recalculée). Les deux figurent dans l'export CSV.
 - **Fil d'Ariane** : le bâtiment en est toujours le dernier maillon ; on descend de la parcelle ou d'un périmètre jusqu'au bâtiment, et on remonte.
 - **Fil d'Ariane** en tête de la fiche : carte › arrondissement ou commune › quartier › IRIS › parcelle › bâtiment. Un clic sur un niveau cadre ce périmètre et ouvre sa synthèse (bâtiments, emprise, époques de construction, hauteurs, étiquettes DPE, protections, permis, établissements), exportable en CSV. Une étape du tutoriel le montre en remontant de l'IRIS au quartier puis à l'arrondissement, la carte cadrant chaque périmètre.
 - **Mini-carte par IRIS** : sous la légende, la statistique du critère (année médiane, hauteur, part de DPE F ou G, logements sociaux…) se lit par quartier ou par IRIS à Paris, par commune ou par IRIS dans le Grand Paris. Contours Insee et IGN.

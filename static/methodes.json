@@ -24,6 +24,14 @@
   "methode": "Plafond de hauteur du PLU bioclimatique moins la hauteur maximale Apur du bâtiment. Indicatif : ne tient compte ni des gabarits-enveloppes, ni des règles de prospect, ni des protections."
  },
  {
+  "indicateur": "Synthèse d'un périmètre : usages",
+  "methode": "Surface de plancher estimée des bâtiments du périmètre (IRIS, quartier, arrondissement ou commune), répartie selon la typologie du bâti de l'Apur. Chaque bâtiment compte en entier dans sa catégorie ; l'Apur ne distingue pas les bureaux des autres activités."
+ },
+ {
+  "indicateur": "Synthèse d'un périmètre : marge sous le plafond, bâtiments sur rue",
+  "methode": "Répartition de la marge sous le plafond du PLU parmi les seuls bâtiments dont la moitié au moins de l'emprise est à moins de 18 m d'une limite de voie (profondeur de la bande de constructibilité principale du PLU bioclimatique). La voie est l'espace non cadastré : la réunion des parcelles du cadastre donne les îlots. Limites : un jardin ou une place cadastrés ne comptent pas comme voie ; le bord de la carte compte comme une voie. Indicatif : ce n'est pas un droit à surélever."
+ },
+ {
   "indicateur": "Délai d'obtention des autorisations",
   "methode": "Pour les permis de construire, déclarations préalables et permis de démolir accordés : date de décision moins date de dépôt, en jours. La médiane parisienne est calculée sur les dossiers déposés depuis 5 ans. Les dossiers refusés, retirés ou en cours sont exclus."
  },
