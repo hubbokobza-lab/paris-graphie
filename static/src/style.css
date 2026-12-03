@@ -382,7 +382,7 @@ footer #ftb button[hidden]{display:none}
 #card .ari i{font-style:normal;opacity:.55}#card .ari b{font-weight:600;color:var(--ink)}#card .ari a{text-decoration:underline;text-underline-offset:2px}
 #card .zrows{display:grid;gap:3px;margin:8px 0 4px;font-size:var(--fs-s,13px)}#card .zn{font-size:var(--fs-xs);margin:0 0 4px}
 #card .zbar{display:grid;grid-template-columns:7.2em 1fr 3em;align-items:center;gap:8px;font-size:var(--fs-xs);margin:2px 0}
-#card .zbar.zbw{grid-template-columns:10.5em 1fr 3em}
+#card .zbar.zbw{grid-template-columns:12.5em 1fr 3em}
 #card .zbar i{display:block;height:8px;background:rgba(26,72,106,.1);border-radius:4px;overflow:hidden}#card .zbar u{display:block;height:100%;background:var(--navy,#1A486A);border-radius:4px;text-decoration:none}
 #card .zbar em{font-style:normal;text-align:right;color:var(--ink2)}
 .cutreg{font-size:12px;line-height:1.45;margin:8px 0 4px}.cutreg>span{display:block;margin:3px 0}.cutreg i{color:#e08a4a;font-style:normal;font-weight:600}.cutreg a{white-space:nowrap}
