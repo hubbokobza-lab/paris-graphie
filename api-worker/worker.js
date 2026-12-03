@@ -10,7 +10,7 @@ async function site(path, ttl = 3600) {          // fichier publié (parfois com
   if (!r.ok) return null;
   const b = new Uint8Array(await r.arrayBuffer());
   const txt = (b[0] === 0x1f && b[1] === 0x8b) ? await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(b);
-  return JSON.parse(txt);
+  try { return JSON.parse(txt); } catch (e) { return null; }          // fichier absent : Pages rend la page d'accueil (HTML) au lieu d'une erreur 404
 }
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const nz = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
