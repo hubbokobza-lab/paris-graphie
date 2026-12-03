@@ -109,11 +109,7 @@ jobs:
           cache: pip
 
       - name: Récupérer le site actuellement publié (Cloudflare Pages)
-        run: |
-          python pipeline/site_publie.py recuperer ../site_actuel || {
-            echo "::warning title=Site en ligne non récupéré::reprise depuis l'ancienne branche gh-pages"
-            rm -rf ../site_actuel
-            if git ls-remote --exit-code --heads origin gh-pages; then git fetch --depth 1 origin gh-pages && git worktree add ../site_actuel FETCH_HEAD; fi; }
+        run: python pipeline/site_publie.py recuperer ../site_actuel
 
       - run: pip install -r requirements.txt
 

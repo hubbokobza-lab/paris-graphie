@@ -116,6 +116,9 @@ def main():
         for f in os.listdir(a.site):
             if f.startswith('ov_') and f not in st.files and not os.path.exists(os.path.join(STATIC, f)):
                 st.files[f] = open(os.path.join(a.site, f), 'rb').read()
+    for s in STEPS:      # un calque attendu et absent (envoi manuel perdu, source en panne sans version précédente) se voit dans le journal
+        for f in s.files:
+            if f not in st.files and not os.path.exists(os.path.join(STATIC, f)): print('::warning title=Fichier absent (%s)::%s : %s n\'est pas publié' % (T.NOM, s.label, f), flush=True)
     SD['_maj'] = today
     st.files['sources.json'] = json.dumps(SD, ensure_ascii=False).encode()
     check(st, prev)

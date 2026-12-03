@@ -57,7 +57,6 @@ IDF = ('75', '77', '78', '91', '92', '93', '94', '95')
 CTX = {'paris': True, 'suf': 'Paris'}   # commune du projet en cours de localisation
 
 def geocode(q, typ=None, cp=None):
-    p = {'q': q, 'limit': 1, 'citycode': None}
     p = {'q': q, 'limit': 1}
     if typ: p['type'] = typ
     if cp: p['postcode'] = cp

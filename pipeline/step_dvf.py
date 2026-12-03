@@ -68,7 +68,8 @@ def run(st, ban):
         n_ = int(tot.get(mid, 1)); hw = int(g.how.min())
         out[int(s)].append([mid, r0.date_mutation, r0.nature_mutation, int(v), pp[:8], n_, hw, adr])
         dvf_n[s] = min(255, dvf_n[s] + 1); dvf_last[s] = max(dvf_last[s], int(r0.date_mutation[:4]))
-        if r0.nature_mutation == 'Vente' and v > 0 and n_ <= 6 and hw == 1:   # ventes simples rattachées par adresse
+        if r0.nature_mutation == 'Vente' and v > 0 and n_ <= 6 and hw == 1 and len(g) == n_:   # ventes simples rattachées par adresse, entièrement dans ce bâtiment
+            # (le prix est celui de toute la mutation : une vente à cheval sur deux bâtiments gonflerait le prix au m² de chacun)
             res = [p for p in pp if p[0] in ('Appartement', 'Maison')]
             sm = sum(p[3] if p[3] > 0 else p[1] for p in res)
             if res and sm >= 9 and 1500 <= v / sm <= 45000: acc[int(s)].append(v / sm)

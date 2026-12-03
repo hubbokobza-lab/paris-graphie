@@ -4,7 +4,7 @@ name: Tests
 # puis contrôlée dans un navigateur. Rien n'est publié ici.
 on:
   pull_request:
-    paths: ['static/**', 'pipeline/**', 'api-worker/**', 'tests/**', 'requirements*.txt', '.github/workflows/tests.yml']
+    paths: ['static/**', 'pipeline/**', 'gp/scripts/**', 'archicad/**', 'revit/**', 'api-worker/**', 'tests/**', 'requirements*.txt', '.github/workflows/tests.yml']
   workflow_dispatch:
 
 permissions:
@@ -25,6 +25,9 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
+
+      - name: Lint (erreurs réelles seulement : syntaxe, noms inconnus, redéfinitions)
+        run: pip install "ruff<1" && ruff check --select E9,F63,F7,F82,F811 --output-format concise pipeline gp/scripts tests archicad && node --check api-worker/worker.js
 
       - name: Tests du worker de l'API (sans réseau)
         run: node api-worker/test.mjs

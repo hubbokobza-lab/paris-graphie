@@ -36,7 +36,7 @@ def decode(raw, o, t, n, c):
     u = np.frombuffer(raw, dtype='u1', count=n * sz, offset=o).reshape(sz, n).T.copy().view('<u%d' % sz).reshape(n)
     if c == 'z': i = u.astype('i4'); return ((i >> 1) ^ -(i & 1)).astype(d)
     return u.astype(d)
-UA = {'User-Agent': 'paris-graphie-maj/1.0 (+https://hubbokobza-lab.github.io/paris-graphie/)'}
+UA = {'User-Agent': 'paris-graphie-maj/1.0 (+https://paris-graphie.bouchaudarchitectes.com/)'}
 
 def log(*a): print(time.strftime('%H:%M:%S'), *a, flush=True)
 
