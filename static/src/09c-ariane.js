@@ -70,9 +70,10 @@ async function showZone(id,i,s0){if(!BASE)return;const z=(id==='a'?BASE.a:id==='
  const m=isMob(),k=Math.max(fitK*.5,Math.min((m?W*.85:Math.max(220,W-680))/((c-a)||1),Hh*(m?.4:.8)/((d-b)||1),8));draw();flyView(k,(a+c)/2,(b+d)/2-(m?Hh*.22/k:0),700);}
 function zoneClose(){if(!ZFICHE)return;ZFICHE=null;if(CARDM==='z')CARDM='';}
 function drawZoneSel(){if(!ZFICHE)return;const k=view.k,X=x=>(x-view.cx)*k+W/2,Y=y=>Hh/2-(y-view.cy)*k;
- lx.save();lx.setTransform(dpr,0,0,dpr,0,0);lx.strokeStyle='#e0a35c';lx.lineWidth=2.6;lx.lineJoin='round';lx.fillStyle='rgba(224,163,92,.07)';lx.beginPath();
+ lx.save();lx.setTransform(dpr,0,0,dpr,0,0);lx.lineJoin='round';lx.fillStyle='rgba(255,255,255,.05)';lx.beginPath();
  for(const r of ZFICHE.z.rings){r.forEach((p,j)=>j?lx.lineTo(X(p[0]),Y(p[1])):lx.moveTo(X(p[0]),Y(p[1])));lx.closePath();}
- lx.fill('evenodd');lx.stroke();lx.restore();}
+ /* même trait que la parcelle sélectionnée : blanc en pointillé sur un liseré sombre */
+ lx.fill('evenodd');lx.strokeStyle='rgba(15,26,36,.9)';lx.lineWidth=5;lx.stroke();lx.strokeStyle='#fff';lx.lineWidth=2.2;lx.setLineDash([7,4]);lx.stroke();lx.restore();}
 function zoneCsv(){const Z=ZFICHE;if(!Z)return;const q=v=>'"'+String(v).replace(/"/g,'""')+'"',L=[['Périmètre',Z.genre+' : '+Z.nom],...Z.T.R];
  ZPER.forEach((p,i)=>L.push(['Bâtiments construits '+p[2],Z.T.per[i]]));if(Z.T.su>0&&Z.T.usg[0]<Z.T.su)ZUSG.forEach(i=>L.push(['Surface de plancher estimée, typologie Apur : '+TY_LAB[i].toLowerCase()+' (m²)',Math.round(Z.T.usg[i]/100)*100]));if(Z.T.nm>=10)[4,3,2,1].forEach(i=>L.push(['Bâtiments'+(ZBP?' sur rue (bande de 18 m)':'')+', marge sous le plafond du PLU : '+ZMG[i].toLowerCase(),Z.T.mg[i]]));if(Z.T.ne>=10)'ABCDEFG'.split('').forEach((l,i)=>L.push(['Immeubles DPE '+l,Z.T.dpe[i]]));
  L.push(['Source','Paris-graphie, Bouchaud Architectes, données ouvertes ; '+location.origin+location.pathname]);
