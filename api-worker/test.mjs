@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 
 const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'worker.js'), 'utf8');
 const f = join(mkdtempSync(join(tmpdir(), 'pg-')), 'w.mjs');
-writeFileSync(f, src + '\nexport { classer, valeurs, parcelle, OPENAPI, TOOLS };\n');
+writeFileSync(f, src + '\nexport { classer, valeurs, parcelle, OPENAPI, TOOLS, recherche };\n');
 const W = await import(pathToFileURL(f).href);
 const feat = (street, city, citycode, postcode, score = .7, type = 'housenumber') => ({ properties: { street, city, citycode, postcode, score, type, label: street + ' ' + city } });
 
@@ -31,7 +31,23 @@ const feat = (street, city, citycode, postcode, score = .7, type = 'housenumber'
   assert.equal(P.section, 'AU'); assert.equal(P.numero, '129'); assert.deepEqual(P.liste.map(x => x.a_l_adresse), [true, false]);
   assert.equal(W.parcelle({ champs: ['Niveaux'], batiments: { 1: [3] } }, '1'), null); }
 // 5. description OpenAPI et outils MCP cohérents
-{ const O = W.OPENAPI('x.test'); assert.equal(O.openapi, '3.1.0'); for (const p of ['/adresse', '/adresses', '/voie', '/sources']) assert.ok(O.paths[p], p);
-  assert.deepEqual(W.TOOLS.map(t => t.name), ['immeuble_paris', 'immeubles_paris', 'voie_paris_graphie', 'sources_paris_graphie']);
+{ const O = W.OPENAPI('x.test'); assert.equal(O.openapi, '3.1.0'); for (const p of ['/adresse', '/adresses', '/voie', '/recherche', '/sources']) assert.ok(O.paths[p], p);
+  assert.deepEqual(W.TOOLS.map(t => t.name), ['immeuble_paris', 'immeubles_paris', 'voie_paris_graphie', 'recherche_paris_graphie', 'sources_paris_graphie']);
   for (const t of W.TOOLS) assert.equal(t.inputSchema.type, 'object'); }
-console.log('worker : 5 groupes de tests passés');
+// 6. recherche par critères (fichiers du site simulés)
+{ const T = { zone: 'Paris 9e', champs: ['batiment', 'adresse', 'parcelle', 'annee', 'hauteur_max_m', 'niveaux', 'emprise_m2', 'surface_min_m2', 'surface_max_m2', 'dpe', 'vacance', 'lon', 'lat', 'usage', 'typologie', 'protection', 'proprietaire', 'zone_plu'],
+    dico: { usage: ['Tertiaire', 'Résidentiel collectif'], typologie: ['Tertiaire ou industriel'], protection: ['Aucune protection connue', 'Protégé par le PLU'], proprietaire: ['Société civile (SCI, SCPI…)'], zone_plu: ['UG : urbaine générale'] },
+    lignes: [[1, '40 Rue Laffitte', '75109000AU0129', 1880, 26, 8, 400, 2000, 2600, 'C', 4, 2.33, 48.87, 0, 0, 1, 0, 0], [2, '2 Rue X', null, 1975, 30, 9, 900, 6000, 8000, 'F', null, 2.34, 48.88, 0, 0, 0, 0, 0], [3, '3 Rue Y', null, 1890, 20, 6, 300, 1500, 1800, null, null, 2.35, 48.88, 1, 0, null, 0, 0]] };
+  const F = { 'api/recherche/index.json': { 'paris-09': ['Paris 9e', 3] }, 'api/recherche/paris-09.json': T };
+  const vrai = globalThis.fetch;
+  globalThis.fetch = async u => { const k = String(u).replace('https://paris-graphie.bouchaudarchitectes.com/', ''); return F[k] ? new Response(JSON.stringify(F[k])) : new Response('', { status: 404 }); };
+  let r = await W.recherche({ commune: '75009', annee_max: '1900', usage: 'tertiaire' }, 'x.test');
+  assert.equal(r.statut, 'ok'); assert.equal(r.nombre_de_resultats, 1); assert.equal(r.resultats[0].adresse, '40 Rue Laffitte'); assert.equal(r.resultats[0].protection, 'Protégé par le PLU');
+  r = await W.recherche({ commune: 'Paris 9e', tri: 'annee', ordre: 'croissant' }, 'x.test'); assert.deepEqual(r.resultats.map(x => x.annee_construction), [1880, 1890, 1975]);
+  r = await W.recherche({ commune: 'Paris 9e', dpe: 'fg' }, 'x.test'); assert.equal(r.nombre_de_resultats, 1);
+  r = await W.recherche({ commune: 'Paris 9e', protege: true }, 'x.test'); assert.equal(r.nombre_de_resultats, 1);
+  r = await W.recherche({ commune: 'Paris 9e', vacance_min: 3 }, 'x.test'); assert.equal(r.nombre_de_resultats, 1);
+  assert.equal((await W.recherche({ commune: 'Paris' }, 'x.test')).statut, 'préciser l\'arrondissement');
+  assert.equal((await W.recherche({ commune: 'Lyon' }, 'x.test')).statut, 'commune inconnue');
+  globalThis.fetch = vrai; }
+console.log('worker : 6 groupes de tests passés');

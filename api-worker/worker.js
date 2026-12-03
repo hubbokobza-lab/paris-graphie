@@ -181,6 +181,74 @@ function valeurs(r) {
 }
 const trouve = o => /^ok/.test(o.statut || '');
 
+// ---------- recherche par critères dans un arrondissement ou une commune (tables api/recherche/<zone>.json du site)
+const RC_NUM = { annee: 'annee', hauteur: 'hauteur_max_m', niveaux: 'niveaux', emprise: 'emprise_m2', surface: 'surface_max_m2', vacance: 'vacance' };
+async function zones(liste) {
+  const G = await gp(), out = [], inconnues = [];
+  const I = {}; await Promise.all(Object.keys(G.cartes).map(async c => { I[c] = await memo('rc' + c, () => site(G.cartes[c].dossier + 'api/recherche/index.json')) || {}; }));
+  for (const brut of liste) {
+    const z = nz(String(brut)); let m;
+    if ((m = z.match(/^(?:paris )?(?:75[01])?(\d{1,2})(?: ?(?:e|er|eme|ieme))?(?: arrondissement)?$/)) && +m[1] >= 1 && +m[1] <= 20) { out.push({ c: '75', z: 'paris-' + String(+m[1]).padStart(2, '0') }); continue; }
+    const s = slug(String(brut)), c = Object.keys(I).find(c => c !== '75' && I[c][s]);
+    if (c) out.push({ c, z: s }); else inconnues.push(String(brut));
+  }
+  return { out, inconnues };
+}
+async function recherche(a, host) {
+  const L = (Array.isArray(a.commune) ? a.commune : String(a.commune || '').split(/[|;]/)).map(s => String(s).trim()).filter(Boolean);
+  if (!L.length) return { statut: 'critère « commune » manquant', aide: 'Donner un arrondissement de Paris (« Paris 9e », « 75009 ») ou une commune de la Métropole du Grand Paris (« Montreuil »), 4 au plus, séparés par |.' };
+  if (L.some(x => nz(x) === 'paris')) return { statut: 'préciser l\'arrondissement', aide: 'La recherche porte sur un arrondissement à la fois (4 au plus par appel) : « Paris 9e », « 75009 ». Pour tout Paris, utiliser l\'export complet ' + SITE + 'api/immeubles.csv.gz' };
+  const { out: Z, inconnues } = await zones(L.slice(0, 4));
+  if (!Z.length) return { statut: 'commune inconnue', communes_inconnues: inconnues, perimetre: 'Paris (par arrondissement) et Métropole du Grand Paris (130 communes)' };
+  const G = await gp(), n = k => { const v = a[k]; if (v === undefined || v === null || v === '') return null; const x = Number(String(v).replace(',', '.')); return isFinite(x) ? x : null; };
+  const txt = k => typeof a[k] === 'string' && a[k].trim() ? nz(a[k]) : null;
+  const dpe = typeof a.dpe === 'string' ? a.dpe.toUpperCase().replace(/[^A-G]/g, '') : '';
+  const prot = a.protege === true || a.protege === 'true' || a.protege === '1' || a.protege === 1;
+  const tri = RC_NUM[a.tri] ? a.tri : 'surface', sens = a.ordre === 'croissant' ? 1 : -1, lim = Math.max(1, Math.min(100, n('limite') || 20));
+  const R = []; let total = 0, examines = 0;
+  for (const { c, z } of Z) {
+    const T = await site(G.cartes[c].dossier + 'api/recherche/' + z + '.json'); if (!T) continue;
+    const ix = Object.fromEntries(T.champs.map((k, i) => [k, i]));
+    const okTxt = {}; for (const k of ['usage', 'typologie', 'proprietaire', 'zone_plu', 'protection']) { const q = txt(k); if (q) okTxt[k] = new Set(T.dico[k].map((v, i) => nz(v).includes(q) ? i : -1).filter(i => i >= 0)); }
+    const sansProt = new Set(T.dico.protection.map((v, i) => /^aucun/i.test(v) ? i : -1));
+    examines += T.lignes.length;
+    for (const l of T.lignes) {
+      let ok = true;
+      for (const k in RC_NUM) { const v = l[ix[RC_NUM[k]]], lo = n(k + '_min'), hi = n(k + '_max'); if ((lo !== null && (v === null || v < lo)) || (hi !== null && (v === null || v > hi))) { ok = false; break; } }
+      if (ok && dpe && !(l[ix.dpe] && dpe.includes(l[ix.dpe]))) ok = false;
+      if (ok && prot && (l[ix.protection] === null || sansProt.has(l[ix.protection]))) ok = false;
+      if (ok) for (const k in okTxt) if (l[ix[k]] === null || !okTxt[k].has(l[ix[k]])) { ok = false; break; }
+      if (!ok) continue;
+      total++; R.push({ l, T, ix, c });
+    }
+  }
+  const cle = x => x.l[x.ix[RC_NUM[tri]]];
+  R.sort((x, y) => (cle(x) === null) - (cle(y) === null) || sens * ((cle(x) || 0) - (cle(y) || 0)));
+  const lib = (x, k) => x.l[x.ix[k]] === null ? undefined : x.T.dico[k][x.l[x.ix[k]]];
+  return {
+    statut: 'ok', zones: Z.map(x => x.z), ...(inconnues.length ? { communes_inconnues: inconnues } : {}), batiments_examines: examines, nombre_de_resultats: total, tri: tri + (sens > 0 ? ' croissant' : ' décroissant'),
+    resultats: R.slice(0, lim).map(x => { const g = k => x.l[x.ix[k]] ?? undefined; return JSON.parse(JSON.stringify({
+      adresse: g('adresse'), zone: x.T.zone, parcelle: g('parcelle'), annee_construction: g('annee'), hauteur_maximale_m: g('hauteur_max_m'), niveaux: g('niveaux'), emprise_au_sol_m2: g('emprise_m2'),
+      surface_plancher_min_m2: g('surface_min_m2'), surface_plancher_max_m2: g('surface_max_m2'), dpe_energie: g('dpe'), suspicion_vacance_sur_5: g('vacance'),
+      usage: lib(x, 'usage'), typologie: lib(x, 'typologie'), protection: lib(x, 'protection'), proprietaire: lib(x, 'proprietaire'), zone_plu: lib(x, 'zone_plu'),
+      carte: base(G, x.c) + '?b=' + g('lon') + ',' + g('lat') })); }),
+    ...(total > lim ? { note: 'Seuls les ' + lim + ' premiers résultats sont listés (« limite » : 100 au plus). Le détail d\'un immeuble s\'obtient par son adresse.' } : {}),
+    sources: 'https://' + host + '/sources',
+    avertissement: 'Une ligne par bâtiment (pas par parcelle). Surface de plancher et indice de vacance sont des estimations ; rattachements approximatifs. Vérifier sur les sources.'
+  };
+}
+const RC_ARGS = {
+  commune: { type: 'string', description: 'Arrondissement de Paris (« Paris 9e », « 75009 ») ou commune de la Métropole du Grand Paris (« Montreuil »). Jusqu\'à 4, séparés par |.' },
+  annee_min: { type: 'number', description: 'Année de construction, au plus tôt.' }, annee_max: { type: 'number', description: 'Année de construction, au plus tard.' },
+  hauteur_min: { type: 'number', description: 'Hauteur maximale du bâtiment, en mètres.' }, hauteur_max: { type: 'number' }, niveaux_min: { type: 'number' }, niveaux_max: { type: 'number' },
+  emprise_min: { type: 'number', description: 'Emprise au sol, en m².' }, emprise_max: { type: 'number' }, surface_min: { type: 'number', description: 'Surface de plancher estimée (borne haute), en m².' }, surface_max: { type: 'number' },
+  dpe: { type: 'string', description: 'Étiquettes énergie retenues, par exemple « FG ».' }, vacance_min: { type: 'number', description: 'Suspicion de vacance des bureaux, de 1 à 5.' },
+  usage: { type: 'string', description: 'Texte contenu dans l\'usage principal (BDNB) : « tertiaire », « résidentiel collectif »…' }, typologie: { type: 'string', description: 'Texte contenu dans la typologie Apur : « mixte », « logement individuel »…' },
+  proprietaire: { type: 'string', description: 'Texte contenu dans le type de propriétaire personne morale : « société civile », « public », « copropriété »…' }, zone_plu: { type: 'string', description: 'Texte contenu dans la zone du PLU.' },
+  protege: { type: 'boolean', description: 'Vrai : seulement les bâtiments protégés ou situés dans un périmètre de protection.' }, protection: { type: 'string', description: 'Texte contenu dans la protection patrimoniale : « monument historique », « PLU »…' },
+  tri: { type: 'string', enum: Object.keys(RC_NUM), description: 'Critère de tri (défaut : surface).' }, ordre: { type: 'string', enum: ['decroissant', 'croissant'] }, limite: { type: 'number', description: 'Nombre de résultats listés (20 par défaut, 100 au plus).' }
+};
+
 const DOC = host => ({
   nom: 'API Paris-graphie (Bouchaud Architectes)',
   editeur: 'Bouchaud Architectes, Paris',
@@ -196,6 +264,7 @@ const DOC = host => ({
     ['https://' + host + '/adresse?q=40 rue Laffitte']: 'un immeuble, avec distances à pied au métro et RER (ajouter &marche=0 pour les omettre)',
     ['https://' + host + '/adresses?q=12 rue de Rivoli|3 boulevard Haussmann']: 'jusqu\'à 10 adresses séparées par | (sans distances à pied)',
     ['https://' + host + '/voie?nom=rue Laffitte']: 'tous les bâtiments d\'une voie (Paris) ; hors Paris, ajouter la commune : /voie?nom=rue de Paris&commune=Montreuil',
+    ['https://' + host + '/recherche?commune=Paris 9e&annee_max=1900&surface_min=3000&usage=tertiaire']: 'immeubles d\'un arrondissement ou d\'une commune répondant à des critères (année, hauteur, niveaux, emprise, surface, DPE, vacance, usage, typologie, propriétaire, zone du PLU, protection) ; paramètres décrits dans /openapi.json',
     [SITE + 'api/immeubles.csv.gz']: 'export complet de Paris, une ligne par bâtiment (CSV compressé) ; Grand Paris : ' + SITE + '92/api/immeubles.csv.gz, 93/…, 94/…',
     ['https://' + host + '/sources']: 'sources, producteur de chaque indicateur et dates d\'extraction',
     ['https://' + host + '/v1/adresse?q=40 rue Laffitte']: 'les mêmes points d\'accès sous /v1/ : adresse figée, à préférer dans un programme',
@@ -228,7 +297,7 @@ const OPENAPI = host => {
   const q = (name, description, required = true) => ({ name, in: 'query', required, description, schema: str });
   return {
     openapi: '3.1.0',
-    info: { title: 'API Paris-graphie', version: '1.2', description: 'Indicateurs des immeubles de Paris et de la Métropole du Grand Paris (130 communes), à l\'échelle de la parcelle et du bâtiment, à partir de données ouvertes mises à jour chaque semaine. Sans clé.',
+    info: { title: 'API Paris-graphie', version: '1.3', description: 'Indicateurs des immeubles de Paris et de la Métropole du Grand Paris (130 communes), à l\'échelle de la parcelle et du bâtiment, à partir de données ouvertes mises à jour chaque semaine. Sans clé.',
       contact: { name: 'Bouchaud Architectes', email: 'h.bokobza@bouchaudarchitectes.com', url: 'https://www.bouchaudarchitectes.com/hors-piste/paris-graphie' }, license: { name: 'Données ouvertes (ODbL ou Licence Ouverte selon le producteur)', url: 'https://' + host + '/sources' } },
     servers: [{ url: 'https://' + host + '/v1' }],
     paths: {
@@ -238,6 +307,8 @@ const OPENAPI = host => {
         responses: { '200': rep('Un résultat par adresse, dans l\'ordre.', { type: 'object', properties: { resultats: { type: 'array', items: { $ref: '#/components/schemas/Immeuble' } }, note: str, sources: str } }), ...err } } },
       '/voie': { get: { operationId: 'voie', summary: 'Tous les bâtiments d\'une voie', parameters: [q('nom', 'Nom de la voie, par exemple « rue Laffitte ».'), q('commune', 'Commune, obligatoire hors de Paris.', false)],
         responses: { '200': rep('numeros : numéro → bâtiment ; champs : noms des colonnes ; batiments : une ligne par bâtiment ; parcelles : parcelle → ses bâtiments.', { type: 'object', additionalProperties: true }), '404': rep('Voie inconnue.', { type: 'object', additionalProperties: true }), ...err } } },
+      '/recherche': { get: { operationId: 'recherche', summary: 'Immeubles d\'un arrondissement ou d\'une commune répondant à des critères', parameters: Object.entries(RC_ARGS).map(([name, s]) => ({ name, in: 'query', required: name === 'commune', description: s.description || '', schema: (({ description, ...r }) => r)(s) })),
+        responses: { '200': rep('Nombre de résultats et liste triée.', { type: 'object', additionalProperties: true }), '400': rep('Critère « commune » manquant ou imprécis.', { type: 'object', additionalProperties: true }), '404': rep('Commune inconnue.', { type: 'object', additionalProperties: true }), ...err } } },
       '/sources': { get: { operationId: 'sources', summary: 'Sources, producteurs et dates d\'extraction', responses: { '200': rep('Sources.', { type: 'object', additionalProperties: true }) } } }
     },
     components: { schemas: { Immeuble: immeuble, Parcelle: parcelle, Valeurs: valeurs } }
@@ -251,6 +322,7 @@ const TOOLS = [
   { name: 'immeuble_paris', title: 'Immeuble (Paris et Grand Paris)', annotations: RO, description: 'Indicateurs d\'un immeuble de Paris ou de la Métropole du Grand Paris (130 communes) à partir de son adresse, à l\'échelle de la parcelle cadastrale (tous les bâtiments de la parcelle, bilan des surfaces) et du bâtiment situé à l\'adresse : année, hauteur, niveaux, surface de plancher estimée, usages, DPE, patrimoine, PLU, permis, occupants, propriétaires personnes morales, suspicion de vacance, métro et RER à pied. Avec les sources.', inputSchema: { type: 'object', properties: { adresse: { type: 'string', description: 'Adresse à Paris ou dans le Grand Paris, avec la commune hors Paris, ex. 40 rue Laffitte ou 24 rue de Paris, Montreuil' } }, required: ['adresse'] } },
   { name: 'immeubles_paris', title: 'Liste d\'immeubles (Paris et Grand Paris)', annotations: RO, description: 'Mêmes indicateurs pour une liste d\'adresses à Paris et dans le Grand Paris, mêlées (10 au plus par appel), sans distances à pied.', inputSchema: { type: 'object', properties: { adresses: { type: 'array', items: { type: 'string' } } }, required: ['adresses'] } },
   { name: 'voie_paris_graphie', title: 'Voie (Paris et Grand Paris)', annotations: RO, description: 'Tous les bâtiments d\'une voie de Paris ou d\'une commune de la Métropole du Grand Paris : numéros, indicateurs de chaque bâtiment (colonnes dans « champs ») et parcelles. Hors de Paris, donner la commune.', inputSchema: { type: 'object', properties: { voie: { type: 'string', description: 'Nom de la voie, par exemple « rue Laffitte ».' }, commune: { type: 'string', description: 'Commune, obligatoire hors de Paris.' } }, required: ['voie'] } },
+  { name: 'recherche_paris_graphie', title: 'Recherche d\'immeubles par critères', annotations: RO, description: 'Liste les bâtiments d\'un arrondissement de Paris ou d\'une commune de la Métropole du Grand Paris qui répondent à des critères : année de construction, hauteur, niveaux, emprise, surface de plancher estimée, étiquette DPE, suspicion de vacance des bureaux, usage, typologie, type de propriétaire, zone du PLU, protection patrimoniale. Renvoie le nombre de résultats et les premiers, triés. Le détail d\'un immeuble s\'obtient ensuite avec immeuble_paris.', inputSchema: { type: 'object', properties: RC_ARGS, required: ['commune'] } },
   { name: 'sources_paris_graphie', title: 'Sources de Paris-graphie', annotations: RO, description: 'Liste des sources de données, producteur de chaque indicateur et dates d\'extraction.', inputSchema: { type: 'object', properties: {} } }
 ];
 async function mcp(req, host) {
@@ -259,7 +331,7 @@ async function mcp(req, host) {
   const one = async r => {
     if (!r || r.id === undefined) return null;   // notification
     const ok = result => ({ jsonrpc: '2.0', id: r.id, result });
-    if (r.method === 'initialize') return ok({ protocolVersion: VERSIONS.includes(r.params && r.params.protocolVersion) ? r.params.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'paris-graphie', title: 'Paris-graphie (Bouchaud Architectes)', version: '1.2' }, instructions: 'Paris-graphie, outil de Bouchaud Architectes : données ouvertes sur les immeubles de Paris et de la Métropole du Grand Paris (130 communes). Toujours citer les sources renvoyées. Contact : h.bokobza@bouchaudarchitectes.com' });
+    if (r.method === 'initialize') return ok({ protocolVersion: VERSIONS.includes(r.params && r.params.protocolVersion) ? r.params.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'paris-graphie', title: 'Paris-graphie (Bouchaud Architectes)', version: '1.3' }, instructions: 'Paris-graphie, outil de Bouchaud Architectes : données ouvertes sur les immeubles de Paris et de la Métropole du Grand Paris (130 communes). Toujours citer les sources renvoyées. Contact : h.bokobza@bouchaudarchitectes.com' });
     if (r.method === 'ping') return ok({});
     if (r.method === 'resources/list') return ok({ resources: [] });
     if (r.method === 'resources/templates/list') return ok({ resourceTemplates: [] });
@@ -281,6 +353,9 @@ async function mcp(req, host) {
           if (typeof a.voie !== 'string' || !a.voie.trim()) return refus('Argument « voie » manquant : le nom d\'une voie, par exemple « rue Laffitte ».');
           res = await voie(a.voie, typeof a.commune === 'string' ? a.commune : '');
           if (!res) return refus('Voie introuvable. Hors de Paris, préciser la commune.');
+        } else if (P.name === 'recherche_paris_graphie') {
+          res = await recherche(a, host);
+          if (res.statut !== 'ok') return refus(JSON.stringify(res));
         } else if (P.name === 'sources_paris_graphie') res = await site('api/sources.json');
         else return { jsonrpc: '2.0', id: r.id, error: { code: -32602, message: 'outil inconnu' } };
       } catch (e) { return refus('Erreur : ' + String(e && e.message || e)); }
@@ -310,6 +385,7 @@ async function route(req, u, host, p) {
     const n = u.searchParams.get('nom'), cm = u.searchParams.get('commune') || ''; if (!n) return J({ erreur: 'paramètre nom manquant' }, 400);
     const V = await voie(n, cm); return V ? J(V) : J({ erreur: 'voie introuvable' }, 404);
   }
+  if (p === '/recherche') { const o = await recherche(Object.fromEntries(u.searchParams), host); return J(o, o.statut === 'ok' ? 200 : o.statut === 'commune inconnue' ? 404 : 400); }
   if (p === '/openapi.json') return J(OPENAPI(host));
   return J({ erreur: 'point d\'accès inconnu', aide: 'https://' + host + '/' }, 404);
 }

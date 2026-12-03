@@ -57,13 +57,53 @@ def run(site, base='https://paris-graphie.bouchaudarchitectes.com/'):
             i += step
         br.close()
     srv.shutdown()
-    tmp.close(); export(site, cols)
+    tmp.close(); recherche(site); export(site, cols)
     json.dump(dict({'maj': time.strftime('%Y-%m-%d')}, **SRCS), open(os.path.join(site, 'api', 'sources.json'), 'w'), ensure_ascii=False, indent=1)
     json.dump({'maj': time.strftime('%Y-%m-%d'), 'sources': base + 'api/sources.json', 'voies': idx}, open(os.path.join(site, 'api', 'voies.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     if any(len(x) > 2 for x in idx):
         lots(site); print('accès IA (carte %s) : %d voies, %d bâtiments' % (base, len(idx), nb), flush=True); return   # carte du Grand Paris : llms.txt est celui de la racine
     open(os.path.join(site, 'llms.txt'), 'w').write(LLMS.replace('{B}', base).replace('{N}', str(len(idx))).replace('{D}', time.strftime('%Y-%m-%d')))
     print('accès IA : %d voies, %d bâtiments' % (len(idx), nb), flush=True)
+
+RC_TXT = [('usage', 'Usage principal (BDNB)'), ('typologie', 'Typologie du bâti (Apur)'), ('protection', 'Protection patrimoniale'), ('proprietaire', 'Propriétaire principal (personnes morales)'), ('zone_plu', 'Zone du PLU')]
+RC_CH = ['batiment', 'adresse', 'parcelle', 'annee', 'hauteur_max_m', 'niveaux', 'emprise_m2', 'surface_min_m2', 'surface_max_m2', 'dpe', 'vacance', 'lon', 'lat'] + [k for k, _ in RC_TXT]
+
+def recherche(site):
+    """api/recherche/<zone>.json : une table compacte par arrondissement ou par commune pour la recherche par critères de l'API
+    (point d'accès /recherche, outil MCP recherche_paris_graphie). Colonnes dans « champs » ; les textes sont des rangs dans « dico ».
+    api/recherche/index.json : {zone: [nom, nombre de bâtiments]}."""
+    import shutil
+    a = os.path.join(site, 'api'); d = os.path.join(a, 'recherche')
+    if os.path.exists(d): shutil.rmtree(d)
+    os.makedirs(d)
+    def num(v):
+        if v in (None, ''): return None
+        try: x = float(re.sub(r'[\s\u00a0\u202f]', '', str(v)).replace(',', '.'))
+        except ValueError: return None
+        return int(x) if x == int(x) else x
+    Z = {}
+    for l in open(os.path.join(a, '_immeubles.jsonl'), encoding='utf-8'):
+        r = json.loads(l); com = r.get('Commune') or ''; ar = re.match(r'\d+', str(r.get('Arrondissement') or ''))
+        if not com: continue
+        z, nom = ('paris-%02d' % int(ar.group()), 'Paris %s' % r['Arrondissement']) if com == 'Paris' and ar else (slug(com), com)
+        T = Z.setdefault(z, {'nom': nom, 'dico': {k: [] for k, _ in RC_TXT}, 'ix': {k: {} for k, _ in RC_TXT}, 'lignes': []})
+        sp = [num(x) for x in str(r.get('Surface de plancher estimée (m²)') or '').split('à')] + [None, None]
+        dpe = r.get('DPE, étiquette énergie'); vac = r.get('Suspicion de vacance (sur 5)')
+        L = [r['batiment'], (r.get('Adresses du bâtiment') or '').split(' ; ')[0] or None, r.get('Parcelle cadastrale') or None, num(r.get('Année de construction')), num(r.get('Hauteur maximale (m)')),
+             num(r.get('Niveaux')), num(r.get('Emprise au sol (m²)')), sp[0], sp[1] if sp[1] is not None else sp[0], dpe if dpe in list('ABCDEFG') else None, vac if isinstance(vac, (int, float)) else None, r.get('lon'), r.get('lat')]
+        for k, lib in RC_TXT:
+            v = r.get(lib)
+            if v in (None, ''): L.append(None); continue
+            ix = T['ix'][k]
+            if v not in ix: ix[v] = len(T['dico'][k]); T['dico'][k].append(v)
+            L.append(ix[v])
+        T['lignes'].append(L)
+    I = {}
+    for z, T in sorted(Z.items()):
+        json.dump({'zone': T['nom'], 'champs': RC_CH, 'dico': T['dico'], 'lignes': T['lignes']}, open(os.path.join(d, z + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+        I[z] = [T['nom'], len(T['lignes'])]
+    json.dump(I, open(os.path.join(d, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    print('recherche par critères : %d zones, la plus lourde %.0f ko' % (len(I), max(os.path.getsize(os.path.join(d, z + '.json')) for z in I) / 1e3), flush=True)
 
 def export(site, cols):
     """api/immeubles.csv.gz : tous les bâtiments de l'accès par voie (immeubles adressés et autres bâtiments de leurs parcelles),
@@ -127,10 +167,11 @@ Hors de Paris, certaines couches propres à la Ville de Paris n'existent pas (PL
 ## API (recommandé)
 
 - {B} est la carte. L'API se trouve à https://paris-graphie-api.hub-bokobza.workers.dev/ :
-  /adresse?q=40 rue Laffitte (un immeuble, avec métro et RER à pied), /adresses?q=a|b|c (10 au plus), /voie?nom=rue Laffitte, /sources.
+  /adresse?q=40 rue Laffitte (un immeuble, avec métro et RER à pied), /adresses?q=a|b|c (10 au plus), /voie?nom=rue Laffitte, /sources,
+  /recherche?commune=Paris 9e&annee_max=1900&surface_min=3000&usage=tertiaire (immeubles d'un arrondissement ou d'une commune répondant à des critères).
   Hors Paris, écrire la commune après une virgule : /adresse?q=24 rue de Paris, Montreuil. Une adresse hors des 131 communes répond « hors périmètre » (HTTP 404).
   Chaque réponse porte « indicateurs » (libellés de la carte) et « valeurs » (les mêmes en nombres, à clés stables). 120 requêtes par minute et par adresse IP.
-- Serveur MCP pour assistants IA : https://paris-graphie-api.hub-bokobza.workers.dev/mcp (HTTP, outils immeuble_paris, immeubles_paris, sources_paris_graphie).
+- Serveur MCP pour assistants IA : https://paris-graphie-api.hub-bokobza.workers.dev/mcp (HTTP, outils immeuble_paris, immeubles_paris, voie_paris_graphie, recherche_paris_graphie, sources_paris_graphie).
 
 ## Interroger une adresse sans navigateur (fichiers statiques)
 
