@@ -20,6 +20,10 @@ Un seul fichier, `paris_graphie_revit.py`, sans rien à installer d'autre que l'
 
 Une fenêtre demande l'adresse, le rayon (300 m au plus) et les éléments à créer.
 
+## En cas d'erreur
+
+En cas d'erreur, contactez h.bokobza@bouchaudarchitectes.com, en joignant le message affiché, la version de Revit et le lanceur utilisé (pyRevit, RevitPythonShell ou Dynamo).
+
 ## Différences avec la version ArchiCAD
 
 La version ArchiCAD dialogue avec la page (on trace la zone sur la carte). Ici, la zone se choisit par adresse et rayon, et il n'y a pas encore de plan 2D en hachures, de trottoirs, de gabarits du PLU, de coupes ni de nuage de points LiDAR. Paris seulement.
