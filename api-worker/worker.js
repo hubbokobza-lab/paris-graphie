@@ -60,7 +60,7 @@ async function geocode(q) {
     if (tete && tete.ville && tete.voie && !carteDe(J, tete.p) && (!c || tete.rang > c.rang)) return { hors: tete.p.label };   // la commune écrite est hors périmètre
     if (!c) return null;
     if (!c.ville) {          // un nom de commune étranger au résultat traîne dans la saisie (« Lyon 1 rue de la République »)
-      const pris = new Set([...mots(c.st), ...mots(c.ci)]);
+      const pris = new Set([...(t.includes(',') ? [] : mots(c.st)), ...mots(c.ci)]);   // après une virgule, tout le reste est la commune (« 1 rue de Lyon, Lyon »)
       const L = mots(c.reste).filter(w => !/\d/.test(w) && w.length > 2 && !VIDES.has(w) && !NEUTRES.has(w) && !pris.has(w)).join(' ');
       if (L) {
         const m = await ign(L, '&type=municipality');
@@ -130,13 +130,40 @@ async function adresse(q, opts = {}) {
     return { saisie: q, statut: 'aucun bâtiment rattaché à cette adresse', adresse: g.label, ...(P.length ? { numeros_les_plus_proches: P } : {}) }; }
   const row = Object.fromEntries(V.champs.map((c, i) => [c, V.batiments[k][i]]).filter(([, v]) => v !== null && v !== ''));
   const out = { saisie: q, statut: approx ? 'ok (numéro voisin)' : 'ok', adresse: g.label, commune: g.city, territoire: J.cartes[c].nom, geocodage: { score: Math.round((G.score || 0) * 100) / 100, source: 'IGN Géoplateforme' },
-    batiment: Number(k), echelle: 'bâtiment (la carte présente par défaut la parcelle, qui peut réunir plusieurs bâtiments)', carte: B + '?b=' + row.lon + ',' + row.lat, indicateurs: row, valeurs: valeurs(row) };
+    batiment: Number(k), echelle: 'bâtiment', carte: B + '?b=' + row.lon + ',' + row.lat, indicateurs: row, valeurs: valeurs(row) };
+  const par = parcelle(V, k);
+  if (par) { out.echelle = 'parcelle (« parcelle » réunit tous ses bâtiments ; « indicateurs » et « valeurs » décrivent le bâtiment situé à l\'adresse)'; out.parcelle = opts.court ? (({ liste, ...p }) => p)(par) : par; }
+  else out.echelle = 'bâtiment (la carte présente par défaut la parcelle, qui peut réunir plusieurs bâtiments)';
   if (G.autres && G.autres.length) out.autres_communes_possibles = { note: 'Commune non précisée dans la saisie : cette voie existe aussi dans d\'autres communes. Préciser la commune après une virgule.', communes: G.autres };
   if (opts.walk !== false && row.lon) out.metro_rer_a_pied = await walk(row.lon, row.lat, c);
   out.sources = 'https://' + opts.host + '/sources';
   out.editeur = 'Paris-graphie, Bouchaud Architectes (https://www.bouchaudarchitectes.com/hors-piste/paris-graphie)';
   out.avertissement = 'Données ouvertes, rattachements approximatifs ; surface de plancher et indice de vacance sont des estimations. Vérifier sur les sources.';
   return out;
+}
+
+// parcelle cadastrale du bâtiment k et bilan de tous ses bâtiments, comme la fiche de la carte
+// (un bâtiment est rattaché à la parcelle qui couvre la plus grande part de son emprise)
+function parcelle(V, k) {
+  const iP = V.champs.indexOf('Parcelle cadastrale'), id = iP >= 0 && V.batiments[k] ? V.batiments[k][iP] : null;
+  if (!id) return null;
+  const L = (V.parcelles && V.parcelles[id] || [k]).filter(b => V.batiments[b]);
+  if (!L.some(b => String(b) === String(k))) L.unshift(k);
+  const R = L.map(b => { const row = Object.fromEntries(V.champs.map((c, i) => [c, V.batiments[b][i]])); return { b, row, v: valeurs(row) }; });
+  const som = f => { let t = 0, n = 0; for (const x of R) if (x.v[f] != null) { t += x.v[f]; n++; } return n ? Math.round(t) : null; };
+  const ext = (f, g) => { const A = R.map(x => x.v[f]).filter(v => v != null); return A.length ? g(...A) : null; };
+  const ct = Number(R[0].row['Contenance de la parcelle (m²)']) || null, emp = som('emprise_au_sol_m2');
+  const P = {
+    reference: id, section: id.slice(8, 10).replace(/^0/, ''), numero: id.slice(10).replace(/^0+/, ''), code_commune: id.slice(0, 5),
+    contenance_m2: ct, nombre_de_batiments: R.length, emprise_batie_m2: emp, part_batie: ct && emp != null ? Math.min(1, Math.round(emp / ct * 100) / 100) : null,
+    surface_plancher_min_m2: som('surface_plancher_min_m2'), surface_plancher_max_m2: som('surface_plancher_max_m2'),
+    annee_construction_min: ext('annee_construction', Math.min), annee_construction_max: ext('annee_construction', Math.max),
+    hauteur_maximale_m: ext('hauteur_maximale_m', Math.max), niveaux_max: ext('niveaux', Math.max),
+    cadastre: 'https://cadastre.data.gouv.fr/parcelles/' + id,
+    liste: R.slice(0, 40).map(x => ({ batiment: Number(x.b), a_l_adresse: String(x.b) === String(k), ...(x.row['Adresses du bâtiment'] ? { adresses: x.row['Adresses du bâtiment'] } : {}), ...(x.row['Usage principal (BDNB)'] ? { usage: x.row['Usage principal (BDNB)'] } : {}), valeurs: x.v }))
+  };
+  if (R.length > 40) P.note = 'Seuls les 40 plus grands bâtiments sont détaillés.';
+  return Object.fromEntries(Object.entries(P).filter(([, v]) => v !== null));
 }
 
 // valeurs chiffrées, à clés stables, tirées des libellés (pour les programmes : tri, filtre, calcul)
@@ -162,7 +189,7 @@ const DOC = host => ({
   description: 'Indicateurs des immeubles de Paris et de la Métropole du Grand Paris, 130 communes (âge, hauteur, niveaux, surface de plancher estimée, usages, DPE, patrimoine, PLU, autorisations d\'urbanisme, occupants, propriétaires personnes morales, suspicion de vacance des bureaux), mis à jour chaque semaine à partir de données ouvertes.',
   carte: SITE,
   cartes: { Paris: SITE, 'Hauts-de-Seine et Argenteuil': SITE + '92/', 'Seine-Saint-Denis': SITE + '93/', 'Val-de-Marne et 6 communes de l\'Essonne': SITE + '94/' },
-  reponse: 'statut « ok » (HTTP 200) ; sinon « hors périmètre », « adresse introuvable… », « voie absente des données » ou « aucun bâtiment rattaché… » (HTTP 404 sur /adresse). « indicateurs » : libellés de la carte ; « valeurs » : les mêmes en nombres, à clés stables ; « geocodage.score » : confiance du géocodeur IGN (0 à 1).',
+  reponse: 'statut « ok » (HTTP 200) ; sinon « hors périmètre », « adresse introuvable… », « voie absente des données » ou « aucun bâtiment rattaché… » (HTTP 404 sur /adresse). « indicateurs » : libellés de la carte ; « valeurs » : les mêmes en nombres, à clés stables ; « geocodage.score » : confiance du géocodeur IGN (0 à 1) ; « parcelle » : la parcelle cadastrale de l\'immeuble et le bilan de tous ses bâtiments (contenance, emprise bâtie, surface de plancher, liste des bâtiments), comme la fiche de la carte.',
   limites: '120 requêtes par minute et par adresse IP ; réponses gardées en cache une heure.',
   hors_paris: 'Mêmes indicateurs, sauf les couches propres à la Ville de Paris (PLU bioclimatique chiffré, Commission du Vieux Paris) ; permis : Sitadel.',
   points_d_acces: {
@@ -170,16 +197,56 @@ const DOC = host => ({
     ['https://' + host + '/adresses?q=12 rue de Rivoli|3 boulevard Haussmann']: 'jusqu\'à 10 adresses séparées par | (sans distances à pied)',
     ['https://' + host + '/voie?nom=rue Laffitte']: 'tous les bâtiments d\'une voie (Paris) ; hors Paris, ajouter la commune : /voie?nom=rue de Paris&commune=Montreuil',
     ['https://' + host + '/sources']: 'sources, producteur de chaque indicateur et dates d\'extraction',
+    ['https://' + host + '/openapi.json']: 'description OpenAPI 3.1 de cette API (pour générer un client ou la brancher à un outil)',
     ['https://' + host + '/mcp']: 'serveur MCP (outils pour assistants IA, transport HTTP)'
   },
   licence: 'Données ouvertes (ODbL ou Licence Ouverte selon le producteur). Citer les sources listées sur /sources.'
 });
 
+// ---------- description OpenAPI 3.1 (générée ici pour rester au plus près du code)
+const OPENAPI = host => {
+  const str = { type: 'string' }, num = { type: 'number' }, int = { type: 'integer' };
+  const valeurs = { type: 'object', description: 'Indicateurs en nombres, à clés stables (une clé absente = valeur inconnue).', properties: {
+    annee_construction: int, hauteur_mediane_m: num, hauteur_maximale_m: num, niveaux: int, emprise_au_sol_m2: num, surface_plancher_min_m2: num, surface_plancher_max_m2: num,
+    dpe_energie: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] }, dpe_climat: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] }, plafond_plu_m: num,
+    suspicion_vacance_sur_5: int, siren_proprietaire: str, longitude: num, latitude: num } };
+  const parcelle = { type: 'object', description: 'Parcelle cadastrale de l\'immeuble et bilan de tous ses bâtiments.', properties: {
+    reference: { type: 'string', description: 'Identifiant cadastral à 14 caractères.' }, section: str, numero: str, code_commune: str, contenance_m2: num, nombre_de_batiments: int, emprise_batie_m2: num,
+    part_batie: { type: 'number', description: 'Emprise bâtie rapportée à la contenance (0 à 1).' }, surface_plancher_min_m2: num, surface_plancher_max_m2: num, annee_construction_min: int, annee_construction_max: int,
+    hauteur_maximale_m: num, niveaux_max: int, cadastre: { type: 'string', format: 'uri' },
+    liste: { type: 'array', description: 'Les bâtiments de la parcelle, du plus grand au plus petit (40 au plus). Absente de /adresses.', items: { type: 'object', properties: { batiment: int, a_l_adresse: { type: 'boolean' }, adresses: str, usage: str, valeurs: { $ref: '#/components/schemas/Valeurs' } } } } } };
+  const immeuble = { type: 'object', required: ['saisie', 'statut'], properties: {
+    saisie: str, statut: { type: 'string', description: '« ok », « ok (numéro voisin) », « hors périmètre », « adresse introuvable… », « voie absente des données », « aucun bâtiment rattaché à cette adresse ».' },
+    adresse: str, commune: str, territoire: str, geocodage: { type: 'object', properties: { score: num, source: str } }, batiment: int, echelle: str, carte: { type: 'string', format: 'uri' },
+    indicateurs: { type: 'object', description: 'Libellés de la carte pour le bâtiment situé à l\'adresse.', additionalProperties: true }, valeurs: { $ref: '#/components/schemas/Valeurs' }, parcelle: { $ref: '#/components/schemas/Parcelle' },
+    metro_rer_a_pied: { type: 'array', items: { type: 'object', properties: { station: str, distance_a_pied_m: int, temps_a_pied_min: int, calcul: str } } },
+    numeros_les_plus_proches: { type: 'array', items: str }, autres_communes_possibles: { type: 'object', additionalProperties: true }, sources: { type: 'string', format: 'uri' }, editeur: str, avertissement: str } };
+  const rep = (d, schema) => ({ description: d, content: { 'application/json': { schema } } });
+  const err = { '429': rep('Trop de requêtes (120 par minute et par adresse IP).', { type: 'object', properties: { erreur: str } }) };
+  const q = (name, description, required = true) => ({ name, in: 'query', required, description, schema: str });
+  return {
+    openapi: '3.1.0',
+    info: { title: 'API Paris-graphie', version: '1.2', description: 'Indicateurs des immeubles de Paris et de la Métropole du Grand Paris (130 communes), à l\'échelle de la parcelle et du bâtiment, à partir de données ouvertes mises à jour chaque semaine. Sans clé.',
+      contact: { name: 'Bouchaud Architectes', email: 'h.bokobza@bouchaudarchitectes.com', url: 'https://www.bouchaudarchitectes.com/hors-piste/paris-graphie' }, license: { name: 'Données ouvertes (ODbL ou Licence Ouverte selon le producteur)', url: 'https://' + host + '/sources' } },
+    servers: [{ url: 'https://' + host }],
+    paths: {
+      '/adresse': { get: { operationId: 'immeuble', summary: 'Un immeuble par son adresse', parameters: [q('q', 'Adresse, par exemple « 40 rue Laffitte » ou « 24 rue de Paris, Montreuil ».'), q('marche', '0 pour omettre les distances à pied au métro et au RER.', false)],
+        responses: { '200': rep('Immeuble trouvé.', { $ref: '#/components/schemas/Immeuble' }), '404': rep('Adresse hors périmètre, introuvable ou sans bâtiment rattaché (voir « statut »).', { $ref: '#/components/schemas/Immeuble' }), ...err } } },
+      '/adresses': { get: { operationId: 'immeubles', summary: 'Jusqu\'à 10 adresses', parameters: [q('q', 'Adresses séparées par une barre verticale |.')],
+        responses: { '200': rep('Un résultat par adresse, dans l\'ordre.', { type: 'object', properties: { resultats: { type: 'array', items: { $ref: '#/components/schemas/Immeuble' } }, note: str, sources: str } }), ...err } } },
+      '/voie': { get: { operationId: 'voie', summary: 'Tous les bâtiments d\'une voie', parameters: [q('nom', 'Nom de la voie, par exemple « rue Laffitte ».'), q('commune', 'Commune, obligatoire hors de Paris.', false)],
+        responses: { '200': rep('numeros : numéro → bâtiment ; champs : noms des colonnes ; batiments : une ligne par bâtiment ; parcelles : parcelle → ses bâtiments.', { type: 'object', additionalProperties: true }), '404': rep('Voie inconnue.', { type: 'object', additionalProperties: true }), ...err } } },
+      '/sources': { get: { operationId: 'sources', summary: 'Sources, producteurs et dates d\'extraction', responses: { '200': rep('Sources.', { type: 'object', additionalProperties: true }) } } }
+    },
+    components: { schemas: { Immeuble: immeuble, Parcelle: parcelle, Valeurs: valeurs } }
+  };
+};
+
 // ---------- serveur MCP minimal (JSON-RPC sur HTTP, sans état)
 const RO = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const TOOLS = [
-  { name: 'immeuble_paris', title: 'Immeuble (Paris et Grand Paris)', annotations: RO, description: 'Indicateurs d\'un immeuble de Paris ou de la Métropole du Grand Paris (130 communes) à partir de son adresse : année, hauteur, niveaux, surface de plancher estimée, usages, DPE, patrimoine, PLU, permis, occupants, propriétaires personnes morales, suspicion de vacance, métro et RER à pied. Avec les sources.', inputSchema: { type: 'object', properties: { adresse: { type: 'string', description: 'Adresse à Paris ou dans le Grand Paris, avec la commune hors Paris, ex. 40 rue Laffitte ou 24 rue de Paris, Montreuil' } }, required: ['adresse'] } },
+  { name: 'immeuble_paris', title: 'Immeuble (Paris et Grand Paris)', annotations: RO, description: 'Indicateurs d\'un immeuble de Paris ou de la Métropole du Grand Paris (130 communes) à partir de son adresse, à l\'échelle de la parcelle cadastrale (tous les bâtiments de la parcelle, bilan des surfaces) et du bâtiment situé à l\'adresse : année, hauteur, niveaux, surface de plancher estimée, usages, DPE, patrimoine, PLU, permis, occupants, propriétaires personnes morales, suspicion de vacance, métro et RER à pied. Avec les sources.', inputSchema: { type: 'object', properties: { adresse: { type: 'string', description: 'Adresse à Paris ou dans le Grand Paris, avec la commune hors Paris, ex. 40 rue Laffitte ou 24 rue de Paris, Montreuil' } }, required: ['adresse'] } },
   { name: 'immeubles_paris', title: 'Liste d\'immeubles (Paris et Grand Paris)', annotations: RO, description: 'Mêmes indicateurs pour une liste d\'adresses à Paris et dans le Grand Paris, mêlées (10 au plus par appel), sans distances à pied.', inputSchema: { type: 'object', properties: { adresses: { type: 'array', items: { type: 'string' } } }, required: ['adresses'] } },
   { name: 'sources_paris_graphie', title: 'Sources de Paris-graphie', annotations: RO, description: 'Liste des sources de données, producteur de chaque indicateur et dates d\'extraction.', inputSchema: { type: 'object', properties: {} } }
 ];
@@ -189,7 +256,7 @@ async function mcp(req, host) {
   const one = async r => {
     if (!r || r.id === undefined) return null;   // notification
     const ok = result => ({ jsonrpc: '2.0', id: r.id, result });
-    if (r.method === 'initialize') return ok({ protocolVersion: VERSIONS.includes(r.params && r.params.protocolVersion) ? r.params.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'paris-graphie', title: 'Paris-graphie (Bouchaud Architectes)', version: '1.1' }, instructions: 'Paris-graphie, outil de Bouchaud Architectes : données ouvertes sur les immeubles de Paris et de la Métropole du Grand Paris (130 communes). Toujours citer les sources renvoyées. Contact : h.bokobza@bouchaudarchitectes.com' });
+    if (r.method === 'initialize') return ok({ protocolVersion: VERSIONS.includes(r.params && r.params.protocolVersion) ? r.params.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'paris-graphie', title: 'Paris-graphie (Bouchaud Architectes)', version: '1.2' }, instructions: 'Paris-graphie, outil de Bouchaud Architectes : données ouvertes sur les immeubles de Paris et de la Métropole du Grand Paris (130 communes). Toujours citer les sources renvoyées. Contact : h.bokobza@bouchaudarchitectes.com' });
     if (r.method === 'ping') return ok({});
     if (r.method === 'resources/list') return ok({ resources: [] });
     if (r.method === 'resources/templates/list') return ok({ resourceTemplates: [] });
@@ -205,7 +272,7 @@ async function mcp(req, host) {
         } else if (P.name === 'immeubles_paris') {
           const L = typeof a.adresses === 'string' ? a.adresses.split(/[|\n]/) : a.adresses;
           if (!Array.isArray(L) || !L.length) return refus('Argument « adresses » manquant : un tableau d\'adresses en texte (10 au plus).');
-          res = { resultats: await Promise.all(L.map(q => String(q).trim()).filter(Boolean).slice(0, 10).map(q => adresse(q, { host, walk: false }))) };
+          res = { resultats: await Promise.all(L.map(q => String(q).trim()).filter(Boolean).slice(0, 10).map(q => adresse(q, { host, walk: false, court: true }))) };
           if (L.length > 10) res.note = 'Seules les 10 premières adresses ont été traitées.';
         } else if (P.name === 'sources_paris_graphie') res = await site('api/sources.json');
         else return { jsonrpc: '2.0', id: r.id, error: { code: -32602, message: 'outil inconnu' } };
@@ -224,7 +291,7 @@ async function route(req, u, host, p) {
   if (p === '/') return J(DOC(host), 200, true, true);
   if (p === '/sources') { const S = await site('api/sources.json'); return S ? J(S) : J({ erreur: 'sources momentanément indisponibles' }, 503, false); }
   if (p === '/adresse') { const q = u.searchParams.get('q'); if (!q) return J({ erreur: 'paramètre q manquant' }, 400); const o = await adresse(q, { host, walk: u.searchParams.get('marche') !== '0' }); return J(o, trouve(o) ? 200 : 404); }
-  if (p === '/adresses') { const L = (u.searchParams.get('q') || '').split('|').map(s => s.trim()).filter(Boolean); if (!L.length) return J({ erreur: 'paramètre q manquant (adresses séparées par |)' }, 400); return J({ resultats: await Promise.all(L.slice(0, 10).map(q => adresse(q, { host, walk: false }))), ...(L.length > 10 ? { note: 'Seules les 10 premières adresses ont été traitées.' } : {}), sources: 'https://' + host + '/sources' }); }
+  if (p === '/adresses') { const L = (u.searchParams.get('q') || '').split('|').map(s => s.trim()).filter(Boolean); if (!L.length) return J({ erreur: 'paramètre q manquant (adresses séparées par |)' }, 400); return J({ resultats: await Promise.all(L.slice(0, 10).map(q => adresse(q, { host, walk: false, court: true }))), ...(L.length > 10 ? { note: 'Seules les 10 premières adresses ont été traitées.' } : {}), sources: 'https://' + host + '/sources' }); }
   if (p === '/voie') {
     const n = u.searchParams.get('nom'), cm = u.searchParams.get('commune') || ''; if (!n) return J({ erreur: 'paramètre nom manquant' }, 400);
     const G = await gp(), gc = cm && !/^paris\b/i.test(cm) ? await geocode(n + ', ' + cm) : null;   // la commune donne la carte
@@ -232,6 +299,7 @@ async function route(req, u, host, p) {
     for (const c of cartes) { const V = await voieData(n, c, cm); if (V) return J(V); }
     return J({ erreur: 'voie introuvable' }, 404);
   }
+  if (p === '/openapi.json') return J(OPENAPI(host));
   return J({ erreur: 'point d\'accès inconnu', aide: 'https://' + host + '/' }, 404);
 }
 

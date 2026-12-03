@@ -116,11 +116,26 @@ function toCsv(rows){const K=[];for(const r of rows)for(const k of Object.keys(r
  const q=v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
  return '\ufeff'+[K.map(k=>q(colSrc(k)?k+' ['+colSrc(k)+']':k)).join(';')].concat(rows.map(r=>K.map(k=>q(r[k])).join(';'))).join('\r\n');}
 function bldAt(e){const wx=e[1]/2,wy=e[2]/2;let b=pick(wx,wy);if(b<0)for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2],[4,4],[-4,4],[4,-4],[-4,-4],[8,0],[-8,0],[0,8],[0,-8]]){b=pick(wx+dx,wy+dy);if(b>=0)break;}return b;}
+/* parcelle de chaque bâtiment (identifiant cadastral, contenance) et bâtiments de chaque parcelle : même rattachement que la carte
+   (liste « c » des fichiers de détail : la parcelle qui couvre la plus grande part de l'emprise vient en tête) */
+let PIDX=null;
+function parIdx(){if(!PIDX)PIDX=(async()=>{const de={},M=new Map(),ad={};
+  for(const a of new Set(ARR)){const D=await loadArr(a);if(!D)continue;
+   for(const s in (D.c||{})){const L=D.c[s];if(!L||!L.length)continue;de[s]=L[0];if(!M.has(L[0][0]))M.set(L[0][0],[]);M.get(L[0][0]).push(+s);}
+   for(const s in (D.a||{}))ad[s]=D.a[s];}
+  for(const L of M.values())L.sort((p,q)=>area[q]-area[p]);
+  return {de,M,ad};})();return PIDX;}
 async function dumpStreets(i0,i1){   // utilisé par le robot pour publier l'accès statique api/ (lisible par les IA)
- const A=await loadAddr(),out=[];
- for(const s of A.slice(i0,i1)){const B={},N={};
-  for(const e of s.a){const b=bldAt(e);if(b<0)continue;if(!(b in B)){const r=bldRow(b);delete r['Lien'];await ownInto(r,b);B[b]=r;}N[e[0]]=b;}
-  out.push({voie:s.n,commune:GPX?unitName(s.a[0][3]):'',numeros:N,batiments:B});}
+ const A=await loadAddr(),out=[],X=await parIdx();
+ const ligne=async b=>{const r=bldRow(b);delete r['Lien'];await ownInto(r,b);const p=X.de[b],ad=X.ad[b];
+  if(ad&&ad.length)r['Adresses du bâtiment']=ad.slice(0,6).join(' ; ');
+  if(p){r['Parcelle cadastrale']=p[0];if(p[1])r['Contenance de la parcelle (m²)']=p[1];}return r;};
+ for(const s of A.slice(i0,i1)){const B={},N={},P={};
+  for(const e of s.a){const b=bldAt(e);if(b<0)continue;if(!(b in B))B[b]=await ligne(b);N[e[0]]=b;}
+  /* les autres bâtiments des mêmes parcelles (fond de cour, aile sans adresse) : l'API répond à la parcelle, comme la carte */
+  for(const b of Object.keys(B)){const p=X.de[b];if(!p||P[p[0]])continue;const L=X.M.get(p[0])||[];P[p[0]]=L.slice(0,60);
+   for(const o of P[p[0]])if(!(o in B))B[o]=await ligne(o);}
+  out.push({voie:s.n,commune:GPX?unitName(s.a[0][3]):'',numeros:N,batiments:B,parcelles:P});}
  return {total:A.length,out};
 }
 window.parisGraphie={analyse,toCsv,bldRow,dumpStreets,sources:()=>({methodologie:METH,sources:Object.keys(SRC).filter(k=>SRC[k][1]).map(k=>({id:k,source:SRC[k][0],url:SRC[k][1],extrait_le:SRCD[k]||null})),
