@@ -46,7 +46,7 @@ const ZON={};let ZSEL=null,IRIS_ETAT=0;
 function zonages(){if(!BASE)return [];const L=[];
  if(BASE.q&&BASE.q.length)L.push({id:'q',lab:'quartier',un:'un quartier',z:BASE.q});
  else if(GPX&&BASE.a&&BASE.a.length>1)L.push({id:'a',lab:'commune',un:'une commune',z:BASE.a});
- L.push({id:'iris',lab:'IRIS',un:'un IRIS',z:BASE.iris||null});return L;}
+ if(IRIS_ETAT!==3)L.push({id:'iris',lab:'IRIS',un:'un IRIS',z:BASE.iris||null});return L;}   /* 3 : iris.json absent de la carte */
 function chargerIris(){if(IRIS_ETAT)return;IRIS_ETAT=1;const KX=111320*Math.cos(H.lat0*Math.PI/180),KY=110574,P=c=>[(c[0]-H.lon0)*KX,(c[1]-H.lat0)*KY];
  getJson('iris.json').then(j=>{BASE.iris=j.map(([n,polys,c,code])=>({n,code,rings:polys.map(p=>p[0].map(P)),c:P(c)}));IRIS_ETAT=2;buildLegend();}).catch(()=>{IRIS_ETAT=3;ZSEL=null;buildLegend();});}
 /* rang de la zone de chaque bâtiment (centre de son emprise), par une grille de 400 m */
@@ -81,7 +81,7 @@ const MARCHE=[
 const QCACHE={};
 function miniMap(c,L){const Q=QSTAT[c.id],ZL=zonages();if(!Q||!ZL.length)return;
  let Z=ZL.find(z=>z.id===ZSEL)||ZL[0];
- if(Z.id==='iris'&&!Z.z){if(IRIS_ETAT===3)return;chargerIris();if(ZL.length>1)Z=ZL[0];else return;}
+ if(Z.id==='iris'&&!Z.z){chargerIris();if(ZL.length>1)Z=ZL[0];else return;}
  const ck=c.id+'/'+Z.id,ZZ=Z.z;
  if(!QCACHE[ck]){const acc=ZZ.map(()=>Q.init()),qi=zoneIdx(Z);for(let s=0;s<N;s++)if(qi[s]>=0)Q.add(acc[qi[s]],s);QCACHE[ck]=acc.map(a=>Q.val(a));}
  const V=QCACHE[ck],ok=V.filter(v=>v!=null).sort((a,b)=>a-b);
