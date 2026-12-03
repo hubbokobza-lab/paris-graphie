@@ -31,7 +31,7 @@ def dl(pg,action,name,timeout=180000):
     p='/tmp/out_'+name;d.value.save_as(p);b=open(p,'rb').read(8);return p,os.path.getsize(p),b
   except Exception as e: return None,0,str(e)[:120]
 def tuto(pg,nom):
- """Tutoriel : six chapitres ; chaque geste est fait par « Montre-moi », le bilan du chapitre doit s'afficher, puis « Suivant »."""
+ """Tutoriel : cinq chapitres ; chaque geste est fait par la flèche ›, le bilan du chapitre doit s'afficher, puis « Suivant » ; la flèche ‹ revient d'un geste."""
  etat="(()=>{const w=document.querySelector('#tuw');return w?w.dataset.i+':'+w.dataset.g:''})()"
  pg.evaluate("__t.tuto(0)");pg.wait_for_timeout(3000)
  for i in range(5):
@@ -43,8 +43,16 @@ def tuto(pg,nom):
     except Exception:break
    else:pg.wait_for_timeout(500)
   ok(pg.evaluate(etat)=='%d:ok'%i,'tuto %s : chapitre %d mené au bout (%s)'%(nom,i+1,pg.evaluate(etat)))
-  pg.evaluate("document.querySelector('#tuw .tuo,#tuw .tus').click()");pg.wait_for_timeout(5000)
- ok(pg.evaluate(etat).startswith('5:') and pg.locator('#tuw .tuf button').count()==3,'tuto %s : fin, trois pistes proposées'%nom)
+  if i==0:   # retour d'un geste : le chapitre est rejoué jusqu'au dernier geste, que la flèche › refait
+   pg.evaluate("document.querySelector('#tuw .tup').click()")
+   try:pg.wait_for_function("(()=>{const w=document.querySelector('#tuw'),b=w&&w.querySelector('.tum');return !!b&&!b.disabled&&w.dataset.g==='3'})()",timeout=30000)
+   except Exception:pass
+   ok(pg.evaluate(etat)=='0:3','tuto %s : la flèche ‹ revient au geste précédent (%s)'%(nom,pg.evaluate(etat)))
+   pg.evaluate("document.querySelector('#tuw .tum').click()")
+   try:pg.wait_for_function("document.querySelector('#tuw').dataset.g==='ok'",timeout=30000)
+   except Exception:pass
+  if i<4:pg.evaluate("document.querySelector('#tuw .tuo').click()");pg.wait_for_timeout(5000)
+ ok(pg.evaluate(etat)=='4:ok' and pg.locator('#tuw .tue a').count()==1,'tuto %s : fin, étude de faisabilité proposée'%nom)
  pg.evaluate("document.querySelector('#tuw .tuo').click()");pg.wait_for_timeout(600)
  ok(not pg.is_visible('#tuw') and not pg.evaluate("document.querySelector('#card').hidden"),'tuto %s : fermé à la fin, immeuble gardé à l\'écran'%nom)
 with sync_playwright() as p:

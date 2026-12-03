@@ -1,12 +1,15 @@
-/* ---------- tutoriel : une question (« que puis-je savoir et faire sur cet immeuble ? »), six chapitres, et c'est l'utilisateur qui fait les gestes.
-   Chaque geste : une phrase, la cible entourée, le tutoriel attend que ce soit fait (done) ; « Montre-moi » le fait à sa place (act).
+/* ---------- tutoriel : une question (« que puis-je savoir et faire sur cet immeuble ? »), cinq chapitres, et c'est l'utilisateur qui fait les gestes.
+   Chaque geste : une phrase, la cible entourée, le tutoriel attend que ce soit fait (done) ; la flèche › le fait à sa place (act), la flèche ‹ revient au geste d'avant,
+   « Suivant » passe au chapitre suivant.
    Rien n'assombrit la carte. La progression est mémorisée ; chaque chapitre se rejoue seul (pastilles numérotées). ---------- */
-function flyView(k1,cx1,cy1,ms=1100){return new Promise(r=>{const k0=view.k,cx0=view.cx,cy0=view.cy,t0=performance.now();const st_=()=>{const u=Math.min(1,(performance.now()-t0)/ms),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;view.k=k0*Math.pow(k1/k0,e);view.cx=cx0+(cx1-cx0)*e;view.cy=cy0+(cy1-cy0)*e;draw();if(u<1)requestAnimationFrame(st_);else r();};requestAnimationFrame(st_);});}
+function flyView(k1,cx1,cy1,ms=1100){if(typeof tVite==='function'&&tVite())ms=60;return new Promise(r=>{const k0=view.k,cx0=view.cx,cy0=view.cy,t0=performance.now();const st_=()=>{const u=Math.min(1,(performance.now()-t0)/ms),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;view.k=k0*Math.pow(k1/k0,e);view.cx=cx0+(cx1-cx0)*e;view.cy=cy0+(cy1-cy0)*e;draw();if(u<1)requestAnimationFrame(st_);else r();};requestAnimationFrame(st_);});}
 /* démonstration : toujours le même immeuble (65 bis rue La Fayette, projet de Bouchaud Architectes), aperçus pré-calculés */
-const TS={tok:0,save:null,s:-1,cut:null};const tSleep=ms=>new Promise(r=>setTimeout(r,ms));
+const TS={tok:0,save:null,s:-1,cut:null};const tAtt=ms=>new Promise(r=>setTimeout(r,ms));
+/* retour au geste précédent : le chapitre est rejoué sans animation jusqu'au geste voulu (TS.vite porte le jeton de ce rejeu) */
+const tVite=()=>!!TS.vite&&TS.vite===TS.tok,tSleep=ms=>tAtt(tVite()?Math.min(ms,25):ms);
 let TCUR=null;const tCur=()=>{if(!TCUR){TCUR=document.createElement('div');TCUR.id='tcur';TCUR.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 3l14 8-6.2 1.7L9.6 19z" fill="#fff" stroke="#0f1a24" stroke-width="1.4" stroke-linejoin="round"/></svg>';document.body.appendChild(TCUR);}return TCUR;};
-async function tMove(x,y,ms=650){const c=tCur();c.style.transition='left '+ms+'ms cubic-bezier(.4,0,.2,1),top '+ms+'ms cubic-bezier(.4,0,.2,1),opacity .2s';c.style.opacity=1;c.style.left=x+'px';c.style.top=y+'px';await tSleep(ms+40);}
-async function tClick(){const c=tCur();c.classList.remove('clk');void c.offsetWidth;c.classList.add('clk');await tSleep(400);}
+async function tMove(x,y,ms=650){if(tVite())return;const c=tCur();c.style.transition='left '+ms+'ms cubic-bezier(.4,0,.2,1),top '+ms+'ms cubic-bezier(.4,0,.2,1),opacity .2s';c.style.opacity=1;c.style.left=x+'px';c.style.top=y+'px';await tSleep(ms+40);}
+async function tClick(){if(tVite())return;const c=tCur();c.classList.remove('clk');void c.offsetWidth;c.classList.add('clk');await tSleep(400);}
 const tPos=q=>{const e=typeof q==='string'?$(q):q;if(!e)return null;const r=e.getBoundingClientRect();return r.width?[r.left+r.width/2,r.top+r.height/2]:null;};
 const tW2s=(x,y)=>[(x-view.cx)*view.k+W/2,Hh/2-(y-view.cy)*view.k];
 async function tBuilding(){if(TS.s>=0)return TS.s;let wx,wy;
@@ -46,16 +49,18 @@ async function tPose(tok,card=true){const s=await tBuilding();if(s<0||tok!==TS.t
  if(card&&!(tOnSel()&&CARDM==='p')){sel=s;await showCard(s,true);draw();}else if(!card&&cardFor!==-1){await showCard(-1);sel=s;draw();}
  if(tok!==TS.tok)return -1;await tZoom(card?1:0);return s;}
 const tParcelBox=()=>{if(!PSEL||!PSEL.rs)return null;let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of PSEL.rs)for(let i=0;i<r.length;i+=2){a=Math.min(a,r[i]);b=Math.min(b,r[i+1]);c=Math.max(c,r[i]);d=Math.max(d,r[i+1]);}return [a,b,c,d];};
-/* coupe du tutoriel : parallèle à la coupe de façade sur la rue La Fayette, décalée vers l'ouest pour passer par le pan en biais de la façade ;
-   elle part du trottoir d'en face et s'arrête au fond de la parcelle ; la profondeur de vue (bande) est réduite pour rester dans la parcelle */
-const TCUT_D=3.5;
+/* coupe du tutoriel : parallèle à la coupe de façade sur la rue La Fayette, poussée à l'est de la parcelle, à TCUT_D mètres de sa limite est ;
+   elle part du trottoir d'en face et s'arrête au fond de la parcelle ; on regarde vers l'ouest, la profondeur de vue (bande) couvre la parcelle sans en sortir */
+const TCUT_D=1;
 async function tCut(){if(TS.cut)return TS.cut;const s=TS.s;let F=[];try{F=await facadeCuts(s);}catch(e){}
  const sy=c=>(c.A[1]-c.B[1])/Math.hypot(c.A[0]-c.B[0],c.A[1]-c.B[1]);F.sort((p,q)=>sy(p)-sy(q));const F2=F.filter(c=>sy(c)<sy(F[0])+.5).sort((p,q)=>p.L-q.L);
  let {A,B}=F2[0]||F[0]||tCutLine(s),dep=null;
  const P=PSEL&&PSEL.S.includes(s)?PSEL:await parcelOfB(s).catch(()=>null);
- if(P&&P.rs){let ux=B[0]-A[0],uy=B[1]-A[1];const L=Math.hypot(ux,uy)||1;ux/=L;uy/=L;let nx=-uy,ny=ux;if(nx>0){nx=-nx;ny=-ny;}
+ if(P&&P.rs){let ux=B[0]-A[0],uy=B[1]-A[1];const L=Math.hypot(ux,uy)||1;ux/=L;uy/=L;let nx=-uy,ny=ux;if(nx<0){nx=-nx;ny=-ny;}
   const run=D=>{const a=[A[0]+nx*D,A[1]+ny*D];let t0=null,t1=null;for(let t=0;t<=L+60;t+=.25){if(pip(P.rs,a[0]+ux*t,a[1]+uy*t)){if(t0==null)t0=t;t1=t;}else if(t0!=null)break;}return t0==null?null:{a,t0,t1};};
-  let R=null;for(const D of [TCUT_D,TCUT_D-1.5,0]){R=run(D);if(R&&R.t1-R.t0>8)break;}
+  /* le plus à l'est possible : dernier décalage où le trait traverse encore la parcelle sur presque toute sa profondeur, puis TCUT_D de retrait */
+  const R0=run(0);let Dm=0;if(R0)for(let D=.25;D<40;D+=.25){const r=run(D);if(!r||r.t1-r.t0<.85*(R0.t1-R0.t0))break;Dm=D;}
+  const R=run(Math.max(0,Dm-TCUT_D))||R0;
   if(R){A=R.a;B=[A[0]+ux*(R.t1-.3),A[1]+uy*(R.t1-.3)];
    /* profondeur de vue : on regarde à gauche du trait (de A vers A') ; la plus grande bande qui reste dans la parcelle au droit de l'immeuble */
    const lx_=-uy,ly_=ux;let dm=20;for(let t=R.t0+2;t<=R.t1-2;t+=2){let d=0;while(d<20&&pip(P.rs,A[0]+ux*t+lx_*(d+.5),A[1]+uy*t+ly_*(d+.5)))d+=.5;dm=Math.min(dm,d);}dep=Math.max(3,Math.round(dm));}}
@@ -70,7 +75,7 @@ const tSunEt=()=>{const d=tSunD();return tMin()?0:getComputedStyle(d).display===
 const tSunQ=()=>[$('#tog'),$('#advw'),tSunD().querySelector('summary'),$('#sunOn').closest('label'),$('#sunA')][tSunEt()];
 const TUTO=[
  {h:'Trouver un immeuble',ok:'Quatre critères, cinq immeubles dans tout Paris, une adresse : 65 bis rue La Fayette.',
-  pre:async tok=>{await tBuilding();tSunOff();tCutOff();},
+  pre:async tok=>{await tBuilding();tSunOff();tCutOff();if(ZFICHE)zoneClose();if(cardFor!==-1){await showCard(-1);sel=-1;draw();}},   /* une fiche déjà ouverte masquerait la recherche (téléphone) */
   G:[{p:()=>tMin()?'Ouvrez le volet « Calques », puis « Rechercher des immeubles par critères ».':'Cliquez « Rechercher des immeubles par critères ».',q:()=>tMin()?$('#tog'):$('#rco'),done:()=>!$('#rchw').hidden,
       act:async tok=>{await tSheet(true,tok);if(tok!==TS.tok)return;await tDo('#rco',tok);}},
      {p:'Choisissez l\'exemple « Bureaux d\'avant 1851 réhabilités depuis 2020 ».',q:tPret,done:()=>rcTexte()===TQ,act:async tok=>{await tDo(tPret,tok);}},
@@ -101,23 +106,22 @@ const TUTO=[
    const m=isMob(),y0=m?innerHeight*.28:70,y1=m?innerHeight-sheetH()-24:innerHeight-70,k=Math.min(m?4:5,(y1-y0-30)/(Math.abs(C.B[1]-C.A[1])||1)),sx=m?W/2:340+(W-340-422)/2,sy=(y0+y1)/2;
    await flyView(k,(C.A[0]+C.B[0])/2-(sx-W/2)/k,(C.A[1]+C.B[1])/2+(sy-Hh/2)/k,800);},
   G:[{p:'Cliquez l\'outil « Coupe ».',q:()=>$('#zc'),done:()=>!!XC||tCutVue(),act:async tok=>{await tDo('#zc',tok);}},
-     {p:()=>isMob()?'Tracez un trait du repère A au repère A\', ou touchez « Montre-moi ».':'Tracez un trait du repère A au repère A\', du trottoir d\'en face au fond de la parcelle.',guide:1,montre:()=>isMob(),done:()=>tCutVue(),
+     {p:()=>isMob()?'Tracez un trait du repère A au repère A\', ou touchez la flèche ›.':'Tracez un trait du repère A au repère A\', du trottoir d\'en face au fond de la parcelle.',guide:1,montre:()=>isMob(),done:()=>tCutVue(),
       act:async tok=>{const C=await tCut();if(tok!==TS.tok)return;if(!XC)$('#zc').click();const {A,B}=C;if(C.dep!=null&&TS.ld==null){TS.ld=LDg;LDg=C.dep;}XC={a:A,b:A,demo:1};const pa=tW2s(...A);await tMove(pa[0],pa[1],600);if(tok!==TS.tok)return;
        const t0=performance.now();await new Promise(r=>{const f=()=>{if(tok!==TS.tok||!XC)return r();const u=Math.min(1,(performance.now()-t0)/1300);XC.b=[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u];const q=tW2s(...XC.b),c=tCur();c.style.transition='none';c.style.left=q[0]+'px';c.style.top=q[1]+'px';draw();if(u<1)requestAnimationFrame(f);else r();};requestAnimationFrame(f);});
        if(tok!==TS.tok||!XC)return;XC.done=1;xMsg('Calcul de la coupe…');try{await cutShow(A,B);}catch(e){}XC=null;$('#zc').classList.remove('on');cv.style.cursor='';xMsg('');draw();}}]},
  {h:'Emporter le dossier',ok:'La fiche part en PDF, avec ses coupes sur rue ; le plan part en DXF, les synthèses en CSV.',
   pre:async tok=>{tRechOff();tSunOff();tCutOff();await tPose(tok,true);TS.pdf=0;const b=$('#pdfb');if(b)b.scrollIntoView({block:'nearest'});},
-  G:[{p:'Dans la fiche, cliquez « Exporter la fiche de la parcelle en PDF ».',q:()=>$('#pdfb'),done:()=>!!TS.pdf,act:async tok=>{const b=$('#pdfb');if(b){b.scrollIntoView({block:'nearest'});await tSleep(200);if(await tGo(b))await tClick();}TS.pdf=1;}}]},
- {h:'À vous',fin:1}];
+  G:[{p:'Dans la fiche, cliquez « Exporter la fiche de la parcelle en PDF ».',q:()=>$('#pdfb'),done:()=>!!TS.pdf,act:async tok=>{const b=$('#pdfb');if(b){b.scrollIntoView({block:'nearest'});await tSleep(200);if(await tGo(b))await tClick();}TS.pdf=1;}}]}];
 const tCutVue=()=>{const w=$('#cutw');return !!w&&!w.hidden;};
 document.addEventListener('click',e=>{if($('#tuw')&&e.target.closest&&e.target.closest('#pdfb'))TS.pdf=1;},true);
 function tuto(i0){if($('#tuw'))return;
  if(GPX){const w=document.createElement('div');w.id='tuw';w.setAttribute('role','dialog');w.innerHTML='<h4>Tutoriel</h4><p>Le tutoriel se déroule sur la carte de Paris, autour d\'un immeuble du 9e arrondissement.</p><div class="tub"><button class="tus" type="button">Fermer</button><span><a class="tuo" href="../?tuto=1">Ouvrir la carte de Paris</a></span></div>';document.body.append(w);Object.assign(w.style,{left:Math.max(12,(innerWidth-w.offsetWidth)/2)+'px',top:'70px'});w.querySelector('.tus').onclick=()=>w.remove();return;}
- let i=0,g=0,fait=false,busy=false,timer=null;try{const v=+localStorage.getItem('pg_tuto_i');if(i0==null&&v>0&&v<TUTO.length-1)i=v;}catch(e){}if(i0!=null)i=i0;
+ let i=0,g=0,fait=false,busy=false,timer=null;try{const v=+localStorage.getItem('pg_tuto_i');if(i0==null&&v>0&&v<TUTO.length)i=v;}catch(e){}if(i0!=null)i=i0;
  const hl=document.createElement('div'),w=document.createElement('div'),ga=document.createElement('div'),gb=document.createElement('div');hl.id='tuhl';w.id='tuw';ga.className=gb.className='tugp';ga.textContent='A';gb.textContent='A\'';document.body.append(ga,gb);w.setAttribute('role','dialog');w.setAttribute('aria-label','Tutoriel');document.body.append(hl,w);document.body.classList.add('tuon');TS.tok++;
  const kd=e=>{if(e.key==='Escape'&&!tCutVue()&&$('#rchw').hidden)end();};addEventListener('keydown',kd);
- const garde=()=>{try{localStorage.setItem('pg_tuto','1');localStorage.setItem('pg_tuto_i',String(i>=TUTO.length-1?0:i));}catch(e){}};
- function end(){TS.tok++;clearInterval(timer);removeEventListener('resize',place);removeEventListener('keydown',kd);w.remove();hl.remove();ga.remove();gb.remove();document.body.classList.remove('tuon');if(TCUR)TCUR.style.opacity=0;tCleanStep();if(TS.ld!=null){LDg=TS.ld;TS.ld=null;}garde();}
+ const garde=fini=>{try{localStorage.setItem('pg_tuto','1');localStorage.setItem('pg_tuto_i',String(fini?0:i));}catch(e){}};
+ function end(fini){TS.tok++;clearInterval(timer);removeEventListener('resize',place);removeEventListener('keydown',kd);w.remove();hl.remove();ga.remove();gb.remove();document.body.classList.remove('tuon');if(TCUR)TCUR.style.opacity=0;tCleanStep();if(TS.ld!=null){LDg=TS.ld;TS.ld=null;}garde(fini===true);}
  const G_=()=>TUTO[i].G&&TUTO[i].G[g];
  const cible=()=>{const G=G_();if(!G||fait||!G.q||busy||tCutVue())return null;let r=G.q();if(!r)return null;if(r.getBoundingClientRect){const b=r.getBoundingClientRect();if(!b.width)return null;r=b;}return r;};
  function place(){const S=TUTO[i],r0=cible(),pd=5;let r=r0;
@@ -133,23 +137,19 @@ function tuto(i0){if($('#tuw'))return;
   else{x=(innerWidth-ww)/2;y=r.top-wh-M-pd>M?r.top-wh-M-pd:Math.min(innerHeight-wh-M,r.bottom+M+pd);}
   Object.assign(w.style,{left:Math.max(M,Math.min(x,innerWidth-ww-M))+'px',top:Math.max(M,y)+'px'});}
  const pastilles=()=>'<div class="tun">'+TUTO.map((S,k)=>'<button type="button" class="tud'+(k===i?' on':'')+'" data-k="'+k+'" title="'+S.h.replace(/"/g,'&quot;')+'" aria-label="Chapitre '+(k+1)+' : '+S.h.replace(/"/g,'&quot;')+'">'+(k+1)+'</button>').join('')+'<button type="button" class="tux" aria-label="Quitter le tutoriel" title="Quitter le tutoriel">✕</button></div>';
- function rendu(){const S=TUTO[i],G=G_();let h=pastilles()+'<h4>'+S.h+'</h4>';
-  if(S.fin){h+='<p>Vous savez chercher, lire, changer d\'échelle, couper et exporter. La suite dépend de vous :</p><div class="tuf">'
-    +'<button type="button" data-f="a"><b>Architecte</b> Exporter le plan de la parcelle en DXF</button><button type="button" data-f="p"><b>Promoteur</b> Chercher les marges sous le plafond du PLU</button><button type="button" data-f="h"><b>Habitant</b> Chercher mon adresse</button></div>'
-    +'<div class="tub"><button class="tul" type="button">Copier le lien de cet immeuble</button><span><button class="tup" type="button">Précédent</button><button class="tuo" type="button">Terminer</button></span></div>';}
-  else if(fait){h+='<p class="tuk"><i aria-hidden="true">✓</i> '+S.ok+'</p><div class="tub"><span></span><span>'+(i?'<button class="tup" type="button">Précédent</button>':'')+'<button class="tuo" type="button">Suivant</button></span></div>';}
-  else{const p=typeof G.p==='function'?G.p():G.p,mo=G.montre&&G.montre();
-   h+='<p><span class="tug">'+(g+1)+'/'+S.G.length+'</span> '+p+'</p><div class="tub"><button class="tus" type="button">Passer</button><span>'+(i&&!g?'<button class="tup" type="button">Précédent</button>':'')+'<button class="tum'+(mo?' tuo2':'')+'" type="button"'+(busy?' disabled':'')+'>Montre-moi</button></span></div>';}
+ function rendu(){const S=TUTO[i],G=G_(),der=i===TUTO.length-1;let h=pastilles()+'<h4>'+S.h+'</h4>';
+  if(fait)h+='<p class="tuk"><i aria-hidden="true">✓</i> '+S.ok+'</p>'+(der?'<p class="tue">Un projet sur cet immeuble ? <a href="'+CTA_URL+'&utm_medium=tutoriel" target="_blank" rel="noopener">Demander une étude de faisabilité</a></p>':'');
+  else h+='<p><span class="tug">'+(g+1)+'/'+S.G.length+'</span> '+(typeof G.p==='function'?G.p():G.p)+'</p>';
+  /* deux flèches pour les gestes du chapitre (‹ revient, › fait le geste à votre place), « Suivant » pour le chapitre suivant */
+  const mo=!fait&&G.montre&&G.montre();
+  h+='<div class="tub"><span class="tua"><button class="tup" type="button" aria-label="Geste précédent" title="Geste précédent"'+(busy||(fait?S.G.length:g)<1?' disabled':'')+'>‹</button>'
+   +'<button class="tum'+(mo?' tuo2':'')+'" type="button" aria-label="Geste suivant : le tutoriel le fait pour vous" title="Geste suivant : le tutoriel le fait pour vous"'+(busy||fait?' disabled':'')+'>›</button></span>'
+   +'<span><button class="tuo" type="button">'+(der?'Terminer':'Suivant')+'</button></span></div>';
   w.innerHTML=h;w.dataset.i=i;w.dataset.g=fait?'ok':g;
   w.querySelectorAll('.tud').forEach(b=>b.onclick=()=>aller(+b.dataset.k));w.querySelector('.tux').onclick=end;
-  const o=w.querySelector('.tuo'),pv=w.querySelector('.tup'),sk=w.querySelector('.tus'),mo=w.querySelector('.tum'),lk=w.querySelector('.tul');
-  if(o)o.onclick=()=>{if(S.fin)end();else aller(i+1);};if(pv)pv.onclick=()=>aller(i-1);if(sk)sk.onclick=()=>aller(i+1);if(mo)mo.onclick=montre;
-  if(lk)lk.onclick=async()=>{try{await navigator.clipboard.writeText(location.href);lk.textContent='Lien copié';}catch(e){prompt('Lien de cet immeuble :',location.href);}};
-  w.querySelectorAll('.tuf button').forEach(b=>b.onclick=()=>{const f=b.dataset.f;end();
-   if(f==='a'){const z=$('#zp');if(z)z.click();}
-   else if(f==='p'){tVolet(true);$('#rco').click();const e=[...document.querySelectorAll('#rchw .rcp button')].find(x=>/^Marge de sur/.test(x.textContent));if(e)e.click();}
-   else{showCard(-1);tVolet(true);const q=$('#q');q.value='';q.focus();}});
+  w.querySelector('.tuo').onclick=()=>{if(der)end(true);else aller(i+1);};w.querySelector('.tup').onclick=recul;w.querySelector('.tum').onclick=montre;
   place();}
+ function recul(){if(busy)return;const k=(fait?TUTO[i].G.length:g)-1;if(k>=0)aller(i,k);}
  async function montre(){const G=G_(),tok=TS.tok;if(!G||busy||fait)return;busy=true;rendu();try{await G.act(tok);}catch(e){}if(tok!==TS.tok)return;busy=false;if(TCUR)setTimeout(()=>{if(tok===TS.tok&&TCUR)TCUR.style.opacity=0;},700);if(!fait)rendu();}
  async function suite(tok){/* le geste est fait : court temps d'arrêt, puis geste suivant ou bilan du chapitre */
   const S=TUTO[i],G=G_();busy=true;hl.style.opacity=0;try{if(G.apres)await G.apres(tok);}catch(e){}if(tok!==TS.tok)return;busy=false;
@@ -158,10 +158,13 @@ function tuto(i0){if($('#tuw'))return;
  function veille(){clearInterval(timer);const tok=TS.tok;let n=0;timer=setInterval(()=>{if(tok!==TS.tok)return clearInterval(timer);const G=G_();
    if(G&&!fait&&!busy){let d=false;try{d=G.done();}catch(e){}if(d){suite(tok);return;}if(G.absent&&++n>6&&G.absent()){suite(tok);return;}if(typeof G.p==='function'){const p=w.querySelector('p');const t='<span class="tug">'+(g+1)+'/'+TUTO[i].G.length+'</span> '+G.p();if(p&&p.innerHTML!==t)p.innerHTML=t;}}
    place();},250);}
- async function aller(k){if(k<0||k>=TUTO.length)return;const tok=++TS.tok;i=k;g=0;fait=false;busy=true;tCleanStep();garde();const S=TUTO[i];rendu();w.classList.add('tuwait');
-  try{if(S.pre)await S.pre(tok);}catch(e){}if(tok!==TS.tok)return;busy=false;w.classList.remove('tuwait');
+ async function aller(k,g0=0){if(k<0||k>=TUTO.length)return;const tok=++TS.tok;i=k;g=g0;fait=false;busy=true;tCleanStep();garde();const S=TUTO[i];rendu();w.classList.add('tuwait');
+  try{if(S.pre)await S.pre(tok);}catch(e){}
+  /* retour en arrière : les gestes d'avant sont rejoués sans animation, pour retrouver l'écran tel qu'il était */
+  if(g0&&tok===TS.tok){TS.vite=tok;for(let j=0;j<g0&&tok===TS.tok;j++){const G=S.G[j];try{if(G.absent&&G.absent())continue;await G.act(tok);for(let n=0;n<60&&tok===TS.tok&&!G.done();n++)await tAtt(50);if(tok===TS.tok&&G.apres)await G.apres(tok);}catch(e){}}if(TS.vite===tok)TS.vite=0;if(TCUR)TCUR.style.opacity=0;}
+  if(tok!==TS.tok)return;busy=false;w.classList.remove('tuwait');
   if(S.G){while(g<S.G.length&&S.G[g].absent&&S.G[g].absent())g++;if(g>=S.G.length)fait=true;}
-  rendu();veille();const f=w.querySelector('.tuo,.tum');if(f&&!isMob())f.focus({preventScroll:true});}
+  rendu();veille();const f=w.querySelector('.tuo');if(f&&!isMob())f.focus({preventScroll:true});}
  TS.place=place;addEventListener('resize',place);aller(i);}
 $('#tutob').onclick=e=>{e.preventDefault();if(!$('#tuw'))tuto();};
 {let seen=false;try{seen=!!localStorage.getItem('pg_tuto');}catch(e){seen=true;}

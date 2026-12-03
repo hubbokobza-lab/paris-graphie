@@ -392,8 +392,7 @@ footer #ftb button[hidden]{display:none}
 #tuw .tun .tud.on{background:var(--hl);color:#111}#tuw .tun .tud:hover{background:var(--bg2)}#tuw .tun .tux{margin-left:auto;padding:2px 6px;color:var(--mute);font-size:var(--fs-m)}
 #tuw .tug{display:inline-block;font-size:var(--fs-xs);font-weight:700;color:var(--ink2);background:var(--soft);border-radius:9px;padding:0 7px;margin-right:4px}
 #tuw .tuk i{font-style:normal;font-weight:700;color:var(--ok)}
-#tuw .tum{border:1.5px solid var(--ink);color:var(--ink);font-weight:600}#tuw .tum.tuo2{background:var(--ink);color:var(--white)}#tuw .tum[disabled]{opacity:.45;cursor:default}
+#tuw .tum.tuo2{background:var(--ink);color:var(--white)}
 #tuw a.tuo{display:inline-block;padding:6px 12px;border-radius:4px;font-size:var(--fs-s);text-decoration:none}
-#tuw .tup{color:var(--ink2)}#tuw .tus{visibility:visible!important}#tuw .tul{color:var(--link);text-decoration:underline;padding-left:0}
-#tuw .tuf{display:grid;gap:6px;margin:0 0 12px}#tuw .tuf button{display:block;border:1px solid var(--line);background:var(--white);border-radius:6px;padding:8px 10px}#tuw .tuf button:hover{border-color:var(--ink2)}#tuw .tuf b{display:block;font-size:var(--fs-xs);letter-spacing:.04em;text-transform:uppercase;color:var(--ink2)}
+#tuw .tua{display:inline-flex;gap:6px}#tuw .tup,#tuw .tum{min-width:36px;padding:3px 0 5px;font-size:20px;line-height:1;text-align:center;border:1.5px solid var(--ink);color:var(--ink);border-radius:4px}#tuw .tup[disabled],#tuw .tum[disabled]{opacity:.3;cursor:default}#tuw .tue{margin-top:-4px}#tuw .tue a{color:var(--link);font-weight:600}
 .tugp{position:fixed;z-index:var(--z-tuto);width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:2.5px solid var(--hl);background:rgba(15,26,36,.72);color:#fff;font-weight:700;font-size:11px;line-height:19px;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s;box-sizing:border-box}
