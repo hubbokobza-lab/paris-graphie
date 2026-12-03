@@ -159,7 +159,11 @@ function cardModel(s,c){
   sec('bati','Bâtiment',h,items);}
  // 3. Usages, énergie et carbone
  {const B=D&&D.n&&D.n[s],RA=bdnbRows(s,B),K=D&&D.k&&D.k[s],EN=r=>/^(Murs|Toiture|DPE|Chauffage)/.test(r[0]),RE_=RA.filter(EN),R=RA.filter(r=>!EN(r));
-  {const h=RE_.map(r=>row(r[0],esc(String(r[1])))).join('')+'<div class="mot"><span class="k">Carbone d\'une reconstruction (ordre de grandeur) : </span>'+co2Txt(s)+'</div>';
+  {/* étiquettes énergie et climat en pastilles de couleur devant le texte (fenêtre seulement : le PDF garde le texte) */
+   const etq=v=>{const m=/^([A-G]) énergie, ([A-G?]) climat/.exec(v);if(!m)return esc(v);
+    const p=(l,C,t,cl)=>l==='?'?'':'<span class="etq'+(cl.includes(l)?' etq-c':'')+'" style="background:'+C[' ABCDEFG'.indexOf(l)]+'" title="'+t+' '+l+'">'+l+'</span>';
+    return p(m[1],DPE_COL,'Étiquette énergie','AG')+'énergie'+(m[2]==='?'?'':' · '+p(m[2],GES_COL,'Étiquette climat','EFG')+'climat')+esc(v.slice(m[0].length));};
+   const h=RE_.map(r=>row(r[0],/^DPE/.test(r[0])?etq(String(r[1])):esc(String(r[1])))).join('')+'<div class="mot"><span class="k">Carbone d\'une reconstruction (ordre de grandeur) : </span>'+co2Txt(s)+'</div>';
    sec('ener','Énergie et carbone',h,[...RE_.map(r=>it(r[0]+' : '+r[1],r[2])),it('Carbone d\'une reconstruction à neuf (ordre de grandeur) : '+co2Txt(s),'co2')]);}
   let h=R.map(r=>row(r[0],esc(String(r[1])))).join('');
   const items=R.map(r=>it(r[0]+' : '+r[1],r[2]));

@@ -371,3 +371,7 @@ footer #ftb button[hidden]{display:none}
 #cmpr{overflow-x:auto}#cmpr table{border-collapse:collapse;width:100%;font-size:var(--fs-s)}#cmpr th,#cmpr td{text-align:left;vertical-align:top;padding:5px 8px;border-bottom:1px solid var(--line)}
 #cmpr thead th{position:sticky;top:0;background:var(--bg);font-size:var(--fs-m);min-width:150px}#cmpr tbody th{font-weight:400;color:var(--ink2);min-width:190px;max-width:260px}
 #cmpr tr.df td{font-weight:700}#cmpr thead button{all:unset;cursor:pointer;color:var(--ink2);padding:0 4px}#cmpr .cmpn{display:inline-block;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;border:2px solid #ff5a3c;font-size:11px;font-weight:700;background:#fff;color:#0f1a24}
+
+/* étiquettes DPE (énergie, climat) de la fiche */
+.etq{display:inline-block;min-width:1.45em;padding:0 .4em 0 .35em;margin-right:4px;border-radius:3px 10px 10px 3px;font-weight:700;font-size:.92em;line-height:1.5;text-align:center;color:#14181c}
+.etq-c{color:#fff}
