@@ -143,6 +143,8 @@ Les changements visibles pour les utilisateurs de la carte et de l'API sont cons
 - `pipeline/` : les scripts (un module `step_*.py` par famille de données, `run.py` pour le registre des étapes, `engine.py` pour leur exécution, `smoke.py` pour le contrôle avant publication).
 - `static/` : la page (`page.html`, feuille de style et code dans `src/`, un fichier par domaine : socle, géométrie, critères, légende et panneau, WebGL, libellés, héliodon, interactions, fiche, calques superposés, exports, PDF vectoriel, coupe, DXF, recherche, fiche PDF, analyse et API, tutoriel ; assemblés dans l'ordre des noms par `pipeline/step_site.py`), méthodologie `methodes.json`, atlas historique calé, relief, fonds.
 - `tests/` : batterie de tests de bout en bout (`python tests/batterie.py <copie du site>`), lancée par le robot `.github/workflows/tests.yml` sur chaque demande de fusion.
+- Tests unitaires sans réseau : `node tests/calculs.mjs` (niveaux, surface de plancher, occupation, vacance des bureaux, marge sous le plafond du PLU) et `python tests/calculs.py` (encodage des flux de `data.json`).
+- Le JavaScript de la page est réduit par [esbuild](https://esbuild.github.io/) à la construction quand il est installé (le robot l'installe) ; sans lui, la page est publiée telle quelle. `PG_MIN=0` désactive la réduction.
 - `api-worker/` : l'API (Cloudflare Worker), sa configuration (`wrangler.toml`) et ses tests (`node api-worker/test.mjs`).
 - `gp/` : le Grand Paris (découpage des cartes et contours des communes dans `index/`, scripts de téléchargement et d'assemblage dans `scripts/`, règles de hauteur transcrites dans `regles/`).
 - [EXPLOITATION.md](EXPLOITATION.md) : que faire quand le robot échoue, comment revenir à une version précédente.
