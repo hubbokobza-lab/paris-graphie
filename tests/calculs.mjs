@@ -8,7 +8,7 @@ const a = L.findIndex(x => x.startsWith('const M2_SAL=')), b = L.findIndex(x => 
 if (a < 0 || b < a) throw new Error('bloc des calculs introuvable dans 03-criteres.js');
 const NOMS = 'area,HM,BN,BU,BL,BLP,BE,BT,TYP,OWN,PF,bbox,GARES,XTRA,SNE,SCL,NA,AN,RE,LPC,TFO,SNEK,SEF,HP,HX,ZBP,ZGV,ZGF';
 const code = 'const {' + NOMS + '}=D,nf=new Intl.NumberFormat("fr-FR");\n' + ligne('const nivEst=') + '\n' + ligne('const SPL=') + '\n'
-  + L.slice(a, b + 1).join('\n') + '\n' + ligne('const margeCl=') + '\nconst dh=margeCl;\nreturn {nivOf,SPL,SDPm,offSDP,occOf,vacOf,burOf,dh,YNOW};';
+  + L.slice(a, b + 1).join('\n') + '\n' + ligne('const margeLim=') + '\n' + ligne('const margeCl=') + '\nconst dh=margeCl;\nreturn {nivOf,SPL,SDPm,offSDP,occOf,vacOf,burOf,dh,YNOW};';
 // un immeuble (indice 0) : immeuble de bureaux de 500 m² d'emprise, 6 niveaux, 20 m, sans logement, propriétaire privé
 const immeuble = o => { const D = { area: [500], HM: [200], BN: [6], BU: [3], BL: [0], BE: [0], BT: [0], TYP: [0], OWN: [0], PF: [0], bbox: [0, 0, 10, 10],
   GARES: [], XTRA: [], SNE: [0], SCL: [0], NA: [1], AN: [1900], RE: [0], LPC: [0], TFO: [0], SNEK: [0], SEF: [0], HP: [0], HX: [200], ZBP: null, ZGV: null, ZGF: null };

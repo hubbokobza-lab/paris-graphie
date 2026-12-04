@@ -8,7 +8,16 @@ const ZO=S.zo,HP=S.hp,PF=S.pf,RS=S.rs,ARN=S.ar_n,TYP=S.ty||new Uint8Array(N),NCM
    plus basse du plafond et du sommet du gabarit ; un plafond de 25 m est sans effet le long d'un filet, dans la bande (UG.3.2.1). */
 const ZGV=S.gv||null,ZGF=S.gf||null;   /* Paris : sommet du gabarit-enveloppe sur voie (dm, 0 = non calculé) et présence d'un filet de couleur ; absents tant que la carte n'est pas recalculée */
 const ZBP=S.bp||null;   /* 1 + part (en %) de l'emprise à moins de 18 m d'une limite de voie ; 0 = non mesuré ; absent tant que la carte n'est pas recalculée */
-const margeCl=s=>{const h=HP[s];if(!h)return 0;if(ZBP&&!(ZBP[s]>50))return 0;let l=h;if(ZBP&&ZGV){const g=ZGV[s]/10;if(!g)return 0;l=ZGF&&ZGF[s]&&h===25?g:Math.min(h,g);}const m=l-HX[s]/10;return m<0?1:m<3?2:m<9?3:4;};
+const margeLim=s=>{const h=HP[s];if(!h)return 0;if(ZBP&&!(ZBP[s]>50))return 0;if(ZBP&&ZGV){const g=ZGV[s]/10;if(!g)return 0;return ZGF&&ZGF[s]&&h===25?g:Math.min(h,g);}return h;};   /* limite retenue (m), 0 = non calculé */
+const margeCl=s=>{const l=margeLim(s);if(!l)return 0;const m=l-HX[s]/10;return m<0?1:m<3?2:m<9?3:4;};
+/* Lignes de la fiche d'un bâtiment : plafond, puis gabarit sur voie et marge sous l'enveloppe quand la carte les connaît (mêmes chiffres que le calque).
+   row(k,v) : la fabrique de ligne de la fiche appelante. */
+function plafondHtml(s,row){const h=HP[s];if(!h)return '';const f1=v=>v.toFixed(1).replace('.',','),hx=HX[s]/10,ec=m=>m<0?'dépasse de '+f1(-m)+' m':'marge '+f1(m)+' m';
+ if(!(ZBP&&ZGV))return row('Plafond de hauteur du PLU',h+' m <span class="k">(hauteur max existante '+f1(hx)+' m, '+ec(h-hx)+', indicatif)</span>');
+ let o=row('Plafond de hauteur du PLU',h+' m <span class="k">(hauteur max existante '+f1(hx)+' m)</span>');const l=margeLim(s),g=ZGV[s]/10,fil=ZGF&&ZGF[s];
+ if(!l)return o+row('Marge sous l\'enveloppe du PLU','non calculée <span class="k">('+(ZBP[s]>50?'gabarit sur voie non calculé pour ce bâtiment':ZBP[s]?'bâtiment en retrait de la rue : moins de la moitié de son emprise est à moins de 18 m d\'une voie':'position par rapport à la rue non mesurée')+')</span>');
+ o+=row('Sommet du gabarit sur voie',f1(g)+' m <span class="k">('+(fil?'le long d\'un filet de couleur':'voie sans filet de couleur')+', indicatif)</span>');
+ return o+row('Marge sous l\'enveloppe du PLU',(l-hx<0?'dépasse de '+f1(hx-l)+' m':f1(l-hx)+' m')+' <span class="k">(enveloppe à '+f1(l)+' m : '+(fil&&h===25?'le sommet du gabarit, le plafond de 25 m ne jouant pas le long d\'un filet':g<h?'le gabarit sur voie, plus bas que le plafond':h<g?'le plafond, plus bas que le gabarit sur voie':'gabarit et plafond au même niveau')+' ; indicatif, ce n\'est pas un droit à surélever)</span>');}
 const TY_LAB=['Non renseigné','Logement collectif','Bâtiment mixte (logement et activité)','Tertiaire ou industriel','Logement individuel','Non déterminé'],TY_COL=['#3a4652','#66c2a5','#fee08b','#3288bd','#abdda4','#9a9aa8'];
 const COM_LAB=['Grand magasin','Alimentaire','Non alimentaire','Service commercial','Restauration','Local vacant','Autre local','Hôtel'],COM_COL=['#c77dff','#80ed99','#4cc9f0','#ffd166','#ff8c42','#e5e5e5','#9a9aa8','#ff4d6d'];
 const NA=S.n_adr,DN=S.dvf_n,DL=S.dvf_last,PM=S.pm2;

@@ -80,7 +80,7 @@ function urbHtml(s,U,pin){
  if(RS[s]===1)bd.push(['Carrières','#8a5a2b']);if(RS[s]===2)bd.push(['Gypse','#6b6b6b']);if(RS[s]===3)bd.push(['Zone inondable','#0077b6']);
  let o='<h3>Urbanisme et patrimoine</h3>';
  if(ZO[s])o+=row('Zone du PLU',ZL[ZO[s]]);
- if(HP[s]){const hx=HX[s]/10,m=HP[s]-hx;o+=row('Plafond de hauteur du PLU',HP[s]+' m <span class="k">(hauteur max existante '+hx.toFixed(1).replace('.',',')+' m, '+(m<0?'dépasse de '+(-m).toFixed(1).replace('.',',')+' m':'marge '+m.toFixed(1).replace('.',',')+' m')+', indicatif)</span>');}
+ o+=plafondHtml(s,row);
  if(bd.length)o+='<div class="up">'+bd.map(b=>'<span class="bdg" style="color:'+b[1]+'">'+esc(b[0])+'</span>').join('')+'</div>';
  if(ARN[s])o+=row('Fouilles archéologiques à moins de 40 m',ARN[s]);
  if(pin){const [lo,la]=bldLonLat(s),a=(u,x)=>'<div class="dm" style="margin:2px 0"><a href="'+u+'" target="_blank" rel="noopener">'+x+'</a></div>';
@@ -209,7 +209,7 @@ function cardModel(s,c){
  // 6. Urbanisme (PLU)
  {let h='',items=[];
   if(ZO[s]){h+=row('Zone du PLU',ZL[ZO[s]]);items.push(it('Zone du PLU : '+ZL[ZO[s]],'plu',OPD+'plub_zonage/'));}
-  if(HP[s]){const hx=HX[s]/10,m=HP[s]-hx;h+=row('Plafond de hauteur du PLU',HP[s]+' m <span class="k">(hauteur max existante '+hx.toFixed(1).replace('.',',')+' m, '+(m<0?'dépasse de '+(-m).toFixed(1).replace('.',',')+' m':'marge '+m.toFixed(1).replace('.',',')+' m')+', indicatif)</span>');
+  if(HP[s]){h+=plafondHtml(s,row);
    items.push(it('Plafond de hauteur du PLU : '+HP[s]+' m (hauteur maximale existante '+dm(HX[s])+' m ; comparaison indicative)','plu',OPD+'plub_hauteur/'));}
   h+=sub('Règles applicables')+(GPX?'':lk(REGL,'Règlement du PLU bioclimatique (texte, portail de la Ville de Paris)'))+lk(gpuUrl(lo,la),'Plan de zonage sur le Géoportail de l\'urbanisme, centré sur le bâtiment')+(GPX?'':lk(CARTO,'Cartographie des règles à l\'adresse (portail de la Ville de Paris)','saisir l\'adresse ou la parcelle'));
   items.push(it('Règlement du PLU bioclimatique (texte)','reg',REGL),it('Plan de zonage sur le Géoportail de l\'urbanisme, centré sur le bâtiment','gpu',gpuUrl(lo,la)),it('Cartographie des règles à l\'adresse : saisir l\'adresse ou la parcelle','reg',CARTO));
