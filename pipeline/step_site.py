@@ -61,6 +61,7 @@ def write_page(out):
         # Grand Paris : les fichiers figés de static/ (fond, relief, atlas, Mérimée, Vergue, Paris 1970) ne concernent que Paris
         if T.PARIS and not os.path.basename(f).startswith(('sources_', 'methodes')): shutil.copy(f, out)
     for f in ASSETS: shutil.copy(os.path.join(STATIC, f), out)
+    split(out)      # d1.json et d2.json (chargement en deux temps), toujours tirés du data.json publié
     import hashlib
     h = hashlib.sha1()
     for f in sorted(os.listdir(out)):
@@ -159,6 +160,7 @@ def grand_paris(site, out):
 def page_carte(d):
     """Page et fichiers statiques d'une carte du Grand Paris déjà calculée (même page que Paris, données du dossier)."""
     for f in ASSETS: shutil.copy(os.path.join(STATIC, f), d)
+    split(d)
     import hashlib
     h = hashlib.sha1()
     for f in sorted(os.listdir(d)):

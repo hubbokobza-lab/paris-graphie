@@ -130,6 +130,13 @@ with sync_playwright() as p:
  ok(pg.is_visible('#acc'),'accueil affiché');pg.type('#accq','65 bis rue la');pg.wait_for_timeout(1500)
  ok(not pg.is_visible('#acc') and pg.evaluate("document.querySelector('#q').value").startswith('65 bis'),'accueil : la saisie passe à la recherche')
  pg.goto(URL);pg.wait_for_function("!!(window.parisGraphie&&document.querySelector('#crit details.lsec'))",timeout=90000);pg.wait_for_timeout(1000)
+ # chargement en deux temps : la carte se voit sous un voile, aucun geste ne passe, puis la synthèse demandée par le lien est complète
+ pg.goto(URL+'?z=a9&d2lent=15000');pg.wait_for_function("!!(window.__pgT&&window.__pgT.carte)",timeout=90000);pg.wait_for_timeout(300)
+ ok(pg.evaluate("document.querySelector('#load').classList.contains('voile')&&document.querySelector('#panel').inert&&!window.__pgT.d2"),'deux temps : carte affichée sous le voile avant les critères')
+ pg.mouse.click(760,420);pg.wait_for_timeout(400);ok(pg.evaluate("document.querySelector('#card').hidden"),'deux temps : clic sans effet pendant le chargement')
+ pg.wait_for_function("!!window.__pgT.fin",timeout=60000);pg.wait_for_timeout(3000)
+ ok(pg.evaluate("getComputedStyle(document.querySelector('#load')).display==='none'&&!document.querySelector('#panel').inert&&/tiquettes DPE/.test(document.querySelector('#cb').innerText)"),'deux temps : synthèse complète une fois les critères arrivés')
+ pg.goto(URL);pg.wait_for_function("!!(window.parisGraphie&&document.querySelector('#crit details.lsec'))",timeout=90000);pg.wait_for_timeout(1000)
  # tutoriel
  tuto(pg,'ordinateur')
  pg.close()

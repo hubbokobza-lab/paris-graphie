@@ -38,6 +38,8 @@ function setCrit(c){
  const pb=document.querySelector('#crit button[aria-pressed=true]');if(pb)pb.after($('#legWrap'));markLegend();
  recolor();
 }
+/* arrivée de d2.json (01-socle.js) : les classes calculées sur des flux encore vides sont oubliées, la légende et les couleurs refaites */
+function donnees2(){for(const c of CRIT)c.k=null;for(const k in QCACHE)delete QCACHE[k];buildLegend();markLegend();recolor();draw();}
 const NOHIST=new Set(['neu','yr','typ','usg','bur','mur','toit','rc','cvp','pro','sa','zo','arr','rs']);
 
 // ---------- mini-carte des quartiers : une statistique par quartier administratif, pour les critères où l'agrégat a du sens

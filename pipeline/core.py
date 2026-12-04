@@ -147,6 +147,7 @@ class State:
         for a, v in self.arr.items():
             open(os.path.join(d, 'arr_%02d.json' % a), 'wb').write(gzip.compress(json.dumps(v, ensure_ascii=False, separators=(',', ':')).encode(), 9))
         for name, b in self.files.items(): open(os.path.join(d, name), 'wb').write(b)
+        split(d)
 
     @property
     def N(self): return int(self.H['n'])
@@ -171,6 +172,31 @@ class State:
     def geo(self):
         if self._geo is None: self._geo = Geo(self)
         return self._geo
+
+# Chargement de la page en deux temps : d1.json porte ce qu'il faut pour dessiner la carte (géométrie, hauteurs, époque),
+# d2.json tous les autres flux, que la page lit en arrière-plan. Les deux sont tirés de data.json, qui reste le fichier de
+# référence (chaîne, API, ArchiCAD) ; la page se rabat sur data.json quand d1.json manque.
+D1 = ('rl', 'ab', 'dl', 'nr', 'h_med', 'h_max', 'arr', 'zg', 'an_const', 'per')
+
+def split(d):
+    """Écrit d1.json et d2.json à partir du data.json du dossier d. Compression sans date : mêmes données, mêmes octets
+    (la version des données dans les URL de la page ne change pas d'une publication à l'autre)."""
+    p = os.path.join(d, 'data.json')
+    if not os.path.exists(p): return False
+    raw = gzip.decompress(open(p, 'rb').read())
+    hl = struct.unpack('<I', raw[:4])[0]; H = json.loads(raw[4:4 + hl]); o = 4 + hl
+    SZ = {'B': 1, 'H': 2, 'h': 2, 'I': 4}
+    A, B = [], []
+    for e in H.pop('streams'):
+        n = e[2] * SZ[e[1]]
+        (A if e[0] in D1 else B).append((e, raw[o:o + n])); o += n
+    assert o == len(raw), 'data.json : longueur inattendue'
+    def ecrit(nom, h, L):
+        hj = json.dumps(dict(h, streams=[e for e, _ in L])).encode()
+        open(os.path.join(d, nom), 'wb').write(gzip.compress(struct.pack('<I', len(hj)) + hj + b''.join(b for _, b in L), 9, mtime=0))
+    ecrit('d1.json', dict(H, suite=[e for e, _ in B]), A)
+    ecrit('d2.json', {}, B)
+    return True
 
 def build_poly(rings):
     """Anneaux triés par aire décroissante : un anneau contenu dans un nombre impair d'anneaux plus grands est une cour,

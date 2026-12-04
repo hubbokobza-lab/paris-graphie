@@ -31,4 +31,24 @@ if p.tolist() != [8, 2, 0, 7, 0]: k2 += 1; print('ÉCHEC répartition, cas d\'é
 m += 1
 print('%d/%d répartitions exactes' % (m - k2, m))
 ko += k2
+# chargement en deux temps : d1.json et d2.json redonnent exactement les flux de data.json, deux fois de suite les mêmes octets
+import gzip, json, struct, tempfile, os, hashlib
+def lire(p):
+    raw = gzip.decompress(open(p, 'rb').read()); hl = struct.unpack('<I', raw[:4])[0]; H = json.loads(raw[4:4 + hl]); o = 4 + hl; F = {}
+    for k, t, n, *c in H['streams']:
+        a = core.decode(raw, o, t, n, c[0] if c else ''); o += a.nbytes; F[k] = a
+    return H, F
+with tempfile.TemporaryDirectory() as d:
+    F0 = {'rl': ('I', rng.integers(0, 9999, 40)), 'dl': ('h', rng.integers(-300, 300, 900)), 'h_med': ('H', rng.integers(0, 600, 30)),
+          'bd': ('B', rng.integers(0, 8, 30)), 'pm2': ('H', rng.integers(0, 20000, 30)), 'own_n': ('I', rng.integers(0, 70000, 30))}
+    E = [(k, t, len(a)) + core.encode(np.asarray(a).astype(np.dtype(core.DT[t])), t) for k, (t, a) in F0.items()]
+    hj = json.dumps({'n': 30, 'q': 10, 'streams': [[k, t, n] + ([c] if c else []) for k, t, n, c, _ in E]}).encode()
+    open(os.path.join(d, 'data.json'), 'wb').write(gzip.compress(struct.pack('<I', len(hj)) + hj + b''.join(e[4] for e in E), 9))
+    core.split(d); e1 = [hashlib.md5(open(os.path.join(d, f), 'rb').read()).hexdigest() for f in ('d1.json', 'd2.json')]
+    core.split(d); e2 = [hashlib.md5(open(os.path.join(d, f), 'rb').read()).hexdigest() for f in ('d1.json', 'd2.json')]
+    H0, A0 = lire(os.path.join(d, 'data.json')); H1, A1 = lire(os.path.join(d, 'd1.json')); H2, A2 = lire(os.path.join(d, 'd2.json'))
+    bon = (e1 == e2 and set(A1) == {'rl', 'dl', 'h_med'} and set(A2) == {'bd', 'pm2', 'own_n'} and H1['n'] == 30 and H1['q'] == 10
+           and [e[0] for e in H1['suite']] == list(A2) and all(np.array_equal(A0[k], dict(A1, **A2)[k]) for k in A0))
+    print('découpage en deux temps :', 'exact' if bon else 'ÉCHEC')
+    if not bon: ko += 1
 sys.exit(1 if ko else 0)

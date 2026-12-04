@@ -178,6 +178,14 @@ function tuto(i0){if($('#tuw'))return;
  TS.place=place;addEventListener('resize',place);aller(i);}
 $('#tutob').onclick=e=>{e.preventDefault();if(!$('#tuw'))tuto();};
 {let seen=false;try{seen=!!localStorage.getItem('pg_tuto');}catch(e){seen=true;}
- if(/[?&]tuto=1/.test(location.search))setTimeout(()=>{if(!$('#tuw'))tuto(0);},900);
- else if(!seen&&!ESSAI&&!/[?&](adresses|embed|z|r|rv)=/.test(location.search)&&!navigator.webdriver)setTimeout(()=>{if(!$('#tuw'))tuto();},900);}
-$('#load').style.display='none';
+ if(/[?&]tuto=1/.test(location.search))apres2(()=>setTimeout(()=>{if(!$('#tuw'))tuto(0);},900));
+ else if(!seen&&!ESSAI&&!/[?&](adresses|embed|z|r|rv)=/.test(location.search)&&!navigator.webdriver)apres2(()=>setTimeout(()=>{if(!$('#tuw'))tuto();},900));}
+/* fin du démarrage. Données complètes : l'écran de chargement s'efface. Sinon (d2.json encore en route) il devient un voile :
+   la carte se voit, mais aucun geste ni aucune touche n'atteint la page tant que les critères ne sont pas tous là. */
+PGT.carte=performance.now();
+if(D2OK)$('#load').style.display='none';
+else{const L=$('#load'),I=[...document.body.children].filter(e=>e!==L&&e.id!=='acc'&&e.tagName!=='SCRIPT'&&!e.inert);
+ L.classList.add('voile');$('#loadmsg').textContent='Chargement des critères…';$('#loadbar').style.width='95%';I.forEach(e=>e.inert=true);draw();
+ const fin=()=>{I.forEach(e=>e.inert=false);L.style.display='none';L.classList.remove('voile');};
+ apres2(()=>{donnees2();fin();PGT.fin=performance.now();});
+ P2.catch(e=>{I.forEach(x=>x.inert=false);L.classList.remove('voile');fail('Impossible de charger toutes les données ('+e.message+'). Rechargez la page.');});}

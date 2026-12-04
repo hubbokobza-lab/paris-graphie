@@ -458,6 +458,7 @@ def ajouter_calque(site, oid, objets, kind='poly'):
     H = json.loads(b[4:4 + n]); assert H.get('carte') == T.CODE, 'PG_CARTE ne correspond pas à ' + site
     H['ov'] = sorted(set(H.get('ov', [])) | {oid}); hj = json.dumps(H).encode()
     open(p, 'wb').write(gzip.compress(struct.pack('<I', len(hj)) + hj + b[4 + n:], 9))
+    import core; core.split(site)      # d1.json porte le même en-tête
 
 
 # ---------- trottoirs estimés : domaine non cadastré, moins la chaussée de la BD TOPO, à 10 m au plus du bord de chaussée ----------

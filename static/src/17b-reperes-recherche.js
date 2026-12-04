@@ -135,6 +135,6 @@ const RC_PRETS=[
  /* recherche reçue par un lien : ?r=… (et ?rv= pour la vue) */
  {const P=new URLSearchParams(location.search),t=P.get('r'),v=(P.get('rv')||'').split(',').map(Number);
   if(t||v.length===4){RQ.conds=rcLire(t);if(v.length===4&&v.every(isFinite)){RQ.vue=v;$('#rcvu').checked=true;}
-   setTimeout(()=>{rendre();if(RES.M&&RES.n){appliquer(false);if(RQ.vue){view.cx=(v[0]+v[2])/2;view.cy=(v[1]+v[3])/2;draw();}}else box.hidden=false;},400);}}
+   apres2(()=>setTimeout(()=>{rendre();if(RES.M&&RES.n){appliquer(false);if(RQ.vue){view.cx=(v[0]+v[2])/2;view.cy=(v[1]+v[3])/2;draw();}}else box.hidden=false;},400));}}
  window.parisGraphie.recherche=t=>{RQ.conds=rcLire(t);rendre();appliquer(false);return {immeubles:RES.n,lien:rcUrl()};};
 }
