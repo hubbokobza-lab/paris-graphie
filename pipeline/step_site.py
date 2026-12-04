@@ -74,7 +74,70 @@ def write_page(out):
     open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nAllow: /\nDisallow: /arr_\nSitemap: %ssitemap.xml\n' % SITE_URL)
     today = time.strftime('%Y-%m-%d')
     urls = [SITE_URL, SITE_URL + 'llms.txt', SITE_URL + 'mentions-legales.html'] + ([SITE_URL + 'api/'] if os.path.isdir(os.path.join(out, 'api')) else [])
+    urls += [SITE_URL + d + '/' for d in pages_arr(out)]
     open(os.path.join(out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join('<url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (u, today) for u in urls) + '</urlset>\n')
+
+def arr_nom(k): return '%d%s' % (k, 'er' if k == 1 else 'e')
+
+def pages_arr(out):
+    """Une page légère par arrondissement de Paris (paris-1er/ … paris-20e/), lisible sans JavaScript et sans charger la carte :
+    quelques chiffres tirés de data.json, calculés comme la synthèse d'un périmètre de la carte (static/src/09c-ariane.js),
+    et un lien qui ouvre la carte sur cette synthèse (?z=a<n>). Rend la liste des dossiers écrits (plan du site)."""
+    import numpy as np
+    from core import State
+    if not os.path.exists(os.path.join(out, 'data.json')): return []
+    st = State(out)
+    need = ('arr', 'an_const', 'h_med', 'pm2', 'dvf_n')
+    if any(k not in st.S for k in need): return []
+    arr, an, hm, pm, dn = (st.s(k) for k in need)
+    med = lambda v: int(np.sort(v)[len(v) >> 1]) if len(v) else None        # même médiane que la page (élément du milieu)
+    nf = lambda n: format(int(n), ',').replace(',', ' ')
+    today = time.strftime('%d/%m/%Y')
+    noms = [(k, 'paris-' + arr_nom(k)) for k in range(1, 21)]
+    liens = ' · '.join('<a href="../%s/">%s</a>' % (d, arr_nom(k)) for k, d in noms)
+    css = (':root{color-scheme:light dark}body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;color:light-dark(#1A486A,#e8ecef);background:light-dark(#F9FAFB,#0f1a24)}'
+           'main{max-width:720px;margin:0 auto;padding:40px 20px 64px}h1{font-size:28px;line-height:1.2;margin:0 0 8px;text-wrap:balance}h2{font-size:18px;margin:32px 0 8px}'
+           'p,ul{margin:0 0 12px}ul{padding-left:20px}a{color:inherit}.k{opacity:.75;font-size:14px}'
+           '.go{display:inline-block;margin:8px 0 4px;padding:10px 18px;border-radius:8px;background:#1A486A;color:#fff;text-decoration:none;font-weight:600}'
+           'dl{display:grid;grid-template-columns:1fr auto;gap:6px 24px;margin:0 0 12px}dt{opacity:.8}dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}')
+    done = []
+    for k, d in noms:
+        m = arr == k
+        n = int(m.sum())
+        if not n: continue
+        nom = '%s arrondissement de Paris' % arr_nom(k)
+        R = [('Bâtiments', nf(n))]
+        v = med(an[m & (an > 1000)])
+        if v: R.append(('Année de construction médiane', str(v)))
+        v = med(hm[m & (hm > 0)])
+        if v: R.append(('Hauteur médiane des immeubles', ('%.1f m' % (v / 10)).replace('.', ',')))
+        pv = pm[m & (pm > 0)]
+        if len(pv) >= 10:
+            R.append(('Prix médian au m² des logements, 5 dernières années (DVF)', nf(round(med(pv) / 100) * 100) + ' €/m²'))
+            R.append(('Immeubles avec un prix au m²', nf(len(pv))))
+        R.append(('Immeubles avec au moins une mutation en 5 ans (DVF)', '%s (%d %%)' % (nf((dn[m] > 0).sum()), round(100 * (dn[m] > 0).sum() / n))))
+        url = SITE_URL + d + '/'
+        titre = 'Immeubles du %s : âge, hauteur, prix, PLU' % nom
+        desc = ('Les %s bâtiments du %s en données ouvertes : âge du bâti, hauteur, prix au m² (DVF), DPE, PLU, patrimoine. Carte interactive, fiche PDF par immeuble.' % (nf(n), nom)).replace(' ', ' ')
+        ld = {'@context': 'https://schema.org', '@type': 'WebPage', 'url': url, 'name': titre, 'description': desc, 'inLanguage': 'fr',
+              'isPartOf': {'@type': 'WebSite', 'name': 'Paris-graphie', 'url': SITE_URL},
+              'about': {'@type': 'AdministrativeArea', 'name': nom}, 'publisher': {'@type': 'Organization', 'name': 'Bouchaud Architectes', 'url': 'https://www.bouchaudarchitectes.com/'}}
+        t = ('<!doctype html>\n<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n'
+             '<title>%s · Paris-graphie</title>\n<meta name="description" content="%s">\n<link rel="canonical" href="%s">\n'
+             '<meta property="og:type" content="website"><meta property="og:url" content="%s"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:image" content="%spartage.jpg">\n'
+             '<link rel="icon" href="../favicon.svg" type="image/svg+xml">\n<script type="application/ld+json">%s</script>\n<style>%s</style></head><body><main>\n'
+             '<p class="k"><a href="../">Paris-graphie</a> · Bouchaud Architectes</p>\n<h1>Immeubles du %s</h1>\n'
+             '<p>Chaque immeuble du %s sur une carte, à partir de données ouvertes : âge du bâti, hauteur, usages, DPE, patrimoine protégé, zonage et règles de hauteur du PLU, autorisations d\'urbanisme, ventes (DVF). Fiche PDF par immeuble, coupes, export de plans.</p>\n'
+             '<p><a class="go" href="../?z=a%d">Ouvrir la carte du %s</a></p>\n<h2>En chiffres</h2>\n<dl>%s</dl>\n'
+             '<p class="k">Chiffres du %s, calculés sur les bâtiments de la carte. Médianes par bâtiment ou par immeuble ; le prix est la médiane des prix médians par immeuble, pas celle des ventes. Sources : Apur, DGFiP (DVF), Ville de Paris ; détail dans <a href="../">la carte</a>, « Sources et licences » et « Méthodes de calcul ».</p>\n'
+             '<h2>Autres arrondissements</h2>\n<p>%s</p>\n<p class="k"><a href="../92/">Hauts-de-Seine</a> · <a href="../93/">Seine-Saint-Denis</a> · <a href="../94/">Val-de-Marne</a> · <a href="../mentions-legales.html">Mentions légales</a></p>\n'
+             '</main></body></html>\n') % (titre, desc, url, url, titre, desc, SITE_URL, json.dumps(ld, ensure_ascii=False, separators=(',', ':')), css,
+                                           nom, nom, k, arr_nom(k), ''.join('<dt>%s</dt><dd>%s</dd>' % r for r in R), today, liens)
+        os.makedirs(os.path.join(out, d), exist_ok=True)
+        open(os.path.join(out, d, 'index.html'), 'w', encoding='utf-8').write(t)
+        done.append(d)
+    log('pages par arrondissement :', len(done))
+    return done
 
 CARTES_GP = ('92', '93', '94')
 

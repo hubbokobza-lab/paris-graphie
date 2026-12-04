@@ -186,6 +186,7 @@ window.parisGraphie={analyse,toCsv,bldRow,dumpStreets,sources:srcAll};
  if(P.get('adresses')){$('#alt').value=P.get('adresses').split('|').slice(0,50).join('\n');   /* liste venue d'un lien : 50 adresses au plus */box.hidden=false;run();}
  if(P.get('c')){const c=CRIT.find(x=>x.id===P.get('c'));if(c)setTimeout(()=>{setCrit(c);const b=document.querySelector('#scroll button[data-id="'+c.id+'"]');const d=b&&b.closest('details.lsec');if(d)d.open=true;},250);}
  if(P.get('coupe')){const v=P.get('coupe').split(',').map(Number);if(v.length>=4&&v.slice(0,4).every(isFinite)){if(isFinite(v[4])&&v[4]>0)LDg=Math.min(DMAX,Math.max(.1,v[4]));const A=llToW(v[0],v[1]),B=llToW(v[2],v[3]);setTimeout(()=>{goTo({t:'',x:A[0]+B[0],y:A[1]+B[1],k:6});cutShow(A,B).catch(()=>{});},700);}}
+ if(/^a\d+$/.test(P.get('z')||'')){const n=+P.get('z').slice(1);let e=0;const go=()=>{if(!BASE){if(e++<60)setTimeout(go,250);return;}const i=BASE.a.findIndex(z=>+z.n===n);if(i>=0)showZone('a',i);};setTimeout(go,400);}   /* lien d'une page d'arrondissement (paris-9e/) : ouvre la synthèse du périmètre */
  if(P.get('b')){const [lo,la]=P.get('b').split(',').map(Number);if(isFinite(lo)&&isFinite(la)){const [x,y]=llToW(lo,la);setTimeout(()=>goTo({t:'',x:x*2,y:y*2,k:7}),300);}}
 }
 new ResizeObserver(()=>{const first=W===1;resize();if(first)fit();draw();}).observe(cv);

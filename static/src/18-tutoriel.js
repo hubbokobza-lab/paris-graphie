@@ -179,5 +179,5 @@ function tuto(i0){if($('#tuw'))return;
 $('#tutob').onclick=e=>{e.preventDefault();if(!$('#tuw'))tuto();};
 {let seen=false;try{seen=!!localStorage.getItem('pg_tuto');}catch(e){seen=true;}
  if(/[?&]tuto=1/.test(location.search))setTimeout(()=>{if(!$('#tuw'))tuto(0);},900);
- else if(!seen&&!ESSAI&&!/[?&](adresses|embed|r|rv)=/.test(location.search)&&!navigator.webdriver)setTimeout(()=>{if(!$('#tuw'))tuto();},900);}
+ else if(!seen&&!ESSAI&&!/[?&](adresses|embed|z|r|rv)=/.test(location.search)&&!navigator.webdriver)setTimeout(()=>{if(!$('#tuw'))tuto();},900);}
 $('#load').style.display='none';
