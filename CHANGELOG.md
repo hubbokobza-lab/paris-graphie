@@ -8,6 +8,10 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ## 2026-12-04
 
+### Ajouté
+- **Calque « Places de stationnement sur voie »** (Paris). Emprise de chaque emplacement relevé par la Ville de Paris, coloré selon son régime : payant mixte ou rotatif, livraison, GIG-GIC, vélos, deux-roues motorisés, recharge électrique, véhicules partagés, autocars, gratuit, autres. Au survol : régime, nombre de places, disposition. Mis à jour chaque mois ; relevé non exhaustif, à vérifier sur place.
+- **Fiche : « Qui contacter à la Direction de l'urbanisme »** (Paris). La Ville ne publie pas le nom de l'instructeur d'une adresse ; la fiche donne les entrées officielles : rendez-vous avec un instructeur, Bureau accueil et service à l'usager (BASU), dépôt et suivi en ligne.
+
 ### Modifié
 - **Calque « Marge sous l'enveloppe du PLU, sur rue »** (ancien « Marge sous le plafond »). Le calque ne colore plus que les bâtiments réellement calculés, les mêmes que dans la synthèse d'un périmètre : bâtiments sur rue (la moitié au moins de l'emprise à moins de 18 m d'une limite de voie), classés selon l'écart entre le sommet de l'enveloppe (la plus basse du plafond des hauteurs et du gabarit sur voie) et leur hauteur maximale. Les bâtiments en retrait de la rue restent en gris, « non calculé ». Auparavant, tous les bâtiments étaient colorés d'après le seul plafond.
 - **Fiche d'un bâtiment : gabarit sur voie et marge sous l'enveloppe.** À Paris, sous le plafond de hauteur, la fiche donne le sommet du gabarit sur voie et la marge sous l'enveloppe du PLU, avec la limite qui joue (gabarit ou plafond) : les chiffres du calque. Pour un bâtiment en retrait de la rue, elle indique que la marge n'est pas calculée. Auparavant, la fiche comparait la hauteur au seul plafond.

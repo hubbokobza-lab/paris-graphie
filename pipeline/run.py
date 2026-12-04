@@ -10,7 +10,7 @@ from core import *
 from engine import Step, Engine
 import territoire as T
 import step_gp
-import step_base, step_ban, step_urba, step_misc, step_plu, step_usage, step_bdnb, step_cad, step_climat, step_tour, step_transport, step_osm_metro, step_culture, step_bouchaud, step_reseaux, step_dvf, step_sirene, step_proprio, step_site, step_sup, step_iris
+import step_base, step_ban, step_urba, step_misc, step_plu, step_usage, step_bdnb, step_cad, step_climat, step_tour, step_transport, step_osm_metro, step_culture, step_bouchaud, step_reseaux, step_stationnement, step_dvf, step_sirene, step_proprio, step_site, step_sup, step_iris
 
 def check(st, prev=None):
     """Garde-fous : on refuse de publier un résultat manifestement incomplet."""
@@ -49,6 +49,7 @@ STEPS = [
     Step('tour', lambda st, c: step_tour.run(st, c['ban'], c['done']), 'full', files=['ov_hot.json', 'ov_cu.json', 'ov_abnb.json'], label='Hébergement touristique'),
     Step('climat', lambda st, c: step_climat.run(st), 'full', dates=['frais'], files=['ov_frais.json', 'ov_fraiq.json'], label='Îlots de fraîcheur'),
     Step('reseaux', lambda st, c: step_reseaux.run(st), 30, dates=['fcu'], files=['ov_rcu.json', 'ov_rfu.json', 'ov_pdp.json'], label='Réseaux de chaleur et de froid (France Chaleur Urbaine)'),
+    Step('stationnement', lambda st, c: step_stationnement.run(st), 30, dates=['stat'], files=['ov_stat.json'], label='Stationnement sur voie publique (Ville de Paris)'),
     Step('filet', lambda st, c: step_plu.filet(st), None, files=['ov_filet.json'], label='Filets de couleur (outil Coupe)'),
     Step('dvf', lambda st, c: step_dvf.run(st, c['ban']), 30, dates=['dvf'], streams={'dvf_n': 'B', 'dvf_last': 'H', 'pm2': 'H'}, arr={'v': 'b'}, force=lambda st: 'dvf_n' not in st.S or int((st.s('dvf_n') > 0).sum()) == 0, label='Mutations immobilières (DVF)'),
     Step('sirene', lambda st, c: step_sirene.run(st, c['ban']), 25, dates=['sir'], streams=SIR, force=_sirene_absente, label='Sirene (comptages)'),
@@ -63,7 +64,7 @@ STEPS = [
 
 # Grand Paris (PG_CARTE=92|93|94) : mêmes flux et mêmes fichiers, d'autres sources (step_gp) ; sans les couches
 # qui n'existent qu'à Paris (registre des autorisations, CVP, PLU bioclimatique, voirie, îlots de fraîcheur, meublés, filets).
-SANS_GP = {'voirie', 'climat', 'filet'}
+SANS_GP = {'voirie', 'climat', 'filet', 'stationnement'}
 if T.PARIS: STEPS = [s for s in STEPS if s.id != 'fond']     # Paris : fond de plan figé (static/base.json)
 GP = {'base': lambda st, c: step_gp.base(st), 'relief': lambda st, c: step_gp.relief(st), 'urba': lambda st, c: step_gp.urba(st, c['ban']),
       'plu': lambda st, c: step_gp.plu(st), 'usage': lambda st, c: step_gp.usage(st)}

@@ -44,6 +44,9 @@ function dvfHtml(L,lim,pin){
    +'<div class="dm">'+(nr>1?'Transaction de '+nr+' lots ou biens : valeur pour l’ensemble. ':'')+(how>1?'Rattachement approximatif ('+(how===2?'parcelle':'localisation')+'). ':'')+'<span>'+esc(mid)+'</span></div></div>';}).join('')
   +(L.length>lim?'<div class="k" style="padding-top:4px">'+(pin?(L.length-lim)+' ventes plus anciennes non affichées.':'+ '+(L.length-lim)+' autres : cliquer pour la fiche complète.')+'</div>':'');
 }
+/* Démarches d'urbanisme à Paris : la Ville ne publie pas le nom de l'instructeur d'une adresse (il figure sur le courrier reçu dans le mois du dépôt).
+   L'entrée officielle est le Bureau accueil et service à l'usager (BASU) de la Direction de l'urbanisme : paris.fr, pages « FAQ Urbanisme » et « Informations sur les demandes d'urbanisme ». */
+const DU_RDV='https://rdvdu.apps.paris.fr/rdvdu/jsp/site/Portal.jsp',DU_DEPOT='https://teleservices.paris.fr/demarchesurbanisme/jsp/site/Portal.jsp?page=accueil',DU_BASU='https://www.paris.fr/pages/demarches-2094';
 const REGL='https://regles-urbanisme.paris.fr/plu-bioclimatique/jsp/site/Portal.jsp?document_id=198&portlet_id=45',CARTO='https://regles-urbanisme.paris.fr/plu-bioclimatique/jsp/site/Portal.jsp?page_id=3',gpuUrl=(lo,la)=>'https://www.geoportail-urbanisme.gouv.fr/map/#tile=1&lon='+lo.toFixed(5)+'&lat='+la.toFixed(5)+'&zoom=18';
 const ZL=['','UG','UGSU','UV','N','PSMV','Autre'];
 let MHD=null,MHDP=null;function loadMhd(){if(!MHDP)MHDP=getJson('mhd.json').then(j=>{MHD=j;return j;}).catch(()=>null);return MHDP;}
@@ -212,6 +215,9 @@ function cardModel(s,c){
   if(HP[s]){h+=plafondHtml(s,row);
    items.push(it('Plafond de hauteur du PLU : '+HP[s]+' m (hauteur maximale existante '+dm(HX[s])+' m ; comparaison indicative)','plu',OPD+'plub_hauteur/'));}
   h+=sub('Règles applicables')+(GPX?'':lk(REGL,'Règlement du PLU bioclimatique (texte, portail de la Ville de Paris)'))+lk(gpuUrl(lo,la),'Plan de zonage sur le Géoportail de l\'urbanisme, centré sur le bâtiment')+(GPX?'':lk(CARTO,'Cartographie des règles à l\'adresse (portail de la Ville de Paris)','saisir l\'adresse ou la parcelle'));
+  if(!GPX){h+=sub('Qui contacter à la Direction de l\'urbanisme')+'<div class="k dm">La Ville de Paris ne publie pas le nom de l\'instructeur chargé d\'une adresse : il figure sur le courrier reçu dans le mois qui suit le dépôt. Avant le dépôt, l\'entrée est le Bureau accueil et service à l\'usager (BASU), 6 promenade Claude-Lévi-Strauss, Paris 13e, qui met en relation avec un instructeur du secteur. Donner l\'adresse du terrain, l\'arrondissement et la référence de la parcelle.</div>'
+    +lk(DU_RDV,'Prendre rendez-vous avec un instructeur (faisabilité, aide au dossier)')+lk(DU_BASU,'Contacter le BASU : formulaire et informations (paris.fr)')+lk(DU_DEPOT,'Déposer et suivre un dossier en ligne','obligatoire pour les personnes morales');
+   items.push(it('Direction de l\'urbanisme de la Ville de Paris : rendez-vous avec un instructeur','',DU_RDV),it('Bureau accueil et service à l\'usager (BASU) : contact et informations','',DU_BASU),it('Dépôt et suivi d\'un dossier d\'urbanisme en ligne','',DU_DEPOT));}
   items.push(it('Règlement du PLU bioclimatique (texte)','reg',REGL),it('Plan de zonage sur le Géoportail de l\'urbanisme, centré sur le bâtiment','gpu',gpuUrl(lo,la)),it('Cartographie des règles à l\'adresse : saisir l\'adresse ou la parcelle','reg',CARTO));
   sec('plu','Urbanisme (PLU)',h,items);}
  // 7. Sous-sol, risques et fouilles
