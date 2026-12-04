@@ -249,7 +249,7 @@ def seo_carte(t, code):
     nom, de, communes = meta
     url = SITE_URL + code + '/'
     titre = 'Paris-graphie : immeubles %s, open data' % de
-    desc = 'Immeubles %s sur une carte : âge, hauteur, PLU, servitudes, patrimoine, DPE, autorisations d\'urbanisme et DVF. Fiche PDF, API et serveur MCP.' % de
+    desc = 'Immeubles %s sur une carte : âge, hauteur, PLU, servitudes, patrimoine, DPE, permis et DVF. Fiche PDF, API.' % de
     og = 'Âge, hauteur, PLU, patrimoine, DPE : les données ouvertes d\'un immeuble %s.' % de
     esc = lambda x: x.replace('&', '&amp;').replace('"', '&quot;')
     def un(pat, rep, n=1):
