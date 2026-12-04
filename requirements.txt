@@ -1,7 +1,7 @@
 # bornes hautes : une version majeure nouvelle ne s'installe pas toute seule dans le robot
-numpy>=2.0,<3
-pandas>=2.2,<3
-shapely>=2.0,<3
-scipy>=1.13,<2
-pyproj>=3.6,<4
-duckdb>=1.1,<2
+numpy>=2.5.5,<3
+pandas>=3.1.1,<4
+shapely>=2.2.0,<3
+scipy>=1.18.1,<2
+pyproj>=3.8.0,<4
+duckdb>=2.0.1,<3

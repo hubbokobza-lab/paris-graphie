@@ -1,2 +1,2 @@
 # navigateur sans écran du robot : contrôle avant publication, accès IA, batterie de tests
-playwright>=1.48,<2
+playwright>=1.65.2,<2
