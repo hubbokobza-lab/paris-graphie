@@ -583,12 +583,19 @@ async function cutShow(A,B,opt={}){await loadLbl();
   const stp=Math.max(1,Math.ceil(idx.length/max));for(let j=0;j<idx.length;j+=stp){const i=idx[j],ad=Math.abs(P.d[i]),near=ad<=.25,al=near?1:Math.max(.05,.5*(1-(ad-.25)/Math.max(.01,LDg-.25))),q=Math.round(al*20)/20,key=q+'|'+P.c[i];let a=G_.get(key);if(!a)G_.set(key,a=[]);const w=near?1:.75;a.push(vN(X(P.t[i]*k)-w/2)+' '+vN(Y(P.z[i])-w/2)+' '+w+' '+w+' re');}
   let o='';for(const key of [...G_.keys()].sort((a,b)=>parseFloat(a)-parseFloat(b))){const [q,c]=key.split('|'),col=vCol((LCL[c]||[0,'#9aa3ad'])[1]);o+='q '+vRGB(col)+' rg '+doc.a(+q)+'\n'+G_.get(key).join('\n')+'\nf Q\n';}return o;};
  const vecCut=(doc,box,max)=>svg2pdf(svgOn(),doc,box,{lidar:lidarVec(max)});
+ /* légende des calques affichés ET présents dans cette coupe : groupes [titre, [[couleur, libellé, forme]]] (PDF de la coupe et fiche PDF) */
+ const legG=()=>{const act=on(),d=new DOMParser().parseFromString(svg,'image/svg+xml'),has=k=>/^lid/.test(k)?!!(LIDP&&LIDP.t.length):[...d.querySelectorAll('[data-ly="'+k+'"]')].some(g=>g.childElementCount>0||g.tagName.toLowerCase()!=='g');
+  const G=CG.map(([g,ks])=>[g,ks.filter(k=>act.has(k)&&k!=='plan'&&k!=='grille'&&has(k)).map(k=>[(String(CCOL[k]).match(/#[0-9a-f]{6}|rgba?\([^)]*\)/i)||['#888888'])[0],k==='bati'?'Bâtiments (hauteur médiane)':CN[k],(LSTY[k]&&LSTY[k].l)?'line'+(LSTY[k].d?':'+LSTY[k].d:''):''])]).filter(g=>g[1].length);
+  /* ce que les calques ne nomment pas : hauteur maximale en tirets au-dessus du bâti, et les signes du plan de repérage */
+  for(const g of G){const i=g[1].findIndex(e=>/^Bâtiments/.test(e[1]));if(i>=0)g[1].splice(i+1,0,['#55606b','Hauteur maximale du bâtiment','line:3 2']);}
+  if(act.has('plan'))G.push(['Plan de repérage',[['#d4462f','Trait de coupe AA\'','line'],['#55606b','Bâtiments coupés'],['#cfd5db','Autres bâtiments'],['#0f1a24',HPG?'Parcelle étudiée':'Bâtiment étudié','line'+(HPG?':3 2':'')],['#ffe9bf','Bande vue derrière le plan']]]);
+  return G;};
  const pdfCut=async()=>{await pdfAssets();const doc=new VPdf(),PW_=1190.55,PH_=841.89,M=28,p=doc.page(PW_,PH_),r=vecCut(doc,[M,M+112,PW_-2*M,PH_-2*M-112-64]);p.o.push(r.ops);
   const den=Math.round(2834.65/(sc*r.s)/10)*10;
   vFrame(doc,p,PW_,PH_,{M,kick:'Paris·graphie · coupe',title:'Coupe AA\' · '+Math.round(L)+' m · '+new Date().toLocaleDateString('fr-FR'),sub:'Échelle 1/'+den+' en A3 paysage (verticale égale à l\'horizontale) · profondeur visible '+(LDg<1?Math.round(LDg*100)+' cm':fr(LDg,LDg<10?1:0)+' m')+' derrière le plan · on regarde vers la gauche du trait AA\'',foot:'Coupe',
    src:'Sources : terrain '+D.tsrc+' ; bâti Apur ; '+(GPX?(D.rdocs?D.rdocs.join(', ')+' (transcription) ; ':''):'PLU bioclimatique, Ville de Paris ; arbres, Ville de Paris ; ')+'LiDAR HD, IGN (Licence Ouverte). Gabarits indicatifs, sans valeur réglementaire.'});
   /* légende : les calques affichés dans la fenêtre de coupe, avec leur couleur */
-  const act=on(),G=CG.map(([g,ks])=>[g,ks.filter(k=>act.has(k)&&k!=='plan'&&k!=='grille').map(k=>[/gradient/.test(CCOL[k])?((CCOL[k].match(/#[0-9a-f]{6}|rgba?\([^)]*\)/i)||['#888888'])[0]):CCOL[k],CN[k],(LSTY[k]&&LSTY[k].l)?'line'+(LSTY[k].d?':'+LSTY[k].d:''):''])]).filter(g=>g[1].length);
+  const G=legG();
   if(G.length)vLegend(doc,p,M,M+92,PW_-2*M,G,{cw:180,maxRows:6});
   return doc.blob();};
  box.querySelector('#cutd').onclick=()=>dl(mkDxf(on()),'application/dxf','.dxf');
@@ -626,7 +633,7 @@ async function cutShow(A,B,opt={}){await loadLbl();
   const clr=()=>{if(gm)gm.innerHTML='';mk=null;a0=null;tmp=null;};const esc_=e=>{if(e.key==='Escape'&&on)clr();};box.querySelector('#cutmx').onclick=clr;
   bm.onclick=()=>{on=!on;bm.classList.toggle('on',on);box.querySelector('.cutsvg').classList.toggle('meas',on);box.querySelector('#cutmx').hidden=!on;const s_=sv();s_.style.cursor=on?'crosshair':'';s_.style.touchAction=on?'none':'';if(on&&!gm){gm=el('g',{id:'meas'});s_.append(gm);s_.addEventListener('pointerdown',down);s_.addEventListener('pointermove',move);s_.addEventListener('pointerup',up);s_.addEventListener('pointercancel',up);addEventListener('keydown',esc_);}
    box.querySelector('#cutms').textContent=on?'Mesure : faites glisser d\'un point à l\'autre (aimant : sommets, arêtes, points LiDAR, horizontales et verticales ; Maj maintenue : garder la direction) sur la coupe (distance, horizontal, vertical, pente) ou sur le plan ; le dessin ne défile plus, faites défiler la fenêtre en dehors. « Effacer » (ou Échap) retire les mesures.':'';};}
- if(opt.headless){if(!CUTOFF.has('lidar'))await loadLid();return {svg:svgOn(),L,lid:LIDP?LIDP.t.length:0,vec:(doc,box)=>vecCut(doc,box,6e4),elev:opt.s!=null?elevOf(opt.s):null};}
+ if(opt.headless){if(!CUTOFF.has('lidar'))await loadLid();return {svg:svgOn(),L,lid:LIDP?LIDP.t.length:0,vec:(doc,box)=>vecCut(doc,box,6e4),leg:legG(),elev:opt.s!=null?elevOf(opt.s):null};}
  /* surélévation (indicatif) pour le bâtiment s coupé : faîtage relevé (point « bâtiment » le plus haut du LiDAR sur son emprise coupée, à défaut hauteur maximale Apur)
     comparé à l'enveloppe du PLU au même endroit (gabarit-enveloppe sur voie, plafond des hauteurs, hauteur maximale constructible : la plus basse s'applique) */
  function elevOf(s){const bs=D.Bt.filter(b=>b.s===s);if(!bs.length)return null;const t0=Math.min(...bs.map(b=>b.t0)),t1=Math.max(...bs.map(b=>b.t1)),zb=Math.min(...bs.map(b=>b.zb));

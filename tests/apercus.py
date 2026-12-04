@@ -20,9 +20,7 @@ with sync_playwright() as p:
  pg.goto(URL+'?c=per');pg.wait_for_function("!!(window.parisGraphie&&document.querySelector('#crit details.lsec'))",timeout=90000);pg.wait_for_timeout(1500)
  pg.fill('#q','65 bis rue la fayette');pg.wait_for_timeout(2000);pg.keyboard.press('Enter');pg.wait_for_timeout(5000)
  f=dl(pg,lambda:pg.click('#card #pdfb'),'fiche.pdf');print('fiche',png(f,'fiche'))
- pg.evaluate("__t.tuto()")
- for k in range(3):pg.wait_for_timeout(6000);pg.click('#tuw .tuo')
- pg.wait_for_timeout(12000);pg.keyboard.press('Escape');pg.wait_for_timeout(3000)
+ pg.evaluate("__t.tuto(3)");pg.wait_for_timeout(8000);pg.keyboard.press('Escape');pg.wait_for_timeout(1500)   # le chapitre « coupe » calcule la coupe du tutoriel (TS.cut)
  pg.click('#cx') if pg.is_visible('#cx') else None;pg.wait_for_timeout(800)
  def rect():
   pg.mouse.move(420,170);pg.mouse.down();pg.mouse.move(1000,780,steps=8);pg.mouse.up()

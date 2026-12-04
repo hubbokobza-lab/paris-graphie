@@ -33,7 +33,7 @@ jobs:
     name: Cartes du Grand Paris
     if: github.event_name != 'push' && github.event.inputs.mode != 'site'
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 350
     env:
       PYTHONUNBUFFERED: '1'
       PG_GP: ${{ github.workspace }}/_gp
