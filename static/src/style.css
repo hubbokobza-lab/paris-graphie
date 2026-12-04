@@ -386,6 +386,12 @@ footer #ftb button[hidden]{display:none}
 #card .zbar.zbw{grid-template-columns:12.5em 1fr 3em}
 #card .zbar i{display:block;height:8px;background:rgba(26,72,106,.1);border-radius:4px;overflow:hidden}#card .zbar u{display:block;height:100%;background:var(--navy,#1A486A);border-radius:4px;text-decoration:none}
 #card .zbar em{font-style:normal;text-align:right;color:var(--ink2)}
+#card .zpx{margin:6px 0 4px}#card .zpr,#card .zpa{display:grid;grid-template-columns:11em 1fr 3.6em;align-items:center;gap:8px;font-size:var(--fs-xs);margin:3px 0}
+#card .zpr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}#card .zpr.moi span{color:var(--ink);font-weight:600}
+#card .zpr i{position:relative;display:block;height:10px;background:rgba(26,72,106,.08);border-radius:5px}#card .zpr u{position:absolute;top:0;bottom:0;background:rgba(26,72,106,.38);border-radius:5px}#card .zpr.moi u{background:var(--navy,#1A486A)}
+#card .zpr b{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--hl,#ffd27f);box-shadow:0 0 0 1px rgba(15,26,36,.55)}
+#card .zpr em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}#card .zpr.moi em{color:var(--ink);font-weight:600}
+#card .zpa i{display:flex;justify-content:space-between;font-style:normal;color:var(--mute);font-size:10px}#card .zpt{margin-top:6px}
 .cutreg{font-size:12px;line-height:1.45;margin:8px 0 4px}.cutreg>span{display:block;margin:3px 0}.cutreg i{color:#e08a4a;font-style:normal;font-weight:600}.cutreg a{white-space:nowrap}
 
 /* tutoriel : gestes attendus, « Montre-moi », pastilles de chapitre */
