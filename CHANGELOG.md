@@ -8,6 +8,9 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ## 2026-12-04
 
+### Modifié
+- **Synthèse d'un périmètre, marge de hauteur (Paris).** La marge se mesure désormais sous l'enveloppe du PLU, c'est-à-dire la plus basse du plafond des hauteurs et du gabarit sur voie (filets de couleur ou largeur de la voie, UG.3.2.4), et non plus sous le plafond seul, qui laissait trop espérer. Le gabarit est calculé une fois par bâtiment à la mise à jour des données.
+
 ### Ajouté
 - **Règles de hauteur de Plaine Commune (Seine-Saint-Denis)** dans l'outil Coupe, pour les douze zones générales du PLUi : 560 secteurs tracés, les autres cités avec un lien vers la page du règlement (règles par bande de constructibilité, largeur de voie, zones de projet UP pas encore transcrites). Le texte de chaque règle tracée rappelle les dépassements admis sous conditions.
 - **Fiche PDF : légendes du plan et des coupes.** Sous le plan de la parcelle, la légende du critère de couleur et des calques affichés. Sous chaque coupe, les calques réellement présents (terrain, bâtiments, hauteur maximale en tirets, gabarits, plafond…) et les signes du plan de repérage (trait de coupe, bâtiments coupés, parcelle étudiée, bande vue derrière le plan). Le PDF d'une coupe seule ne cite plus les calques vides.
