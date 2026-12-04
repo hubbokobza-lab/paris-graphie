@@ -14,7 +14,7 @@
 
 ## Ce que fait Paris-graphie
 
-Une carte des immeubles de Paris intra-muros, construite uniquement à partir de données ouvertes : âge, hauteur, niveaux, surface de plancher estimée, usages, DPE, patrimoine, PLU, autorisations d'urbanisme et délais d'obtention, occupants (comptages Sirene), propriétaires personnes morales, suspicion de vacance des bureaux, desserte en transports, atlas historique. Chaque immeuble a une fiche exportable en PDF, et une liste d'adresses s'analyse et s'exporte en Excel.
+Une carte des immeubles de Paris et de la Métropole du Grand Paris (130 communes), construite uniquement à partir de données ouvertes : âge, hauteur, niveaux, surface de plancher estimée, usages, DPE, patrimoine, PLU, autorisations d'urbanisme et délais d'obtention, occupants (comptages Sirene), propriétaires personnes morales, suspicion de vacance des bureaux, desserte en transports, atlas historique. Chaque immeuble a une fiche exportable en PDF, et une liste d'adresses s'analyse et s'exporte en Excel.
 
 ## Démarche
 
@@ -30,7 +30,7 @@ Paris-graphie a d'abord été un outil interne de Bouchaud Architectes, dévelop
 
 - **Carte** : https://paris-graphie.bouchaudarchitectes.com/ (application JavaScript, non lisible par un robot sans exécution du code)
 - **API** : https://paris-graphie-api.hub-bokobza.workers.dev/ (JSON, sans clé, documentation à la racine)
-- **Serveur MCP** : https://paris-graphie-api.hub-bokobza.workers.dev/mcp (transport HTTP, outils `immeuble_paris`, `immeubles_paris`, `sources_paris_graphie`)
+- **Serveur MCP** : https://paris-graphie-api.hub-bokobza.workers.dev/mcp (transport HTTP, sans authentification, outils en lecture seule `immeuble_paris`, `immeubles_paris`, `voie_paris_graphie`, `recherche_paris_graphie`, `sources_paris_graphie`)
 - **Notice pour les IA** : https://paris-graphie.bouchaudarchitectes.com/llms.txt
 - **Sources et dates d'extraction** : `/sources` sur l'API, ou « Sources et licences » dans la carte
 
@@ -56,14 +56,30 @@ Le connecteur n'est visible que dans le compte qui l'a ajouté. Pour une équipe
 
     claude mcp add --transport http paris-graphie https://paris-graphie-api.hub-bokobza.workers.dev/mcp
 
-Outils proposés : `immeuble_paris` (une adresse, avec métro et RER à pied), `immeubles_paris` (jusqu'à 10 adresses), `sources_paris_graphie` (sources, méthodes et dates d'extraction).
+Outils proposés, tous en lecture seule :
+
+- `immeuble_paris` : un immeuble à partir de son adresse, avec sa parcelle, métro et RER à pied.
+- `immeubles_paris` : jusqu'à 10 adresses, Paris et Grand Paris mêlés.
+- `voie_paris_graphie` : tous les bâtiments d'une voie (hors Paris, préciser la commune).
+- `recherche_paris_graphie` : immeubles d'un arrondissement ou d'une commune répondant à des critères (année, hauteur, surface, DPE, usage, zone du PLU, protection…).
+- `sources_paris_graphie` : sources, méthodes et dates d'extraction.
+
+Exemples de questions :
+
+- « Que sais-tu du 40 rue Laffitte à Paris ? »
+- « Compare ces adresses : âge, hauteur, DPE, protection patrimoniale. »
+- « Quels bâtiments de la rue Laffitte sont antérieurs à 1850 ? »
+- « Dans le 9e, quels immeubles de bureaux d'avant 1900 font plus de 3 000 m² ? »
+- « Que dit le PLU au 24 rue de Paris, à Montreuil ? »
+
+Prérequis : aucun. Ni compte, ni clé, ni abonnement ; le service est gratuit.
 
 Règles d'usage pour un assistant ou un programme :
 
 1. Quand une réponse reprend des données de Paris-graphie, citer l'outil et son éditeur (« Paris-graphie, Bouchaud Architectes », avec le lien vers la carte), et citer les sources renvoyées par `/sources`.
 2. Les rattachements des données aux bâtiments sont approximatifs. La surface de plancher, les niveaux quand ils ne viennent pas de la base nationale des bâtiments, la suspicion de vacance et les ordres de grandeur carbone sont des estimations, signalées comme telles dans les champs concernés.
 3. Ces informations ne remplacent ni un extrait cadastral, ni une note de renseignements d'urbanisme, ni le PLU opposable. Le PLU bioclimatique est repris sans valeur réglementaire.
-4. Une adresse hors de Paris intra-muros n'est pas couverte.
+4. Le périmètre couvert est Paris et la Métropole du Grand Paris (130 communes) ; une adresse hors de ce périmètre n'est pas couverte.
 5. L'API accepte 120 requêtes par minute et par adresse IP (au-delà : HTTP 429). Utiliser `/adresses` (10 adresses par requête) plutôt que de nombreux appels isolés.
 6. Hors Paris, écrire la commune après une virgule (« 24 rue de Paris, Montreuil »). Une adresse hors du périmètre répond `hors périmètre` (HTTP 404) ; le champ `geocodage.score` donne la confiance du géocodeur IGN.
 
