@@ -316,30 +316,32 @@ def plu(st):
     det = collections.defaultdict(dict)
     for b in np.where(zi >= 0)[0]:
         q = zones[zi[b]][1]; det[int(b)]['z'] = q.get('libelle') or ''; det[int(b)]['zl'] = (q.get('libelong') or '')[:120]; det[int(b)]['doc'] = q['_doc']
-    # patrimoine (Apur, couches métropolitaines)
-    mh = [(gg, p) for gg, p in ((shapely.make_valid(g0), p0) for g0, p0 in load_geojson(T.src('apur', 'patrimoine_immeuble_protege.geojson'))) if gg.intersects(Z) and p.get('C_IMP_NIV2') != 'PLU']
-    overlay(st, 'mh', mh, 'poly', lambda p: {'MH': 0, 'ACR': 1, 'ACRR': 1}.get(p['C_IMP_NIV2'], 2),
-            lambda p: '%s%s%s' % (p['L_IMP'] or 'Immeuble protégé', (' (protégé en %s)' % p['AN_PROT']) if p['AN_PROT'] else '', (' · Mérimée ' + p['C_MERIMEE']) if p['C_MERIMEE'] else ''), tol=0.3)
-    pp = [(gg, p) for gg, p in ((shapely.make_valid(g0), p0) for g0, p0 in load_geojson(T.src('apur', 'patrimoine_perimetre_protection.geojson'))) if gg.intersects(Z)]
+    # patrimoine (Apur, couches métropolitaines). L'Apur a servi ces champs en majuscules puis en minuscules
+    # (décembre 2026) : les noms sont ramenés en majuscules pour lire les deux.
+    MAJ = lambda p: {k.upper(): v for k, v in (p or {}).items()}
+    mh = [(gg, p) for gg, p in ((shapely.make_valid(g0), MAJ(p0)) for g0, p0 in load_geojson(T.src('apur', 'patrimoine_immeuble_protege.geojson'))) if gg.intersects(Z) and p.get('C_IMP_NIV2') != 'PLU']
+    overlay(st, 'mh', mh, 'poly', lambda p: {'MH': 0, 'ACR': 1, 'ACRR': 1}.get(p.get('C_IMP_NIV2'), 2),
+            lambda p: '%s%s%s' % (p.get('L_IMP') or 'Immeuble protégé', (' (protégé en %s)' % p['AN_PROT']) if p.get('AN_PROT') else '', (' · Mérimée ' + p['C_MERIMEE']) if p.get('C_MERIMEE') else ''), tol=0.3)
+    pp = [(gg, p) for gg, p in ((shapely.make_valid(g0), MAJ(p0)) for g0, p0 in load_geojson(T.src('apur', 'patrimoine_perimetre_protection.geojson'))) if gg.intersects(Z)]
     from shapely.ops import unary_union
     PPN = {'MH': 0, 'ACR': 0, 'ACRR': 0, 'SPR': 1, 'SC': 2, 'SI': 3, 'CJI': 4, 'CJ': 4, 'BU': 4, 'ZT': 4}
     byc = collections.defaultdict(list)
-    for gg, p in pp: byc[PPN.get(p['C_PP_NIV2'], 4)].append(gg)
+    for gg, p in pp: byc[PPN.get(p.get('C_PP_NIV2'), 4)].append(gg)
     overlay(st, 'pp', [(unary_union(v).buffer(0), {'c': k}) for k, v in sorted(byc.items())], 'poly', lambda p: p['c'], tol=1.5)
     pf = np.zeros(N, np.uint16)
     if mh:
         mg = np.array([gg for gg, _ in mh], dtype=object); bi, gj = shapely.STRtree(mg).query(polys, predicate='intersects')
         inter = shapely.area(shapely.intersection(polys[bi], mg[gj])); okm = inter >= np.minimum(0.25 * areas[bi], 25)
         for b, j in zip(bi[okm], gj[okm]):
-            p = mh[j][1]; pf[b] |= 1 if p['C_IMP_NIV2'] == 'MH' else 2
-            det[int(b)].setdefault('mh', []).append([p['L_IMP'] or '', p['AN_PROT'] or 0, p['C_MERIMEE'] or '', p['C_IMP_NIV2'] or ''])
+            p = mh[j][1]; pf[b] |= 1 if p.get('C_IMP_NIV2') == 'MH' else 2
+            det[int(b)].setdefault('mh', []).append([p.get('L_IMP') or '', p.get('AN_PROT') or 0, p.get('C_MERIMEE') or '', p.get('C_IMP_NIV2') or ''])
     PPL = {'MH': 'Abords de monument historique', 'ACR': 'Abords de monument historique', 'ACRR': 'Abords de monument historique', 'SPR': 'Site patrimonial remarquable',
            'SC': 'Site classé', 'SI': 'Site inscrit', 'CJI': 'Bien inscrit / jardin', 'CJ': 'Jardin / site', 'BU': 'Périmètre de protection', 'ZT': 'Zone tampon'}
     if pp:
         pg = np.array([gg for gg, _ in pp], dtype=object); pi, gj = shapely.STRtree(pg).query(rp, predicate='within')
         for b, j in zip(pi, gj):
             pf[b] |= 8; p = pp[j][1]
-            nm = PPL.get(p['C_PP_NIV2'], 'Périmètre de protection') + (' : ' + p['L_PP'][:70] if p.get('L_PP') and p['C_PP_NIV2'] not in ('MH', 'ACR', 'ACRR') else '')
+            nm = PPL.get(p.get('C_PP_NIV2'), 'Périmètre de protection') + (' : ' + p['L_PP'][:70] if p.get('L_PP') and p.get('C_PP_NIV2') not in ('MH', 'ACR', 'ACRR') else '')
             Lp = det[int(b)].setdefault('pp', [])
             if nm not in Lp and len(Lp) < 4: Lp.append(nm)
     st.set_arr('u', dict(det))
