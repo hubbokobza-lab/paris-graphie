@@ -1,5 +1,5 @@
 """Assemblage du site public : page HTML (version publique : const PUB=true ; Sirene en comptages seulement) et fichiers figés."""
-import shutil, glob
+import shutil, glob, gzip, struct, unicodedata
 from core import *
 import methodes
 
@@ -71,68 +71,133 @@ def write_page(out):
     shutil.copy(os.path.join(STATIC, 'mentions-legales.html'), out)   # hors ASSETS : la retoucher ne change pas la version des données
     open(os.path.join(out, '.nojekyll'), 'w').write('')      # carte du Grand Paris : publiée dans un sous-dossier du site, sans domaine ni plan du site propres
     open(os.path.join(out, 'CNAME'), 'w').write('paris-graphie.bouchaudarchitectes.com\n')   # domaine propre (alias CNAME dans la zone DNS de bouchaudarchitectes.com, gérée chez Wix)
-    # référencement : robots.txt et plan du site (la page, la notice pour les IA, l'index de l'API)
+    # référencement : robots.txt et plan du site (la carte, les mentions légales, les pages par arrondissement ; api/ sert la page d'accueil et n'y figure pas)
     open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nAllow: /\nDisallow: /arr_\nSitemap: %ssitemap.xml\n' % SITE_URL)
     today = time.strftime('%Y-%m-%d')
-    urls = [SITE_URL, SITE_URL + 'llms.txt', SITE_URL + 'mentions-legales.html'] + ([SITE_URL + 'api/'] if os.path.isdir(os.path.join(out, 'api')) else [])
+    urls = [SITE_URL, SITE_URL + 'mentions-legales']
     urls += [SITE_URL + d + '/' for d in pages_arr(out)]
     open(os.path.join(out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join('<url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (u, today) for u in urls) + '</urlset>\n')
 
 def arr_nom(k): return '%d%s' % (k, 'er' if k == 1 else 'e')
 
-def pages_arr(out):
-    """Une page légère par arrondissement de Paris (paris-1er/ … paris-20e/), lisible sans JavaScript et sans charger la carte :
-    quelques chiffres tirés de data.json (sans DVF : ses conditions de réutilisation interdisent l'indexation par les moteurs de recherche), calculés comme la synthèse d'un périmètre de la carte (static/src/09c-ariane.js),
-    et un lien qui ouvre la carte sur cette synthèse (?z=a<n>). Rend la liste des dossiers écrits (plan du site)."""
+# pages légères par territoire (arrondissement de Paris, commune du Grand Paris) : lisibles sans JavaScript et sans charger la carte
+PAGE_CSS = (':root{color-scheme:light dark}body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;color:light-dark(#1A486A,#e8ecef);background:light-dark(#F9FAFB,#0f1a24)}'
+            'main{max-width:720px;margin:0 auto;padding:40px 20px 64px}h1{font-size:28px;line-height:1.2;margin:0 0 8px;text-wrap:balance}h2{font-size:18px;margin:32px 0 8px}'
+            'p,ul{margin:0 0 12px}ul{padding-left:20px}a{color:inherit}.k{opacity:.75;font-size:14px}'
+            '.go{display:inline-block;margin:8px 0 4px;padding:10px 18px;border-radius:8px;background:#1A486A;color:#fff;text-decoration:none;font-weight:600}'
+            'dl{display:grid;grid-template-columns:1fr auto;gap:6px 24px;margin:0 0 12px}dt{opacity:.8}dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}')
+
+def nf(n): return format(int(n), ',').replace(',', ' ')
+
+def chiffres(m, an, hm):
+    """Chiffres d'une page de territoire (m : masque de ses bâtiments), calculés comme la synthèse d'un périmètre de la carte
+    (static/src/09c-ariane.js : médiane = élément du milieu). Sans DVF : ses conditions de réutilisation interdisent l'indexation."""
     import numpy as np
-    from core import State
+    med = lambda v: int(np.sort(v)[len(v) >> 1]) if len(v) else None
+    R = [('Bâtiments', nf(m.sum()))]
+    v = med(an[m & (an > 1000)])
+    if v: R.append(('Année de construction médiane', str(v)))
+    v = med(hm[m & (hm > 0)])
+    if v: R.append(('Hauteur médiane des immeubles', ('%.1f m' % (v / 10)).replace('.', ',')))
+    return R
+
+def page_zone(titre, desc, url, nom, h1, intro, go, go_lab, R, sources, h2, liens, pied, racine='../'):
+    """Page d'un territoire : texte, chiffres, lien qui ouvre la carte sur la synthèse du périmètre (?z=a<n>), liens vers les territoires voisins."""
+    ld = {'@context': 'https://schema.org', '@type': 'WebPage', 'url': url, 'name': titre, 'description': desc, 'inLanguage': 'fr',
+          'isPartOf': {'@type': 'WebSite', 'name': 'Paris-graphie', 'url': SITE_URL},
+          'about': {'@type': 'AdministrativeArea', 'name': nom}, 'publisher': {'@type': 'Organization', 'name': 'Bouchaud Architectes', 'url': 'https://www.bouchaudarchitectes.com/'}}
+    esc = lambda x: x.replace('&', '&amp;').replace('"', '&quot;')
+    return ('<!doctype html>\n<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n'
+            '<title>%s · Paris-graphie</title>\n<meta name="description" content="%s">\n<link rel="canonical" href="%s">\n'
+            '<meta property="og:type" content="website"><meta property="og:url" content="%s"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:image" content="%spartage.jpg">\n'
+            '<link rel="icon" href="%sfavicon.svg" type="image/svg+xml">\n<script type="application/ld+json">%s</script>\n<style>%s</style></head><body><main>\n'
+            '<p class="k"><a href="%s">Paris-graphie</a> · Bouchaud Architectes</p>\n<h1>%s</h1>\n<p>%s</p>\n'
+            '<p><a class="go" href="%s">%s</a></p>\n<h2>En chiffres</h2>\n<dl>%s</dl>\n'
+            '<p class="k">Chiffres du %s, calculés sur les bâtiments de la carte. Médianes par bâtiment. Les ventes (DVF) se lisent dans la carte : leurs conditions de réutilisation interdisent de les faire indexer par les moteurs de recherche. Sources : %s<a href="%s">la carte</a>, « Sources et licences » et « Méthodes de calcul ».</p>\n'
+            '<h2>%s</h2>\n<p>%s</p>\n<p class="k">%s</p>\n</main></body></html>\n') % (
+        esc(titre), esc(desc), url, url, esc(titre), esc(desc), SITE_URL, racine, json.dumps(ld, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/'), PAGE_CSS,
+        racine, h1, intro, go, go_lab, ''.join('<dt>%s</dt><dd>%s</dd>' % r for r in R), time.strftime('%d/%m/%Y'), sources, go.split('?')[0], h2, liens, pied)
+
+def flux(d, noms):
+    """Quelques flux de data.json d'une carte, sans passer par State (qui suppose le territoire de PG_CARTE). Rend (en-tête, {nom: tableau})."""
+    raw = gzip.decompress(open(os.path.join(d, 'data.json'), 'rb').read())
+    hl = struct.unpack('<I', raw[:4])[0]; H = json.loads(raw[4:4 + hl]); o = 4 + hl; S = {}
+    for k, t, n, *c in H['streams']:
+        a = decode(raw, o, t, n, c[0] if c else ''); o += a.nbytes
+        if k in noms: S[k] = a
+    return H, S
+
+def pages_arr(out):
+    """Une page par arrondissement de Paris (paris-1er/ … paris-20e/). Rend la liste des dossiers écrits (plan du site)."""
     if not os.path.exists(os.path.join(out, 'data.json')): return []
-    st = State(out)
-    need = ('arr', 'an_const', 'h_med')
-    if any(k not in st.S for k in need): return []
-    arr, an, hm = (st.s(k) for k in need)
-    med = lambda v: int(np.sort(v)[len(v) >> 1]) if len(v) else None        # même médiane que la page (élément du milieu)
-    nf = lambda n: format(int(n), ',').replace(',', ' ')
-    today = time.strftime('%d/%m/%Y')
+    H, S = flux(out, ('arr', 'an_const', 'h_med'))
+    if len(S) < 3: return []
+    arr, an, hm = S['arr'], S['an_const'], S['h_med']
     noms = [(k, 'paris-' + arr_nom(k)) for k in range(1, 21)]
     liens = ' · '.join('<a href="../%s/">%s</a>' % (d, arr_nom(k)) for k, d in noms)
-    css = (':root{color-scheme:light dark}body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;color:light-dark(#1A486A,#e8ecef);background:light-dark(#F9FAFB,#0f1a24)}'
-           'main{max-width:720px;margin:0 auto;padding:40px 20px 64px}h1{font-size:28px;line-height:1.2;margin:0 0 8px;text-wrap:balance}h2{font-size:18px;margin:32px 0 8px}'
-           'p,ul{margin:0 0 12px}ul{padding-left:20px}a{color:inherit}.k{opacity:.75;font-size:14px}'
-           '.go{display:inline-block;margin:8px 0 4px;padding:10px 18px;border-radius:8px;background:#1A486A;color:#fff;text-decoration:none;font-weight:600}'
-           'dl{display:grid;grid-template-columns:1fr auto;gap:6px 24px;margin:0 0 12px}dt{opacity:.8}dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}')
     done = []
     for k, d in noms:
         m = arr == k
-        n = int(m.sum())
-        if not n: continue
+        if not m.any(): continue
         nom = '%s arrondissement de Paris' % arr_nom(k)
-        R = [('Bâtiments', nf(n))]
-        v = med(an[m & (an > 1000)])
-        if v: R.append(('Année de construction médiane', str(v)))
-        v = med(hm[m & (hm > 0)])
-        if v: R.append(('Hauteur médiane des immeubles', ('%.1f m' % (v / 10)).replace('.', ',')))
-        url = SITE_URL + d + '/'
-        titre = 'Immeubles du %s : âge, hauteur, DPE, PLU' % nom
-        desc = ('Les %s bâtiments du %s en données ouvertes : âge du bâti, hauteur, DPE, PLU, patrimoine. Carte interactive, fiche PDF par immeuble.' % (nf(n), nom)).replace(' ', ' ')
-        ld = {'@context': 'https://schema.org', '@type': 'WebPage', 'url': url, 'name': titre, 'description': desc, 'inLanguage': 'fr',
-              'isPartOf': {'@type': 'WebSite', 'name': 'Paris-graphie', 'url': SITE_URL},
-              'about': {'@type': 'AdministrativeArea', 'name': nom}, 'publisher': {'@type': 'Organization', 'name': 'Bouchaud Architectes', 'url': 'https://www.bouchaudarchitectes.com/'}}
-        t = ('<!doctype html>\n<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n'
-             '<title>%s · Paris-graphie</title>\n<meta name="description" content="%s">\n<link rel="canonical" href="%s">\n'
-             '<meta property="og:type" content="website"><meta property="og:url" content="%s"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:image" content="%spartage.jpg">\n'
-             '<link rel="icon" href="../favicon.svg" type="image/svg+xml">\n<script type="application/ld+json">%s</script>\n<style>%s</style></head><body><main>\n'
-             '<p class="k"><a href="../">Paris-graphie</a> · Bouchaud Architectes</p>\n<h1>Immeubles du %s</h1>\n'
-             '<p>Chaque immeuble du %s sur une carte, à partir de données ouvertes : âge du bâti, hauteur, usages, DPE, patrimoine protégé, zonage et règles de hauteur du PLU, autorisations d\'urbanisme, ventes (DVF). Fiche PDF par immeuble, coupes, export de plans.</p>\n'
-             '<p><a class="go" href="../?z=a%d">Ouvrir la carte du %s</a></p>\n<h2>En chiffres</h2>\n<dl>%s</dl>\n'
-             '<p class="k">Chiffres du %s, calculés sur les bâtiments de la carte. Médianes par bâtiment. Les ventes (DVF) se lisent dans la carte : leurs conditions de réutilisation interdisent de les faire indexer par les moteurs de recherche. Sources : Apur, Ville de Paris ; détail dans <a href="../">la carte</a>, « Sources et licences » et « Méthodes de calcul ».</p>\n'
-             '<h2>Autres arrondissements</h2>\n<p>%s</p>\n<p class="k"><a href="../92/">Hauts-de-Seine</a> · <a href="../93/">Seine-Saint-Denis</a> · <a href="../94/">Val-de-Marne</a> · <a href="../mentions-legales.html">Mentions légales</a></p>\n'
-             '</main></body></html>\n') % (titre, desc, url, url, titre, desc, SITE_URL, json.dumps(ld, ensure_ascii=False, separators=(',', ':')), css,
-                                           nom, nom, k, arr_nom(k), ''.join('<dt>%s</dt><dd>%s</dd>' % r for r in R), today, liens)
+        t = page_zone('Immeubles du %s : âge, hauteur, DPE, PLU' % nom,
+                      'Les %s bâtiments du %s en données ouvertes : âge du bâti, hauteur, DPE, PLU, patrimoine. Carte interactive, fiche PDF par immeuble.' % (nf(m.sum()), nom),
+                      SITE_URL + d + '/', nom, 'Immeubles du %s' % nom,
+                      'Chaque immeuble du %s sur une carte, à partir de données ouvertes : âge du bâti, hauteur, usages, DPE, patrimoine protégé, zonage et règles de hauteur du PLU, servitudes d\'utilité publique, autorisations d\'urbanisme, ventes (DVF). Fiche PDF par immeuble, coupes, export de plans.' % nom,
+                      '../?z=a%d' % k, 'Ouvrir la carte du %s' % arr_nom(k), chiffres(m, an, hm), 'Apur, Ville de Paris ; détail dans ', 'Autres arrondissements', liens,
+                      '<a href="../92/">Hauts-de-Seine</a> · <a href="../93/">Seine-Saint-Denis</a> · <a href="../94/">Val-de-Marne</a> · <a href="../mentions-legales">Mentions légales</a>')
         os.makedirs(os.path.join(out, d), exist_ok=True)
         open(os.path.join(out, d, 'index.html'), 'w', encoding='utf-8').write(t)
         done.append(d)
     log('pages par arrondissement :', len(done))
+    return done
+
+DEPS_NOM = {'91': 'Essonne', '92': 'Hauts-de-Seine', '93': 'Seine-Saint-Denis', '94': 'Val-de-Marne', '95': "Val-d'Oise"}
+
+def de_commune(nom):
+    """« de Montreuil », « d'Aubervilliers », « du Blanc-Mesnil », « des Lilas », « de La Courneuve », « de L'Île-Saint-Denis »."""
+    if nom.startswith('Le '): return 'du ' + nom[3:]
+    if nom.startswith('Les '): return 'des ' + nom[4:]
+    return ("d'" if unicodedata.normalize('NFD', nom)[0] in 'AEIOUY' else 'de ') + nom
+
+def communes_carte(code):
+    """Communes d'une carte du Grand Paris, dans l'ordre de la carte (rang = valeur du flux « arr ») :
+    [(rang, nom, dossier, département, codes postaux)]. Lues dans gp/index (découpage versionné dans le dépôt)."""
+    from step_api import slug
+    idx = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'gp', 'index')
+    try:
+        ins = json.load(open(os.path.join(idx, 'cartes.json'), encoding='utf-8'))[code]['communes']
+        F = {f['properties']['insee']: f['properties'] for f in json.load(open(os.path.join(idx, 'communes.geojson'), encoding='utf-8'))['features']}
+    except (OSError, KeyError): return []
+    return [(i + 1, F[c]['nom'], slug(F[c]['nom']), F[c]['dep'], F[c].get('codes_postaux') or []) for i, c in enumerate(ins)]
+
+def pages_communes(d, code):
+    """Une page par commune d'une carte du Grand Paris (93/montreuil/ …), sur le modèle des pages d'arrondissement.
+    Rend la liste des dossiers écrits. Rien n'est écrit si la carte ne suit pas le découpage du dépôt (noms de data.json différents)."""
+    C = communes_carte(code)
+    if not C or not os.path.exists(os.path.join(d, 'data.json')): return []
+    H, S = flux(d, ('arr', 'an_const', 'h_med'))
+    if len(S) < 3 or H.get('unites') != [c[1] for c in C]: return []
+    arr, an, hm = S['arr'], S['an_const'], S['h_med']
+    carte = CARTES_NOM[code]
+    liens = ' · '.join('<a href="../%s/">%s</a>' % (c[2], c[1]) for c in C)
+    pied = ' · '.join('<a href="../../%s">%s</a>' % (('' if k == code else k + '/') if k != '75' else '', n) if k != code else '<a href="../">Carte %s</a>' % n
+                      for k, n in [('75', 'Paris')] + sorted(CARTES_NOM.items())) + ' · <a href="../../mentions-legales">Mentions légales</a>'
+    done = []
+    for k, nom, dos, dep, cps in C:
+        m = arr == k
+        if not m.any(): continue
+        de, cp = de_commune(nom), (cps[0] if len(cps) == 1 else '')
+        lieu = '%s%s' % (DEPS_NOM.get(dep, dep), ', ' + cp if cp else '')
+        t = page_zone('Immeubles %s%s : âge, hauteur, DPE, PLU' % (de, ' (%s)' % cp if cp else ''),
+                      'Les %s bâtiments %s (%s) en données ouvertes : âge du bâti, hauteur, DPE, zonage du PLU, patrimoine. Carte interactive, fiche PDF par immeuble.' % (nf(m.sum()), de, lieu),
+                      '%s%s/%s/' % (SITE_URL, code, dos), nom, 'Immeubles %s' % de,
+                      'Chaque immeuble %s (%s) sur une carte, à partir de données ouvertes : âge du bâti, hauteur, usages, DPE, patrimoine protégé, zonage du PLU, servitudes d\'utilité publique, autorisations d\'urbanisme (Sitadel), ventes (DVF). Fiche PDF par immeuble, coupes, export de plans.' % (de, lieu),
+                      '../?z=a%d' % k, 'Ouvrir la carte %s' % de, chiffres(m, an, hm), 'détail dans ', 'Autres communes de la carte %s' % carte, liens, pied, racine='../../')
+        os.makedirs(os.path.join(d, dos), exist_ok=True)
+        open(os.path.join(d, dos, 'index.html'), 'w', encoding='utf-8').write(t)
+        done.append(dos)
+    log('pages par commune (%s) :' % code, len(done))
     return done
 
 CARTES_GP = ('92', '93', '94')
@@ -153,8 +218,9 @@ def grand_paris(site, out):
     sm = os.path.join(out, 'sitemap.xml')      # plan du site : une entrée par carte du Grand Paris reprise
     if n and os.path.exists(sm):
         t, today = open(sm, encoding='utf-8').read(), time.strftime('%Y-%m-%d')
-        add = ''.join('<url><loc>%s%s/</loc><lastmod>%s</lastmod></url>\n' % (SITE_URL, c, today) for c in CARTES_GP
-                      if os.path.exists(os.path.join(out, c, 'index.html')) and ('%s%s/<' % (SITE_URL, c)) not in t)
+        U = [c + '/' + s for c in CARTES_GP if os.path.exists(os.path.join(out, c, 'index.html'))
+             for s in [''] + [x[2] + '/' for x in communes_carte(c) if os.path.exists(os.path.join(out, c, x[2], 'index.html'))]]
+        add = ''.join('<url><loc>%s%s</loc><lastmod>%s</lastmod></url>\n' % (SITE_URL, u, today) for u in U if ('%s%s<' % (SITE_URL, u)) not in t)
         open(sm, 'w', encoding='utf-8').write(t.replace('</urlset>', add + '</urlset>'))
 
 def page_carte(d):
@@ -166,6 +232,7 @@ def page_carte(d):
     for f in sorted(os.listdir(d)):
         if (f.endswith('.json') and f != 'maj.json') or f in ASSETS: h.update(f.encode()); h.update(open(os.path.join(d, f), 'rb').read())
     open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(seo_carte(html(dv=h.hexdigest()[:12]), os.path.basename(os.path.normpath(d))))
+    pages_communes(d, os.path.basename(os.path.normpath(d)))
 
 # référencement des cartes du Grand Paris : titre, description, lien canonique, données structurées et texte lisible sans JavaScript
 # propres à chaque carte (sans cela, les trois cartes reprennent la page de Paris et son lien canonique)
@@ -182,7 +249,7 @@ def seo_carte(t, code):
     nom, de, communes = meta
     url = SITE_URL + code + '/'
     titre = 'Paris-graphie : immeubles %s, open data' % de
-    desc = 'Immeubles %s sur une carte : âge, hauteur, PLU, patrimoine, DPE, autorisations d\'urbanisme et DVF. Fiche PDF, API et serveur MCP.' % de
+    desc = 'Immeubles %s sur une carte : âge, hauteur, PLU, servitudes, patrimoine, DPE, autorisations d\'urbanisme et DVF. Fiche PDF, API et serveur MCP.' % de
     og = 'Âge, hauteur, PLU, patrimoine, DPE : les données ouvertes d\'un immeuble %s.' % de
     esc = lambda x: x.replace('&', '&amp;').replace('"', '&quot;')
     def un(pat, rep, n=1):
@@ -206,13 +273,18 @@ def seo_carte(t, code):
     un(r'<h2>Paris-graphie</h2>', '<h2>Paris-graphie<span class="accn">%s</span></h2>' % esc(CARTES_NOM[code]))
     un(r"<p>Les immeubles de Paris, un par un : ", '<p>Les immeubles du Grand Paris, un par un : ')
     un(r'des immeubles de Paris\. Cherchez une adresse', 'des immeubles de la carte %s. Cherchez une adresse' % esc(CARTES_NOM[code]))
+    # liens vers les pages par commune (pied du panneau et texte sans JavaScript)
+    lc = ' · '.join('<a href="%s/">%s</a>' % (c[2], esc(c[1])) for c in communes_carte(code))
+    un(r'<details id="ftz">.*?</details>', '<details id="ftz"><summary>Pages par commune</summary><div>%s</div></details>' % lc if lc else '')
+    un(r'<p>Paris par arrondissement : .*?</p>\n', '')
     # texte lisible sans JavaScript
     ns = ('<noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;font-family:sans-serif;color:#1A486A;background:#F9FAFB">'
           '<h1>Paris-graphie : immeubles %s</h1>'
-          '<p>Un outil de Bouchaud Architectes, construit à partir de données ouvertes : pour chaque immeuble de la carte (%s), l\'âge du bâti, la hauteur, les usages, le DPE, le patrimoine protégé, le zonage du PLU, les autorisations d\'urbanisme (Sitadel) et les transactions DVF. Fiche PDF par immeuble, export de plans DXF et PDF, coupes et nuage LiDAR HD de l\'IGN.</p>'
+          '<p>Un outil de Bouchaud Architectes, construit à partir de données ouvertes : pour chaque immeuble de la carte (%s), l\'âge du bâti, la hauteur, les usages, le DPE, le patrimoine protégé, le zonage du PLU, les servitudes d\'utilité publique, les autorisations d\'urbanisme (Sitadel) et les transactions DVF. Synthèses par commune et par IRIS de l\'Insee. Fiche PDF par immeuble, export de plans DXF et PDF, coupes et nuage LiDAR HD de l\'IGN.</p>'
+          '<p>Par commune : %s.</p>'
           '<p><a href="../">Paris</a> · <a href="../92/">Hauts-de-Seine</a> · <a href="../93/">Seine-Saint-Denis</a> · <a href="../94/">Val-de-Marne</a></p>'
           '<p>La carte nécessite JavaScript. <a href="https://www.bouchaudarchitectes.com/hors-piste/paris-graphie">Présentation</a> · <a href="llms.txt">Notice pour les IA</a></p>'
-          '</div></noscript>') % (esc(de), esc(communes))
+          '</div></noscript>') % (esc(de), esc(communes), lc)
     un(r'<noscript>.*?</noscript>', ns)
     return t
 

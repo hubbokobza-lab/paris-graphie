@@ -191,6 +191,19 @@ Hors de Paris, certaines couches propres à la Ville de Paris n'existent pas (PL
 - Ou, dans la page : await window.parisGraphie.analyse(["12 rue de Rivoli", "3 boulevard Haussmann"]) renvoie un tableau d'objets.
 - Un bâtiment précis : {B}?b=<longitude>,<latitude>
 
+## Téléchargements et extensions
+
+- Export pour QGIS et autres logiciels de cartographie (GeoPackage, contours et attributs de chaque bâtiment) et export CSV, une version par semaine :
+  https://github.com/hubbokobza-lab/paris-graphie/releases/latest (paris-graphie-75.gpkg.zip, -92, -93, -94).
+- Extensions pour ArchiCAD et Revit (volumes, terrain et cadastre autour d'une adresse) : dossiers archicad/ et revit/ du dépôt de code.
+- Serveur MCP inscrit au registre officiel sous le nom io.github.hubbokobza-lab/paris-graphie.
+
+## Pages par territoire
+
+- Une page par arrondissement de Paris : {B}paris-1er/ … {B}paris-20e/
+- Une page par commune du Grand Paris : {B}92/<commune>/, {B}93/<commune>/, {B}94/<commune>/ (nom en minuscules, sans accents, mots séparés par des tirets ; par exemple {B}93/montreuil/). Liste : {B}sitemap.xml
+- Dans la carte : servitudes d'utilité publique (Géoportail de l'urbanisme), synthèses par arrondissement, commune, quartier et IRIS de l'Insee.
+
 ## Sources
 
 Toutes les sources (producteur, jeu de données, date d'extraction, lien) : {B}api/sources.json
