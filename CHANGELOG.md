@@ -8,6 +8,9 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ## 2026-12-04
 
+### Modifié
+- **Synthèse d'un périmètre, marge de hauteur (Paris).** La marge se mesure désormais sous l'enveloppe du PLU, c'est-à-dire la plus basse du plafond des hauteurs et du gabarit sur voie (filets de couleur ou largeur de la voie, UG.3.2.4), et non plus sous le plafond seul, qui laissait trop espérer. Le gabarit est calculé une fois par bâtiment à la mise à jour des données.
+
 ### Ajouté
 - **Alerte quand un PLU change.** Chaque matin, `gp/scripts/veille_plu.py` (tâche « Veille des PLU ») demande au Géoportail de l'urbanisme le document en vigueur des 22 territoires suivis (`gp/plu_suivis.json` : Paris, 10 PLUi, 11 PLU communaux). Si ce n'est plus celui sur lequel le site est construit, un ticket GitHub est ouvert, une seule fois par document, et GitHub prévient par courriel. Le ticket dit si des règles de hauteur de ce document sont affichées sur le site.
 - **Règles de hauteur de Plaine Commune (Seine-Saint-Denis)** dans l'outil Coupe, pour les douze zones générales du PLUi : 560 secteurs tracés, les autres cités avec un lien vers la page du règlement (règles par bande de constructibilité, largeur de voie, zones de projet UP pas encore transcrites). Le texte de chaque règle tracée rappelle les dépassements admis sous conditions.
