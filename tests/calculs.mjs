@@ -6,15 +6,13 @@ const L = src.split('\n');
 const ligne = d => { const l = L.find(x => x.startsWith(d)); if (!l) throw new Error('introuvable dans 03-criteres.js : ' + d); return l; };
 const a = L.findIndex(x => x.startsWith('const M2_SAL=')), b = L.findIndex(x => x.startsWith('const burOf='));
 if (a < 0 || b < a) throw new Error('bloc des calculs introuvable dans 03-criteres.js');
-const dh = src.match(/\{id:'dh',.*?cls:(s=>\{.*?\})\},?\n/s);
-if (!dh) throw new Error('critère « marge sous le plafond » introuvable');
-const NOMS = 'area,HM,BN,BU,BL,BLP,BE,BT,TYP,OWN,PF,bbox,GARES,XTRA,SNE,SCL,NA,AN,RE,LPC,TFO,SNEK,SEF,HP,HX';
+const NOMS = 'area,HM,BN,BU,BL,BLP,BE,BT,TYP,OWN,PF,bbox,GARES,XTRA,SNE,SCL,NA,AN,RE,LPC,TFO,SNEK,SEF,HP,HX,ZBP,ZGV,ZGF';
 const code = 'const {' + NOMS + '}=D,nf=new Intl.NumberFormat("fr-FR");\n' + ligne('const nivEst=') + '\n' + ligne('const SPL=') + '\n'
-  + L.slice(a, b + 1).join('\n') + '\nconst dh=' + dh[1] + ';\nreturn {nivOf,SPL,SDPm,offSDP,occOf,vacOf,burOf,dh,YNOW};';
+  + L.slice(a, b + 1).join('\n') + '\n' + ligne('const margeCl=') + '\nconst dh=margeCl;\nreturn {nivOf,SPL,SDPm,offSDP,occOf,vacOf,burOf,dh,YNOW};';
 // un immeuble (indice 0) : immeuble de bureaux de 500 m² d'emprise, 6 niveaux, 20 m, sans logement, propriétaire privé
 const immeuble = o => { const D = { area: [500], HM: [200], BN: [6], BU: [3], BL: [0], BE: [0], BT: [0], TYP: [0], OWN: [0], PF: [0], bbox: [0, 0, 10, 10],
-  GARES: [], XTRA: [], SNE: [0], SCL: [0], NA: [1], AN: [1900], RE: [0], LPC: [0], TFO: [0], SNEK: [0], SEF: [0], HP: [0], HX: [200] };
-  for (const k in o) D[k] = k === 'GARES' ? o[k] : [o[k]];
+  GARES: [], XTRA: [], SNE: [0], SCL: [0], NA: [1], AN: [1900], RE: [0], LPC: [0], TFO: [0], SNEK: [0], SEF: [0], HP: [0], HX: [200], ZBP: null, ZGV: null, ZGF: null };
+  for (const k in o) D[k] = k === 'GARES' || o[k] === null ? o[k] : [o[k]];
   if (!D.BLP) D.BLP = D.BL;   // part du bâtiment dans les logements de son groupe : le total, pour un bâtiment seul
   return new Function('D', code)(D); };
 let n = 0, ko = 0;
@@ -33,6 +31,16 @@ eq(immeuble({ BL: 100, BLP: 10 }).offSDP(0), 1450, 'surface de bureaux : seule l
 eq(immeuble({ HP: 0 }).dh(0), 0, 'pas de plafond'); eq(immeuble({ HP: 25, HX: 260 }).dh(0), 1, 'dépasse le plafond');
 eq(immeuble({ HP: 25, HX: 230 }).dh(0), 2, 'moins de 3 m'); eq(immeuble({ HP: 25, HX: 200 }).dh(0), 3, '3 à 9 m'); eq(immeuble({ HP: 25, HX: 100 }).dh(0), 4, '9 m et plus');
 eq(immeuble({ HP: 25, HX: 250 }).dh(0), 2, 'au plafond exactement : marge nulle, pas un dépassement');
+// avec la bande sur rue (bp = 1 + part de l'emprise en %) : seuls les bâtiments sur rue sont classés
+eq(immeuble({ HP: 25, HX: 100, ZBP: 31 }).dh(0), 0, 'en retrait de la rue : non calculé'); eq(immeuble({ HP: 25, HX: 100, ZBP: 0 }).dh(0), 0, 'bande non mesurée : non calculé');
+eq(immeuble({ HP: 25, HX: 100, ZBP: 101 }).dh(0), 4, 'sur rue, sans gabarit connu de la carte : marge sous le plafond');
+// avec le gabarit sur voie (gv en dm) : la plus basse des deux limites ; plafond de 25 m sans effet le long d'un filet
+eq(immeuble({ HP: 31, HX: 200, ZBP: 101, ZGV: 220, ZGF: 0 }).dh(0), 2, 'gabarit plus bas que le plafond');
+eq(immeuble({ HP: 25, HX: 200, ZBP: 101, ZGV: 310, ZGF: 0 }).dh(0), 3, 'plafond plus bas que le gabarit');
+eq(immeuble({ HP: 25, HX: 200, ZBP: 101, ZGV: 310, ZGF: 1 }).dh(0), 4, 'filet de couleur : le plafond de 25 m ne joue pas');
+eq(immeuble({ HP: 31, HX: 200, ZBP: 101, ZGV: 310, ZGF: 1 }).dh(0), 4, 'filet de couleur, plafond de 31 m : il joue');
+eq(immeuble({ HP: 25, HX: 240, ZBP: 101, ZGV: 220, ZGF: 0 }).dh(0), 1, "dépasse l'enveloppe");
+eq(immeuble({ HP: 25, HX: 100, ZBP: 101, ZGV: 0, ZGF: 0 }).dh(0), 0, 'gabarit non calculé : non classé');
 // taux d'occupation apparent : 20 m² par salarié
 eq(immeuble({ SNE: 4, SNEK: 1 }).occOf(0).ok, 0, 'occupation non calculable sous 50 % d\'effectifs connus');
 eq(immeuble({ SNE: 4, SNEK: 4, SEF: 105 }).occOf(0).r, 1, 'occupation : 105 salariés × 20 m² pour 2 100 m²');

@@ -20,8 +20,8 @@
   "methode": "Surface de plancher estimée (milieu de fourchette) multipliée par 650 kg CO₂e par m², ordre de grandeur d'un bâtiment neuf. Sert à comparer, pas à évaluer un projet."
  },
  {
-  "indicateur": "Marge sous le plafond du PLU",
-  "methode": "Plafond de hauteur du PLU bioclimatique moins la hauteur maximale Apur du bâtiment. Indicatif : ne tient compte ni des gabarits-enveloppes, ni des règles de prospect, ni des protections."
+  "indicateur": "Marge sous l'enveloppe du PLU, bâtiments sur rue",
+  "methode": "Calque et synthèse d'un périmètre classent les mêmes bâtiments. À Paris, seuls sont classés les bâtiments sur rue (la moitié au moins de l'emprise à moins de 18 m d'une limite de voie) : écart entre le sommet de l'enveloppe du PLU bioclimatique et la hauteur maximale Apur du bâtiment, l'enveloppe étant la plus basse du plafond des hauteurs et du sommet du gabarit-enveloppe sur voie. Les autres bâtiments restent en gris, non calculés. Indicatif : ne tient compte ni de la surface de nivellement, ni des règles de prospect, ni des protections."
  },
  {
   "indicateur": "Synthèse d'un périmètre : usages",

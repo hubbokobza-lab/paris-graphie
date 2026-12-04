@@ -27,8 +27,6 @@ function zoneMembers(id,i){const S=[];
  if(id==='a'){const a=BASE.a[i],v=GPX?UNITES.indexOf(a.n)+1:+a.n;for(let s=0;s<N;s++)if(ARR[s]===v)S.push(s);return S;}
  const I=zoneIdx({id,z:id==='q'?BASE.q:BASE.iris});for(let s=0;s<N;s++)if(I[s]===i)S.push(s);return S;}
 const ZMG=['','Dépasse le plafond','Moins de 3 m','3 à 9 m','9 m et plus'],ZMC=['','#d53e4f','#f46d43','#e0b93c','#3fa98a'];
-const ZGV=S.gv||null,ZGF=S.gf||null;   /* Paris : sommet du gabarit-enveloppe sur voie (dm, 0 = non calculé) et présence d'un filet de couleur ; absents tant que la carte n'est pas recalculée */
-const ZBP=S.bp||null;   /* 1 + part (en %) de l'emprise à moins de 18 m d'une limite de voie ; 0 = non mesuré ; absent tant que la carte n'est pas recalculée */
 const ZTY=['Non renseigné','Logement collectif','Mixte (logement et activité)','Tertiaire ou industriel','Logement individuel','Non déterminé'];
 const ZUSG=[1,4,2,3,5,0];   /* ordre d'affichage des typologies Apur, « non déterminé » et « non renseigné » en dernier */
 const ZPER=[[0,1850,'avant 1850'],[1850,1915,'1850 à 1914'],[1915,1946,'1915 à 1945'],[1946,1976,'1946 à 1975'],[1976,2001,'1976 à 2000'],[2001,9999,'depuis 2001']];
@@ -44,9 +42,8 @@ function zoneStats(S){const R=[],fr1=v=>(Math.round(v*10)/10).toString().replace
  const dpe=[0,0,0,0,0,0,0];let ne=0;for(const s of S){const d=BD[s];if(d>=1&&d<=7){dpe[d-1]++;ne++;}}
  /* usages : surface de plancher estimée, rangée selon la typologie du bâti de l'Apur */
  const usg=TY_LAB.map(()=>0);let su=0;for(const s of S){const v=SDPm(s);usg[TYP[s]<TY_LAB.length?TYP[s]:0]+=v;su+=v;}
- /* marge sous le plafond du PLU : même classement que le calque, par bâtiment. Quand la carte le sait (flux bp), seuls comptent
-    les bâtiments dont la moitié au moins de l'emprise est dans la bande de 18 m le long des voies : derrière, le plafond ne dit pas grand-chose */
- const mg=[0,0,0,0,0];let nm=0;if(HP)for(const s of S){const h=HP[s];if(!h)continue;if(ZBP&&!(ZBP[s]>50))continue;let l=h;if(ZBP&&ZGV){const g=ZGV[s]/10;if(!g)continue;l=ZGF&&ZGF[s]&&h===25?g:Math.min(h,g);}   /* plafond de 25 m : sans effet le long d'un filet, dans la bande (UG.3.2.1) */const m=l-HX[s]/10;mg[m<0?1:m<3?2:m<9?3:4]++;nm++;}
+ /* marge sous l'enveloppe du PLU : le classement du calque (margeCl, 03-criteres.js), bâtiments non calculés écartés */
+ const mg=[0,0,0,0,0];let nm=0;if(HP)for(const s of S){const c=margeCl(s);if(c){mg[c]++;nm++;}}
  /* ventes DVF : immeubles avec une mutation, et distribution des prix médians par immeuble (pas la médiane des ventes) */
  let nv=0;for(const s of S)if(DN[s])nv++;
  return {R,per,nd,dpe,ne,usg,su,mg,nm,dvf:{nv,...prixQ(S)}};}
