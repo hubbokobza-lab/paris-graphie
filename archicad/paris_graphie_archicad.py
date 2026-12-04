@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.9"
-# dependencies = ["laspy", "lazrs", "requests"]
+# dependencies = ["laspy", "lazrs", "requests", "pillow"]
 # ///
 # (en-tête lu par uv, qui lance les scripts de la palette Tapir : il installe Python et les bibliothèques du nuage de points)
 """Paris-graphie pour ArchiCAD (Bouchaud Architectes).
@@ -27,7 +27,7 @@ Données ouvertes : Apur (ODbL), Ville de Paris, IGN (Licence Ouverte), BAN. Con
 import json, math, re, subprocess, sys, threading, urllib.error, urllib.parse, urllib.request
 from datetime import date
 
-VERSION = '2.9'
+VERSION = '3.0'
 UA = {'User-Agent': 'Paris-graphie-ArchiCAD/%s (Bouchaud Architectes)' % VERSION}
 APUR = 'https://carto2.apur.org/apur/rest/services/OPENDATA/EMPRISE_BATIE_PARIS/MapServer/0/query'
 GEOCODE = 'https://data.geopf.fr/geocodage/search'
@@ -906,16 +906,19 @@ def hatch(ac, outer, holes, layer, rgb, shift=(0, 0)):
 # crée un objet GDL qui lit ce fichier (extension TEXT de GDL) et dessine chaque point, puis place l'objet à l'origine.
 # Aucune conversion par ArchiCAD, aucune fenêtre, aucun terminal.
 LIDAR_WFS = 'IGNF_LIDAR-HD_METADONNEE:metadata'
-LIDAR_DEPS = ['laspy', 'lazrs', 'requests']
+LIDAR_DEPS = ['laspy', 'lazrs', 'requests', 'pillow']
 LIDAR_MAX = 1.5e6       # points au plus dans l'objet (au-delà, densité réduite)
 LIDAR_SKIP = {0, 7, 18, 65, 66}           # non classés, bruit, artefacts (comme la coupe de Paris-graphie)
 LIDAR_CELL = 60.0       # la zone est lue par carrés de 60 m (pour suivre l'avancement)
 MODEL_ELEMENT = '103E8D2C-8230-42E1-9597-46F84CCE28C0'   # sous-type « Élément Modèle » (même identifiant dans toutes les langues)
-# classes LiDAR HD -> famille de points (1 à 7) et surface ArchiCAD de cette famille
+# classes LiDAR HD -> famille de points (1 à 7) ; couleur de la famille (mode « couleurs des classes ») et paramètre de l'objet qui l'affiche
 LIDAR_FAM = {2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 9: 6}
-LIDAR_SURF = [('PG LiDAR - Sol', (0.69, 0.55, 0.34)), ('PG LiDAR - Végétation basse', (0.59, 0.67, 0.43)), ('PG LiDAR - Végétation moyenne', (0.43, 0.55, 0.33)),
-              ('PG LiDAR - Végétation haute', (0.31, 0.45, 0.27)), ('PG LiDAR - Bâti', (0.55, 0.60, 0.64)), ('PG LiDAR - Eau', (0.27, 0.47, 0.67)),
-              ('PG LiDAR - Autre', (0.75, 0.75, 0.75))]
+LIDAR_FAMS = [('Sol', (0.69, 0.55, 0.34), 'voir_sol'), ('Végétation basse', (0.59, 0.67, 0.43), 'voir_veg_basse'),
+              ('Végétation moyenne', (0.43, 0.55, 0.33), 'voir_veg_moyenne'), ('Végétation haute', (0.31, 0.45, 0.27), 'voir_veg_haute'),
+              ('Bâti', (0.55, 0.60, 0.64), 'voir_bati'), ('Eau', (0.27, 0.47, 0.67), 'voir_eau'), ('Autre', (0.75, 0.75, 0.75), 'voir_autre')]
+LIDAR_Q = 8             # couleurs de l'orthophoto ramenées à 8 niveaux par composante (512 teintes au plus)
+ORTHO_WMS = 'https://data.geopf.fr/wms-r/wms'
+ORTHO_RES = 0.2         # m par pixel de l'orthophoto lue (BD ORTHO 20 cm de l'IGN)
 L_LIDAR = 'PG - Nuage de points LiDAR'
 LIB_FOLDER = 'Paris-graphie'
 
@@ -926,16 +929,16 @@ def lidar_dir():
     return os.path.join(base, 'Paris-graphie', 'lib', 'py%d.%d' % sys.version_info[:2])
 
 def lidar_modules():
-    """laspy et lazrs (décompression LAZ), installés sans rien demander dans lidar_dir() s'ils manquent. Renvoie (laspy, numpy) ou lève."""
+    """laspy et lazrs (décompression LAZ), Pillow (orthophoto), installés sans rien demander dans lidar_dir() s'ils manquent. Renvoie (laspy, numpy) ou lève."""
     import importlib, os
     d = lidar_dir()
     if os.path.isdir(d) and d not in sys.path: sys.path.insert(0, d)
     try:
-        import laspy, lazrs, requests, numpy  # noqa: F401
+        import laspy, lazrs, requests, numpy, PIL  # noqa: F401
         return laspy, numpy
     except ImportError: pass
     LIDAR.update(msg='Nuage de points : installation des bibliothèques LiDAR (une seule fois)…')
-    print('Installation de laspy et lazrs dans %s…' % d)
+    print('Installation de laspy, lazrs et Pillow dans %s…' % d)
     os.makedirs(d, exist_ok=True)
     r = subprocess.run([sys.executable, '-m', 'pip', 'install', '--target', d, '--upgrade', '--disable-pip-version-check', '--quiet'] + LIDAR_DEPS, capture_output=True, text=True)
     if r.returncode != 0:
@@ -954,9 +957,29 @@ def lidar_tiles(bbox):
                                 'BBOX': '%.6f,%.6f,%.6f,%.6f,urn:ogc:def:crs:EPSG::4326' % (min(la0, la1), min(lo0, lo1), max(la0, la1), max(lo0, lo1))})
     return sorted({f['properties']['url_npl'] for f in get(WFS + '?' + q).get('features', []) if f.get('properties', {}).get('url_npl')})
 
-def lidar_points(bbox, shift, z0, path, progress=None):
-    """Points LiDAR HD de la zone -> fichier texte « x<TAB>y<TAB>z<TAB>famille », en mètres dans le repère du projet, triés par famille.
-    progress(fait, total) est appelé après chaque carré lu. Renvoie (nombre de points, emprise locale (xmin, ymin, xmax, ymax))."""
+def ortho_image(bbox, np):
+    """Orthophoto IGN de l'emprise (Lambert 93), lue par le WMS de la Géoplateforme en morceaux de 2 000 pixels au plus
+    -> (tableau hauteur x largeur x 3, résolution en m), ou None si le service ne répond pas."""
+    import io
+    from PIL import Image
+    x0, y0, x1, y1 = bbox
+    res = max(ORTHO_RES, max(x1 - x0, y1 - y0) / 8000)
+    W, H = max(1, int(math.ceil((x1 - x0) / res))), max(1, int(math.ceil((y1 - y0) / res)))
+    img = np.zeros((H, W, 3), dtype=np.uint8); T = 2000
+    for j in range(0, H, T):
+        for i in range(0, W, T):
+            w, h = min(T, W - i), min(T, H - j)
+            bx = (x0 + i * res, y1 - (j + h) * res, x0 + (i + w) * res, y1 - j * res)
+            q = urllib.parse.urlencode({'SERVICE': 'WMS', 'VERSION': '1.3.0', 'REQUEST': 'GetMap', 'LAYERS': 'ORTHOIMAGERY.ORTHOPHOTOS', 'STYLES': '',
+                                        'CRS': 'EPSG:2154', 'BBOX': '%.2f,%.2f,%.2f,%.2f' % bx, 'WIDTH': w, 'HEIGHT': h, 'FORMAT': 'image/jpeg'})
+            with urllib.request.urlopen(urllib.request.Request(ORTHO_WMS + '?' + q, headers=UA), timeout=120) as r:
+                img[j:j + h, i:i + w] = np.asarray(Image.open(io.BytesIO(r.read())).convert('RGB'))[:h, :w]
+    return img, res
+
+def lidar_points(bbox, shift, z0, path, progress=None, fams=None, ortho=True):
+    """Points LiDAR HD de la zone -> fichier texte « x<TAB>y<TAB>z<TAB>famille<TAB>teinte », en mètres dans le repère du projet.
+    fams : familles gardées (1 à 7, toutes par défaut). teinte : indice 1 à 512 de la couleur de l'orthophoto sous le point (0 sans orthophoto).
+    progress(fait, total) est appelé après chaque carré lu. Renvoie (nombre de points, emprise locale (xmin, ymin, xmax, ymax), teintes utilisées)."""
     laspy, np = lidar_modules()
     tiles = lidar_tiles(bbox)
     if not tiles: raise RuntimeError('pas de dalle LiDAR HD publiée ici')
@@ -965,6 +988,7 @@ def lidar_points(bbox, shift, z0, path, progress=None):
     res = math.sqrt((x1 - x0) * (y1 - y0) * 15 / LIDAR_MAX) if (x1 - x0) * (y1 - y0) * 15 > LIDAR_MAX else None
     fam = np.full(256, 7, dtype=np.int64)
     for c, k in LIDAR_FAM.items(): fam[c] = k
+    keepf = np.zeros(8, dtype=bool); keepf[list(fams or range(1, 8))] = True
     parts = []; total = len(tiles) * nx * ny; done = 0
     if progress: progress(0, total)
     for url in tiles:
@@ -977,44 +1001,77 @@ def lidar_points(bbox, shift, z0, path, progress=None):
                     if not (hM[0] < cx0 or hm[0] > cx1 or hM[1] < cy0 or hm[1] > cy1):
                         p = r.query(laspy.Bounds(mins=np.array([cx0, cy0]), maxs=np.array([cx1, cy1])), resolution=res)
                         if len(p):
-                            cl = np.asarray(p.classification, dtype=np.int64); keep = ~np.isin(cl, list(LIDAR_SKIP))
-                            parts.append(np.column_stack([np.asarray(p.x)[keep] - ox, np.asarray(p.y)[keep] - oy, np.asarray(p.z)[keep] - z0, fam[cl[keep] & 255]]))
+                            cl = np.asarray(p.classification, dtype=np.int64); f = fam[cl & 255]
+                            keep = ~np.isin(cl, list(LIDAR_SKIP)) & keepf[f]
+                            if keep.any(): parts.append(np.column_stack([np.asarray(p.x)[keep], np.asarray(p.y)[keep], np.asarray(p.z)[keep], f[keep]]))
                     done += 1
                     if progress: progress(done, total)
-    if not parts: raise RuntimeError('aucun point LiDAR dans la zone')
-    A = np.concatenate(parts); A = A[np.argsort(A[:, 3], kind='stable')]
+    if not parts: raise RuntimeError('aucun point LiDAR dans la zone' + (' pour les familles choisies' if fams else ''))
+    A = np.concatenate(parts); col = np.zeros(len(A), dtype=np.int64)
+    if ortho:
+        try:
+            LIDAR.update(msg='Nuage de points LiDAR : couleurs de l\'orthophoto IGN…')
+            img, r_ = ortho_image(bbox, np)
+            px = np.clip(((A[:, 0] - x0) / r_).astype(np.int64), 0, img.shape[1] - 1)
+            py = np.clip(((y1 - A[:, 1]) / r_).astype(np.int64), 0, img.shape[0] - 1)
+            q = (img[py, px].astype(np.int64) * LIDAR_Q) // 256
+            col = q[:, 0] * LIDAR_Q * LIDAR_Q + q[:, 1] * LIDAR_Q + q[:, 2] + 1
+        except Exception as e: print('Orthophoto non lue (%s) : points colorés par famille' % e)
+    A[:, 0] -= ox; A[:, 1] -= oy; A[:, 2] -= z0
+    o = np.lexsort((A[:, 3], col)); A, col = A[o], col[o]          # triés par teinte puis famille : peu de changements de matière
     with open(path, 'w', encoding='ascii') as f:
-        np.savetxt(f, A, fmt=['%.2f', '%.2f', '%.2f', '%d'], delimiter='\t')
-    return len(A), (float(A[:, 0].min()), float(A[:, 1].min()), float(A[:, 0].max()), float(A[:, 1].max()))
+        np.savetxt(f, np.column_stack([A, col]), fmt=['%.2f', '%.2f', '%.2f', '%d', '%d'], delimiter='\t')
+    return len(A), (float(A[:, 0].min()), float(A[:, 1].min()), float(A[:, 0].max()), float(A[:, 1].max())), sorted({int(c) for c in np.unique(col) if c > 0})
 
-def lidar_gdl(fname, ext, n):
-    """Scripts de l'objet : la 3D lit le fichier et pose un petit triangle par point, arêtes masquées (statut 0 de PLANE_) pour que
-    seule la couleur de la surface se voie ; le plan montre l'emprise et un point sur dix."""
-    mats = '\n'.join('mt[%d] = IND(MATERIAL, "%s")' % (k + 1, nm) for k, (nm, _) in enumerate(LIDAR_SURF))
-    s3 = '''DIM mt[7]
+def gdl_material(name, rgb, glow=0.2):
+    """Matière définie dans le script de l'objet (DEFINE MATERIAL, forme complète) : elle ne dépend d'aucune surface du projet.
+    Une part d'émission garde la couleur lisible sous tous les angles, même sur les faces à l'ombre."""
+    r, g, b = rgb
+    return 'DEFINE MATERIAL "%s" 0, %.3f, %.3f, %.3f, 0.5, 0.6, 0, 0, 0, 0, 0, 0, 0, %.3f, %.3f, %.3f, 0' % (name, r, g, b, r * glow, g * glow, b * glow)
+
+def lidar_gdl(fname, ext, n, cols):
+    """Scripts de l'objet : la 3D lit le fichier et pose un petit triangle par point, arêtes masquées (statut 0 de PLANE_) ; la couleur
+    est celle de l'orthophoto (paramètre couleurs_ortho) ou celle de la famille, et chaque famille s'affiche ou non (paramètres voir_…).
+    Le plan montre l'emprise et un point sur dix. Les matières sont définies dans le script : aucune surface du projet n'est nécessaire."""
+    lv = lambda k: (k + 0.5) / LIDAR_Q
+    m = ['DIM mf[7], mc[%d], vf[7]' % (LIDAR_Q ** 3)]
+    for k, (_, rgb, _) in enumerate(LIDAR_FAMS):
+        m += [gdl_material('pgl_f%d' % (k + 1), rgb), 'mf[%d] = IND(MATERIAL, "pgl_f%d")' % (k + 1, k + 1)]
+    for c in cols:
+        i = c - 1; rgb = (lv(i // (LIDAR_Q * LIDAR_Q)), lv(i // LIDAR_Q % LIDAR_Q), lv(i % LIDAR_Q))
+        m += [gdl_material('pgl_c%d' % c, rgb), 'mc[%d] = IND(MATERIAL, "pgl_c%d")' % (c, c)]
+    vis = '\n'.join('vf[%d] = %s' % (k + 1, p) for k, (_, _, p) in enumerate(LIDAR_FAMS))
+    s3 = '''%s
 %s
 ch = OPEN("TEXT", "%s", "SEPARATOR='\\t', MODE=RO, LIBRARY")
 s = taille
 i = 1
 nr = 1
-cc = -1
+mm = -1
 WHILE nr > 0 DO
-	nr = INPUT(ch, i, 1, x, y, z, c)
+	nr = INPUT(ch, i, 1, x, y, z, c, k)
 	IF nr >= 4 THEN
-		IF c <> cc THEN
-			cc = c
-			IF c >= 1 AND c <= 7 THEN
-				IF mt[c] > 0 THEN MATERIAL mt[c]
+		IF c < 1 OR c > 7 THEN c = 7
+		IF vf[c] THEN
+			mt = mf[c]
+			IF couleurs_ortho AND nr >= 5 THEN
+				IF k > 0 THEN mt = mc[k]
 			ENDIF
+			IF mt <> mm THEN
+				mm = mt
+				MATERIAL mt
+			ENDIF
+			PLANE_ 3, x, y, z, 0,  x + s, y, z, 0,  x, y + s * 0.5, z + s, 0
 		ENDIF
-		PLANE_ 3, x, y, z, 0,  x + s, y, z, 0,  x, y + s * 0.5, z + s, 0
 	ENDIF
 	i = i + 1
 ENDWHILE
 CLOSE ch
-''' % (mats, fname)
+''' % ('\n'.join(m), vis, fname)
     step = max(1, int(n // 30000))
-    s2 = '''HOTSPOT2 %.2f, %.2f
+    s2 = '''DIM vf[7]
+%s
+HOTSPOT2 %.2f, %.2f
 HOTSPOT2 %.2f, %.2f
 HOTSPOT2 %.2f, %.2f
 HOTSPOT2 %.2f, %.2f
@@ -1025,39 +1082,34 @@ IF plan_points THEN
 	nr = 1
 	WHILE nr > 0 DO
 		nr = INPUT(ch, i, 1, x, y, z, c)
-		IF nr >= 2 THEN LINE2 x - 0.05, y, x + 0.05, y
+		IF nr >= 4 THEN
+			IF c < 1 OR c > 7 THEN c = 7
+			IF vf[c] THEN LINE2 x - 0.05, y, x + 0.05, y
+		ENDIF
 		i = i + %d
 	ENDWHILE
 	CLOSE ch
 ENDIF
-''' % (ext[0], ext[1], ext[2], ext[1], ext[2], ext[3], ext[0], ext[3], ext[0], ext[1], ext[2], ext[3], fname, step)
+''' % (vis, ext[0], ext[1], ext[2], ext[1], ext[2], ext[3], ext[0], ext[3], ext[0], ext[1], ext[2], ext[3], fname, step)
     return s3, s2
 
-def lidar_surfaces(ac):
-    """Une surface mate par famille de points, éclairée à plein (la couleur se lit sous tous les angles) ; mise à jour si elle existe."""
-    for nm, (r, g, b) in LIDAR_SURF:
-        c = {'red': r, 'green': g, 'blue': b}
-        try: ac.tapir('CreateSurfaces', {'surfaceDataArray': [{'name': nm, 'materialType': 'Matte', 'ambientReflection': 100, 'diffuseReflection': 100,
-                                                               'specularReflection': 0, 'transparency': 0, 'surfaceColor': c}], 'overwriteExisting': True})
-        except Exception as e: print('Surface %s non créée (%s)' % (nm, e))
-    try: ac.to_folder('Surface', [a['attributeId'] for a in ac.tapir('GetAttributesByType', {'attributeType': 'Surface'}).get('attributes', []) if a.get('name', '').startswith('PG')])
-    except Exception: pass
-
-def place_lidar(ac, path, n, ext, name):
+def place_lidar(ac, path, n, ext, name, cols, fams=None):
     """Copie le fichier dans la bibliothèque incorporée, crée l'objet GDL et le place à l'origine du projet (étage 0). Renvoie l'élément."""
     import os
-    lidar_surfaces(ac)
     fname = os.path.basename(path)
     ac.tapir('CopyFilesIntoEmbeddedLibrary', {'files': [{'path': path}], 'targetFolder': LIB_FOLDER, 'overwriteIfExists': True})
-    s3, s2 = lidar_gdl(fname, ext, n)
+    s3, s2 = lidar_gdl(fname, ext, n, cols)
+    params = [{'name': 'taille', 'type': 'Length', 'value': 0.08, 'description': 'Taille des points'},
+              {'name': 'couleurs_ortho', 'type': 'Boolean', 'value': bool(cols), 'description': 'Couleurs de l\'orthophoto IGN (sinon couleur de la famille)'},
+              {'name': 'plan_points', 'type': 'Boolean', 'value': True, 'description': 'Points en plan (un sur dix)'}]
+    params += [{'name': p, 'type': 'Boolean', 'value': True, 'description': 'Afficher : %s' % nm} for nm, _, p in LIDAR_FAMS]
     r = ac.tapir('CreateLibraryParts', {'libraryParts': [{'name': name, 'parentId': MODEL_ELEMENT, 'path': '%s/%s.gsm' % (LIB_FOLDER, name), 'script3D': s3, 'script2D': s2,
-                                                          'a': round(ext[2] - ext[0], 2), 'b': round(ext[3] - ext[1], 2),
-                                                          'parameters': [{'name': 'taille', 'type': 'Length', 'value': 0.08, 'description': 'Taille des points'},
-                                                                         {'name': 'plan_points', 'type': 'Boolean', 'value': True, 'description': 'Points en plan (un sur dix)'}]}]})
+                                                          'a': round(ext[2] - ext[0], 2), 'b': round(ext[3] - ext[1], 2), 'parameters': params}]})
     lp = (r.get('libraryParts') or [{}])[0]
     if 'error' in lp: raise RuntimeError('objet GDL non créé : %s' % lp['error'])
     L = ac.layers([L_LIDAR])
-    o = ac.tapir('CreateObjects', {'objectsData': [{'libraryPartName': name, 'coordinates': {'x': 0, 'y': 0, 'z': 0}, 'floorIndex': 0, 'layerIndex': L.get(L_LIDAR, 1)}]})
+    o = ac.tapir('CreateObjects', {'objectsData': [{'libraryPartName': name, 'coordinates': {'x': 0, 'y': 0, 'z': round(-ac.story0(), 3)}, 'floorIndex': 0,
+                                                    'layerIndex': L.get(L_LIDAR, 1)}]})
     el = (o.get('elements') or [{}])[0]
     if 'elementId' not in el: raise RuntimeError('objet non placé : %s' % json.dumps(o)[:200])
     return el
@@ -1070,24 +1122,266 @@ def reveal(path):
 
 LIDAR = {'state': 'idle', 'msg': '', 'progress': 0, 'n': 0, 'file': None}     # tâche LiDAR en cours, suivie par la page (/__archicad/lidar)
 
-def lidar_job(bb, shift, z0):
+def lidar_job(bb, shift, z0, fams=None, ortho=True):
     import os, time
     fmt = lambda v: format(int(v), ',').replace(',', ' ')
     try:
         stamp = time.strftime('%Y-%m-%d %Hh%M')
         d = os.path.join(os.path.expanduser('~'), 'Documents', 'Paris-graphie LiDAR'); os.makedirs(d, exist_ok=True)
         path = os.path.join(d, 'pg_lidar_%s.txt' % time.strftime('%Y%m%d_%H%M%S'))
-        def prog(a, b): LIDAR.update(progress=int(90 * a / max(1, b)), msg='Nuage de points LiDAR : lecture des données IGN (%d / %d)…' % (a, b))
+        def prog(a, b): LIDAR.update(progress=int(85 * a / max(1, b)), msg='Nuage de points LiDAR : lecture des données IGN (%d / %d)…' % (a, b))
         LIDAR.update(state='download', progress=0, msg='Nuage de points LiDAR : recherche des dalles IGN…')
-        n, ext = lidar_points(bb, shift, z0, path, prog); LIDAR.update(n=n, file=path)
+        n, ext, cols = lidar_points(bb, shift, z0, path, prog, fams, ortho); LIDAR.update(n=n, file=path)
         LIDAR.update(state='place', progress=92, msg='Nuage de points LiDAR : %s points, création de l\'objet dans ArchiCAD…' % fmt(n))
         ac = AC(); ac.created = []
-        el = place_lidar(ac, path, n, ext, 'PG LiDAR HD %s' % stamp)
+        el = place_lidar(ac, path, n, ext, 'PG LiDAR HD %s' % stamp, cols, fams)
         ac.created = [el['elementId']]; ac.set_existing(); ac.created = None
-        LIDAR.update(state='done', progress=100, msg='Nuage de points LiDAR placé dans ArchiCAD : %s points, calque « %s ».' % (fmt(n), L_LIDAR))
-        print('Nuage de points placé : %d points (%s)' % (n, path))
+        how = 'couleurs de l\'orthophoto' if cols else 'couleurs des familles'
+        LIDAR.update(state='done', progress=100, msg='Nuage de points LiDAR placé dans ArchiCAD : %s points, %s, calque « %s ».' % (fmt(n), how, L_LIDAR))
+        print('Nuage de points placé : %d points, %s (%s)' % (n, how, path))
     except Exception as e:
         print('LiDAR non importé : %s' % e); LIDAR.update(state='error', msg='Nuage de points LiDAR non importé : %s' % e)
+
+# ------------------------------------------------------------------ arbres et feux de signalisation en 3D : objets GDL de la bibliothèque incorporée
+# Deux objets créés une fois par projet (le numéro de version dans le nom en fait un nouveau si le dessin change), placés un par arbre
+# et un par mât de feux, posés sur le sol (grille de terrain de la page, sinon relief de la carte), sur leur calque.
+# Matières définies dans les scripts (DEFINE MATERIAL) : ni surface ni fichier à ajouter au projet.
+L_ARBRES3D, L_FEUX3D = 'PG - Arbres 3D', 'PG - Feux de signalisation 3D'
+TREE_PART, FEU_PART = 'PG Arbre v1', 'PG Feu tricolore v1'
+
+TREE_S3 = '''%s
+%s
+RESOL 10
+ht = MAX(0.5, MIN(hauteur * 0.4, hauteur - 0.5))
+MATERIAL "pga_tronc"
+CYLIND ht + 0.3, d_tronc / 2
+hc = hauteur - ht
+rc = MAX(0.5, d_houppier / 2)
+ADDZ ht + hc / 2
+MULZ (hc / 2) / rc
+MATERIAL "pga_feuillage"
+RESOL 12
+SPHERE rc
+DEL 2
+''' % (gdl_material('pga_tronc', (0.40, 0.31, 0.22), 0.3), gdl_material('pga_feuillage', (0.36, 0.52, 0.27), 0.3))
+TREE_S2 = '''HOTSPOT2 0, 0
+CIRCLE2 0, 0, MAX(0.5, d_houppier / 2)
+LINE2 -0.3, 0, 0.3, 0
+LINE2 0, -0.3, 0, 0.3
+'''
+TREE_PARAMS = [{'name': 'hauteur', 'type': 'Length', 'value': 10.0, 'description': 'Hauteur de l\'arbre'},
+               {'name': 'd_houppier', 'type': 'Length', 'value': 6.0, 'description': 'Diamètre du houppier'},
+               {'name': 'd_tronc', 'type': 'Length', 'value': 0.3, 'description': 'Diamètre du tronc'},
+               {'name': 'essence', 'type': 'String', 'value': '', 'description': 'Essence (Ville de Paris)'}]
+
+# Mât de feux : l'axe X local regarde la chaussée (perpendiculaire à la bordure la plus proche). Caisson piéton face à la chaussée
+# (vers le trottoir d'en face) ; phare et répétiteur tournés de rot_vehicules (90° : face aux véhicules qui arrivent, mât à leur droite).
+FEU_S3 = '''%s
+%s
+%s
+%s
+RESOL 10
+MATERIAL "pgf_mat"
+CYLIND h_mat, 0.055
+IF phare THEN
+	ADDZ h_mat - 0.95
+	ROTZ rot_vehicules
+	ADDX 0.06
+	ADDY -0.15
+	MATERIAL "pgf_mat"
+	BLOCK 0.22, 0.30, 0.95
+	ADDX 0.22
+	ROTY 90
+	ADDY 0.15
+	FOR f = 1 TO 3
+		ADDX -(0.95 - 0.16 - (f - 1) * 0.31)
+		IF f = 1 THEN MATERIAL "pgf_rouge"
+		IF f = 2 THEN MATERIAL "pgf_orange"
+		IF f = 3 THEN MATERIAL "pgf_vert"
+		CYLIND 0.02, 0.1
+		DEL 1
+	NEXT f
+	DEL 7
+ENDIF
+IF repetiteur THEN
+	ADDZ 1.15
+	ROTZ rot_vehicules
+	ADDX 0.06
+	ADDY -0.08
+	MATERIAL "pgf_mat"
+	BLOCK 0.12, 0.16, 0.42
+	ADDX 0.12
+	ROTY 90
+	ADDY 0.08
+	FOR f = 1 TO 3
+		ADDX -(0.42 - 0.07 - (f - 1) * 0.14)
+		IF f = 1 THEN MATERIAL "pgf_rouge"
+		IF f = 2 THEN MATERIAL "pgf_orange"
+		IF f = 3 THEN MATERIAL "pgf_vert"
+		CYLIND 0.015, 0.045
+		DEL 1
+	NEXT f
+	DEL 7
+ENDIF
+IF pieton THEN
+	ADDZ 2.0
+	ADDX 0.06
+	ADDY -0.13
+	MATERIAL "pgf_mat"
+	BLOCK 0.2, 0.26, 0.56
+	ADDX 0.2
+	ROTY 90
+	ADDY 0.13
+	ADDX -0.41
+	MATERIAL "pgf_rouge"
+	CYLIND 0.02, 0.1
+	DEL 1
+	ADDX -0.15
+	MATERIAL "pgf_vert"
+	CYLIND 0.02, 0.1
+	DEL 7
+ENDIF
+''' % (gdl_material('pgf_mat', (0.16, 0.18, 0.17), 0.1), gdl_material('pgf_rouge', (0.85, 0.12, 0.10), 0.9),
+       gdl_material('pgf_orange', (0.95, 0.60, 0.10), 0.9), gdl_material('pgf_vert', (0.15, 0.75, 0.35), 0.9))
+FEU_S2 = '''HOTSPOT2 0, 0
+CIRCLE2 0, 0, 0.1
+LINE2 0, 0, 0.45, 0
+LINE2 0.45, 0, 0.35, 0.06
+LINE2 0.45, 0, 0.35, -0.06
+'''
+FEU_PARAMS = [{'name': 'h_mat', 'type': 'Length', 'value': 3.0, 'description': 'Hauteur du mât'},
+              {'name': 'phare', 'type': 'Boolean', 'value': True, 'description': 'Phare (feu véhicules)'},
+              {'name': 'repetiteur', 'type': 'Boolean', 'value': False, 'description': 'Répétiteur (feu véhicules à hauteur des yeux)'},
+              {'name': 'pieton', 'type': 'Boolean', 'value': False, 'description': 'Caisson piéton'},
+              {'name': 'rot_vehicules', 'type': 'Angle', 'value': 90.0, 'description': 'Rotation des feux véhicules (90 : face aux véhicules, mât à leur droite)'},
+              {'name': 'feux', 'type': 'String', 'value': '', 'description': 'Feux relevés (Ville de Paris)'}]
+
+def ensure_part(ac, name, s3, s2, params, a=1.0, b=1.0):
+    """Crée l'objet dans la bibliothèque incorporée s'il n'y est pas déjà (une fois par projet)."""
+    if name in getattr(ac, '_parts', set()): return
+    r = ac.tapir('CreateLibraryParts', {'libraryParts': [{'name': name, 'parentId': MODEL_ELEMENT, 'path': '%s/%s.gsm' % (LIB_FOLDER, name),
+                                                          'script3D': s3, 'script2D': s2, 'a': a, 'b': b, 'parameters': params}]})
+    lp = (r.get('libraryParts') or [{}])[0]
+    if 'error' in lp: print('Objet « %s » non recréé (%s) : celui du projet est utilisé' % (name, lp['error']))
+    ac._parts = getattr(ac, '_parts', set()) | {name}
+
+def trees(bbox):
+    """Arbres de la Ville de Paris dans l'emprise -> [(x, y Lambert 93, hauteur, diamètre du houppier, diamètre du tronc, essence)]."""
+    out = []
+    for kind, geoms, p in ods_features('les-arbres', bbox, 'geo_point_2d'):
+        if kind != 'point': continue
+        x, y = geoms[0]
+        try: circ = float(p.get('circonferenceencm') or 0); hm = float(p.get('hauteurenm') or 0)
+        except (TypeError, ValueError): circ = hm = 0
+        if circ > 600: circ = 0                      # saisies aberrantes
+        if not 2 <= hm <= 45: hm = 0
+        dt = circ / 100 / math.pi if circ else 0
+        d = dt * 25 if dt else (hm * 0.6 if hm else 4)        # houppier ≈ 25 fois le diamètre du tronc (comme le plan 2D)
+        h = hm or (max(4.0, min(25.0, dt * 45)) if dt else 8.0)
+        ess = ' '.join(s for s in (p.get('libellefrancais'), p.get('genre'), p.get('espece')) if s and s != 'None')
+        out.append((x, y, round(h, 1), round(max(1.5, min(14.0, d)), 1), round(max(0.12, min(1.2, dt or 0.25)), 2), ess[:120]))
+    return out
+
+def import_trees(ac, q, bbox, out):
+    T = trees(bbox)
+    if not T: out['arbres3d'] = 0; return
+    ox, oy = q.get('origin93') or (0, 0); s0 = ac.story0()
+    zs = ground(q, [(x - ox, y - oy) for x, y, *_ in T])
+    ensure_part(ac, TREE_PART, TREE_S3, TREE_S2, TREE_PARAMS, 6.0, 6.0)
+    L = ac.layers([L_ARBRES3D])
+    O = [{'libraryPartName': TREE_PART, 'coordinates': {'x': round(x - ox, 3), 'y': round(y - oy, 3), 'z': round((z or 0) - s0, 3)}, 'floorIndex': 0,
+          'layerIndex': L.get(L_ARBRES3D, 1), 'parameters': [{'name': 'hauteur', 'value': h}, {'name': 'd_houppier', 'value': d}, {'name': 'd_tronc', 'value': dt},
+                                                             {'name': 'essence', 'value': ess}]}
+         for (x, y, h, d, dt, ess), z in zip(T, zs)]
+    ok, ko, err = ac.batch('CreateObjects', 'objectsData', O, 200); out['arbres3d'] = ok; out['failed'] += ko
+    if ko: print('Arbres 3D refusés (%d) : %s' % (ko, err))
+
+FEU_KIND = {'Phare 3 feux': 'phare', 'Phare 4 feux': 'phare', 'Répétiteur 3 feux': 'repetiteur', 'Répétiteur 4 feux': 'repetiteur',
+            'Caisson Piéton': 'pieton', 'Caisson Piéton R25': 'pieton', 'Caisson 1 feu': 'phare'}
+
+def signals(bbox):
+    """Mâts de feux tricolores de la Ville de Paris dans l'emprise (un relevé par lampe, regroupés par position à 30 cm près)
+    -> [(x, y Lambert 93, {'phare', 'repetiteur', 'pieton'}, libellé)]."""
+    by = {}
+    for kind, geoms, p in ods_features('signalisation-tricolore', bbox):
+        if kind != 'point' or p.get('lib_ouvrag') != 'Feux Tricolores': continue
+        x, y = geoms[0]; k = (round(x / 0.3), round(y / 0.3))
+        e = by.setdefault(k, [x, y, set(), set()])
+        if FEU_KIND.get(p.get('lib_lumi_1')): e[2].add(FEU_KIND[p['lib_lumi_1']])
+        if p.get('lib_lumi_1'): e[3].add(p['lib_lumi_1'])
+    return [(x, y, kinds or {'phare'}, ', '.join(sorted(labs))[:120]) for x, y, kinds, labs in by.values()]
+
+def curb_dir(pt, rings):
+    """Direction (radians) du point vers le bord de trottoir ou de terre-plein le plus proche (la chaussée), ou 0 sans voirie."""
+    best = None
+    for r in rings:
+        for i in range(len(r)):
+            (x1, y1), (x2, y2) = r[i - 1], r[i]; dx, dy = x2 - x1, y2 - y1; L2 = dx * dx + dy * dy
+            u = 0 if L2 == 0 else max(0, min(1, ((pt[0] - x1) * dx + (pt[1] - y1) * dy) / L2))
+            cx, cy = x1 + u * dx, y1 + u * dy; dd = math.hypot(pt[0] - cx, pt[1] - cy)
+            if best is None or dd < best[0]: best = (dd, cx, cy, dx, dy)
+    if not best: return 0.0
+    dd, cx, cy, dx, dy = best
+    if dd > 0.05: return math.atan2(cy - pt[1], cx - pt[0])
+    n = (dy, -dx)                                           # point sur la bordure : la normale qui sort du trottoir
+    return math.atan2(n[1], n[0])
+
+def import_signals(ac, q, bbox, V, out):
+    S = signals(bbox)
+    if not S: out['feux3d'] = 0; return
+    ox, oy = q.get('origin93') or (0, 0); s0 = ac.story0()
+    rings = [r for k in ('trot', 'tpl') for o, hs in (V or {}).get(k, []) for r in [o] + hs]
+    zs = ground(q, [(x - ox, y - oy) for x, y, *_ in S])
+    ensure_part(ac, FEU_PART, FEU_S3, FEU_S2, FEU_PARAMS, 0.3, 0.3)
+    L = ac.layers([L_FEUX3D])
+    O = []
+    for (x, y, kinds, lab), z in zip(S, zs):
+        z = (z or 0) + (TROTTOIR_H if rings else 0)
+        O.append({'libraryPartName': FEU_PART, 'coordinates': {'x': round(x - ox, 3), 'y': round(y - oy, 3), 'z': round(z - s0, 3)}, 'floorIndex': 0,
+                  'angle': round(curb_dir((x, y), rings), 4), 'layerIndex': L.get(L_FEUX3D, 1),
+                  'parameters': [{'name': 'phare', 'value': 'phare' in kinds}, {'name': 'repetiteur', 'value': 'repetiteur' in kinds},
+                                 {'name': 'pieton', 'value': 'pieton' in kinds}, {'name': 'feux', 'value': lab}]})
+    ok, ko, err = ac.batch('CreateObjects', 'objectsData', O, 200); out['feux3d'] = ok; out['failed'] += ko
+    if ko: print('Feux 3D refusés (%d) : %s' % (ko, err))
+
+# ------------------------------------------------------------------ passages piétons et stationnement (calques de la carte) en hachures du plan 2D
+STAT_CLS = [('payant mixte', '#4f8fd6'), ('payant rotatif', '#7a6bd6'), ('livraison', '#f4a261'), ('GIG-GIC', '#3b82f6'), ('vélos', '#58b947'),
+            ('deux-roues motorisés', '#9be15d'), ('recharge électrique', '#f2e31b'), ('véhicules partagés', '#49beaa'), ('autocars', '#c58af9'),
+            ('gratuit', '#cbd5e1'), ('autres régimes', '#9a9aa8')]
+L_PPI = 'PG - Passages piétons'
+
+STAT_ODS = {'PAYANT MIXTE': 0, 'PAYANT ROTATIF': 1, 'LIVRAISON': 2, 'GIG/GIC': 3, 'ELECTRIQUE': 6, 'LOCATION': 7, 'AUTOCAR': 8, 'GRATUIT': 9}
+
+def stat_class(p):
+    """Classe d'un emplacement du jeu de la Ville, comme le calque de la carte (pipeline/step_stationnement.py)."""
+    r, s_ = p.get('regpri'), p.get('regpar')
+    if r == '2 ROUES': return 4 if s_ in ('Vélos', 'Vélo-cargo', 'Box à vélos') else 5
+    return STAT_ODS.get(r, 10)
+
+def overlay_or_ods(oid, ds, bbox, cls=lambda p: 0):
+    """Calque de la carte (ov_<id>.json) ; s'il n'est pas (encore) publié, le jeu de la Ville de Paris lu directement -> [(classe, anneaux L93)]."""
+    try: return [(c, rings) for c, _, rings in site_overlay(oid, bbox)]
+    except Exception: pass
+    return [(cls(p), rings) for kind, geoms, p in ods_features(ds, bbox) if kind == 'poly' for rings in geoms]
+
+def street_fills(bbox, passages=True, stationnement=True):
+    """Hachures {calque: (rgb, [(ext, trous)])} des passages piétons et des places de stationnement sur voie (plan de voirie
+    et stationnement sur voie publique de la Ville de Paris), lues dans les calques de la carte ou, à défaut, chez la Ville."""
+    fills = {}
+    if passages:
+        try:
+            R = [clean(r) for _, rings in overlay_or_ods('ppi', 'plan-de-voirie-passages-pietons', bbox) for r in rings]
+            if R: fills[L_PPI] = (hex_rgb('#f2f2f2'), with_holes([r for r in R if r]))
+        except Exception as e: print('Passages piétons non chargés (%s)' % e)
+    if stationnement:
+        try:
+            by = {}
+            for c, rings in overlay_or_ods('stat', 'stationnement-sur-voie-publique-emprises', bbox, stat_class): by.setdefault(c, []).extend(clean(r) for r in rings)
+            for c in sorted(by):
+                nm, col = STAT_CLS[c] if 0 <= c < len(STAT_CLS) else STAT_CLS[-1]
+                fills['PG - Stationnement - %s' % nm] = (hex_rgb(col), with_holes([r for r in by[c] if r]))
+        except Exception as e: print('Stationnement non chargé (%s)' % e)
+    return fills
 
 # ------------------------------------------------------------------ imports
 def draw_2d(ac, polys, texts, out, db=None, shift=(0, 0), prefix='PG - ', fills=None):
@@ -1163,6 +1457,11 @@ def import_plan(ac, q):
             if bb:
                 vf, vt = vegetation(bb); fills.update(vf); polys += vt; out['arbres'] = len(vt) // 3
         fills.update({nm: (rgb, V.get(k, [])) for k, _, nm, rgb in VOIRIE if V.get(k)})
+        if q.get('passages', True) or q.get('stationnement', True):
+            bb = zone_bbox(q, polys)
+            if bb:
+                sf = street_fills(bb, q.get('passages', True), q.get('stationnement', True)); fills.update(sf)
+                out['passages'] = sum(len(v[1]) for k, v in sf.items() if k == L_PPI); out['stationnement'] = sum(len(v[1]) for k, v in sf.items() if k != L_PPI)
         draw_2d(ac, polys, texts, out, db, (ox, oy), fills=fills)
     # ---- 3D : bâtiments en dalles (en Morphs si la dalle est refusée), terrain, trottoirs et terre-pleins en maillages
     vols = []
@@ -1204,6 +1503,15 @@ def import_plan(ac, q):
             m_ = sum(len(r) for r in [o] + hs); Mv.append(ac.model3d(voirie_mesh(zs[c:c + m_], o, hs, L.get(VOIRIE_3D[k]), 'PG-%s-%d' % (k, n)), 'mesh')); c += m_
         ok, ko, err = ac.create3d('CreateMeshes', 'meshesData', Mv, 100); out['voirie'] = ok; out['failed'] += ko
         if ko: print('Maillages de voirie refusés (%d) : %s' % (ko, err))
+    # ---- arbres et feux de signalisation en objets GDL, posés sur le sol
+    if want3d and (q.get('arbres3d', True) or q.get('feux3d', True)):
+        bb = zone_bbox(q, polys)
+        if bb and q.get('arbres3d', True):
+            try: import_trees(ac, q, bb, out)
+            except Exception as e: print('Arbres 3D non créés : %s' % e); out['arbres3d_error'] = str(e)
+        if bb and q.get('feux3d', True):
+            try: import_signals(ac, q, bb, V, out)
+            except Exception as e: print('Feux 3D non créés : %s' % e); out['feux3d_error'] = str(e)
     if q.get('morphs') and q.get('coupes', True):
         try: import_sections(ac, q, out)
         except Exception as e: print('Coupes non créées : %s' % e); out['coupes_error'] = str(e)
@@ -1220,7 +1528,9 @@ def import_plan(ac, q):
         elif LIDAR['state'] in ('download', 'place'): out['lidar_error'] = 'un nuage de points est déjà en préparation'
         else:
             LIDAR.update(state='download', progress=0, msg='Nuage de points LiDAR : préparation…', n=0, file=None)
-            threading.Thread(target=lidar_job, args=(bb, (ox, oy), float(q.get('z0') or 0)), daemon=True).start()
+            fams = [int(k) for k in q.get('lidar_fams') or [] if 1 <= int(k) <= 7] or None
+            if fams and len(fams) == 7: fams = None
+            threading.Thread(target=lidar_job, args=(bb, (ox, oy), float(q.get('z0') or 0), fams, q.get('lidar_ortho', True) is not False), daemon=True).start()
             out['lidar_pending'] = True
     return out
 
@@ -1241,7 +1551,19 @@ PAGE_JS = r'''<script>/* Paris-graphie pour ArchiCAD (relais local) */
   if(lt)T(lt.parentNode,'Terrain (relief au pas de 10 m)','Terrain en maillage (relief au pas de 10 m)');
   const after=lt?lt.parentNode:(l3?l3.parentNode:null);if(!after)return;
   const lab=document.createElement('label');lab.innerHTML='<input type="checkbox" class="aclid"> Nuage de points LiDAR HD (objet placé à l\'origine du projet)';
-  after.parentNode.insertBefore(lab,after.nextSibling);const c=lab.querySelector('input');c.checked=ls('pgAcLidar')==='1';c.onchange=()=>ls('pgAcLidar',c.checked?'1':'0');
+  after.parentNode.insertBefore(lab,after.nextSibling);const c=lab.querySelector('input');c.checked=ls('pgAcLidar')==='1';
+  /* options du nuage : couleurs et familles de points gardées */
+  const FAM=['Sol','Végétation basse','Végétation moyenne','Végétation haute','Bâti','Eau','Autre'];const lf=(ls('pgAcLidFam')||'1234567');
+  const lo=document.createElement('div');lo.className='aclido';lo.style.cssText='margin:2px 0 6px 22px;font-size:12px;line-height:1.7';
+  lo.innerHTML='Couleurs <select class="aclcol"><option value="ortho">de l\'orthophoto IGN</option><option value="classes">par famille</option></select><br>'+
+   FAM.map((n,i)=>'<label style="display:inline-block;margin-right:9px;white-space:nowrap"><input type="checkbox" class="aclf" value="'+(i+1)+'"'+(lf.indexOf(String(i+1))>=0?' checked':'')+'> '+n+'</label>').join('');
+  lab.parentNode.insertBefore(lo,lab.nextSibling);const cs=lo.querySelector('select');cs.value=ls('pgAcLidCol')||'ortho';cs.onchange=()=>ls('pgAcLidCol',cs.value);
+  lo.querySelectorAll('.aclf').forEach(x=>x.onchange=()=>ls('pgAcLidFam',[...lo.querySelectorAll('.aclf')].filter(y=>y.checked).map(y=>y.value).join('')));
+  const sl=()=>{lo.style.display=c.checked?'':'none';};sl();c.onchange=()=>{ls('pgAcLidar',c.checked?'1':'0');sl();};
+  /* objets GDL en 3D, passages piétons et stationnement */
+  const opt=(cls,key,txt,ref)=>{const l=document.createElement('label');l.innerHTML='<input type="checkbox" class="'+cls+'"> '+txt;ref.parentNode.insertBefore(l,ref);const i=l.querySelector('input');i.checked=ls(key)!=='0';i.onchange=()=>ls(key,i.checked?'1':'0');return l;};
+  opt('acarb','pgAcArb','Arbres en 3D (objets GDL, calque PG - Arbres 3D)',lab);opt('acfeu','pgAcFeu','Feux de signalisation en 3D (objets GDL)',lab);
+  if(l2){opt('acppi','pgAcPpi','Passages piétons (plan 2D)',lab);opt('acstat','pgAcStat','Places de stationnement sur voie (plan 2D, par régime)',lab);}
   const lg=document.createElement('label');lg.innerHTML='<input type="checkbox" class="acgab"> Gabarits sur rue du PLU (profils complexes)';
   after.parentNode.insertBefore(lg,after.nextSibling);const cg=lg.querySelector('input');cg.checked=ls('pgAcGab')!=='0';cg.onchange=()=>ls('pgAcGab',cg.checked?'1':'0');
   const lc=document.createElement('label');lc.innerHTML='<input type="checkbox" class="accut"> Coupes de la fiche (façades sur rue du bâtiment à l\'origine)';
@@ -1268,10 +1590,14 @@ PAGE_JS = r'''<script>/* Paris-graphie pour ArchiCAD (relais local) */
  window.fetch=function(u,o){
   if(typeof u==='string'&&u.indexOf('/__archicad/import')===0&&o&&typeof o.body==='string'){
    try{const b=JSON.parse(o.body);if(b.kind==='plan'){const w=document.getElementById('acw'),c=w&&w.querySelector('.aclid'),s=w&&w.querySelector('.acws');
-    b.lidar=!!(c&&c.checked);const g=w&&w.querySelector('.acgab');b.gabarits=!g||g.checked;const k=w&&w.querySelector('.accut');b.coupes=!k||k.checked;if(s){const v=s.value;b.worksheet=v==='new'||v==='plan'?v:JSON.parse(v);if(v==='new')b.worksheetName='Paris-graphie '+new Date().toLocaleDateString('fr-FR');}
+    b.lidar=!!(c&&c.checked);if(w){const cs=w.querySelector('.aclcol');b.lidar_ortho=!cs||cs.value!=='classes';b.lidar_fams=[...w.querySelectorAll('.aclf')].filter(y=>y.checked).map(y=>+y.value);
+     const g_=(k)=>{const e=w.querySelector(k);return !e||e.checked;};b.arbres3d=g_('.acarb');b.feux3d=g_('.acfeu');b.passages=g_('.acppi');b.stationnement=g_('.acstat');}const g=w&&w.querySelector('.acgab');b.gabarits=!g||g.checked;const k=w&&w.querySelector('.accut');b.coupes=!k||k.checked;if(s){const v=s.value;b.worksheet=v==='new'||v==='plan'?v:JSON.parse(v);if(v==='new')b.worksheetName='Paris-graphie '+new Date().toLocaleDateString('fr-FR');}
     o=Object.assign({},o,{body:JSON.stringify(b)});}}catch(e){}
    return of(u,o).then(r=>{r.clone().json().then(j=>{if(!j||!j.ok)return;if(j.lidar_pending)poll();
-    else if(j.lidar_error)setTimeout(()=>{const s=document.querySelector('#acw .acs');if(s){const e=document.createElement('div');e.style.marginTop='6px';e.textContent='Nuage LiDAR : '+j.lidar_error;s.appendChild(e);}},100);}).catch(()=>{});return r;});}
+    if(j.lidar_error)setTimeout(()=>{const s=document.querySelector('#acw .acs');if(s){const e=document.createElement('div');e.style.marginTop='6px';e.textContent='Nuage LiDAR : '+j.lidar_error;s.appendChild(e);}},100);
+    const x=[];if(j.arbres3d!=null)x.push(j.arbres3d+' arbres 3D');if(j.feux3d!=null)x.push(j.feux3d+' mâts de feux');if(j.passages!=null)x.push(j.passages+' passages piétons');if(j.stationnement!=null)x.push(j.stationnement+' emplacements de stationnement');
+    ['arbres3d_error','feux3d_error'].forEach(k=>{if(j[k])x.push(k.replace('3d_error',' 3D non créés')+' : '+j[k]);});
+    if(x.length)setTimeout(()=>{const s=document.querySelector('#acw .acs');if(s){const e=document.createElement('div');e.style.marginTop='6px';e.textContent=x.join(' · ');s.appendChild(e);}},120);}).catch(()=>{});return r;});}
   return of(u,o);};
 })();</script>'''
 
