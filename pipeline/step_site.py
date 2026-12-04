@@ -66,8 +66,13 @@ def write_page(out):
     h = hashlib.sha1()
     for f in sorted(os.listdir(out)):
         if (f.endswith('.json') and f != 'maj.json') or f in ASSETS: h.update(f.encode()); h.update(open(os.path.join(out, f), 'rb').read())
-    open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(html(dv=h.hexdigest()[:12]))
-    if not T.PARIS: return      # carte du Grand Paris : publiée dans un sous-dossier du site, sans domaine ni plan du site propres
+    t = html(dv=h.hexdigest()[:12])
+    if not T.PARIS:      # carte du Grand Paris recalculée : publiée dans un sous-dossier du site, sans domaine ni plan du site propres,
+        # mais avec son référencement et ses pages par commune, comme quand elle est reprise du site publié (page_carte)
+        open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(seo_carte(t, T.CODE))
+        pages_communes(out, T.CODE)
+        return
+    open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(t)
     shutil.copy(os.path.join(STATIC, 'mentions-legales.html'), out)   # hors ASSETS : la retoucher ne change pas la version des données
     open(os.path.join(out, '.nojekyll'), 'w').write('')      # carte du Grand Paris : publiée dans un sous-dossier du site, sans domaine ni plan du site propres
     open(os.path.join(out, 'CNAME'), 'w').write('paris-graphie.bouchaudarchitectes.com\n')   # domaine propre (alias CNAME dans la zone DNS de bouchaudarchitectes.com, gérée chez Wix)

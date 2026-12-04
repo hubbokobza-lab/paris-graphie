@@ -6,13 +6,18 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
+## 2026-12-05
+
+### Corrigé
+- **Grand Paris : pages par commune rétablies.** Le recalcul de fond des cartes 92, 93 et 94, dans la nuit du 4 au 5 décembre, a publié les cartes sans leurs pages par commune (`94/vincennes/`, `93/montreuil/`…) ni leur titre et leur description propres : pendant quelques heures, ces adresses ont renvoyé la page d'accueil. Une carte recalculée écrit désormais ses pages par commune et son référencement, comme une carte reprise telle quelle.
+
 ## 2026-12-04
 
 ### Corrigé
 - **Cartes du Grand Paris : menu des calques complet même sur une connexion lente.** Depuis le chargement en deux temps, le tri des calques sans donnée se faisait avant l'arrivée de la seconde partie des données : sur une connexion lente, presque tous les calques disparaissaient du menu (seuls restaient hauteurs, époque et commune). La page attend maintenant toutes les données avant de trier. Paris n'était pas touché.
 - **Grand Paris : calque « Réhabilitation » retiré** là où il concerne moins de 1 % des bâtiments (le relevé de l'Apur est presque vide hors de Paris).
 - **Grand Paris : calques de transport et de réseaux de chaleur introuvables.** Sur les cartes 92, 93 et 94, neuf calques pourtant publiés (lignes de métro, RER, train et tram, gares, accès, voies en tunnel, stations fermées, bus, réseaux de chaleur et de froid, périmètres de raccordement) n'apparaissaient pas dans le panneau : la recherche de calques les comptait sans les montrer. Ils sont rangés sous « Urbanisme (PLU) ». Leurs intitulés, écrits pour Paris (CPCU, Fraîcheur de Paris), sont neutres hors de Paris.
-- **Bâtiments en double à Argenteuil et dans six communes de l'Essonne** (Athis-Mons, Juvisy-sur-Orge, Morangis, Paray-Vieille-Poste, Savigny-sur-Orge, Viry-Châtillon). La chaîne y ajoutait le bâti du cadastre en supposant que l'Apur ne couvrait pas ces communes ; or l'emprise bâtie de l'Apur les couvre. Chaque bâtiment y figurait donc deux fois, la seconde sans hauteur ni date de construction (environ 83 000 doublons : 11 % de la carte 92, 13 % de la carte 94), ce qui faussait les comptages de ces communes et de leurs IRIS. Seul le bâti cadastral absent de l'emprise Apur est désormais ajouté. Effectif au prochain recalcul de fond des cartes.
+- **Bâtiments en double à Argenteuil et dans six communes de l'Essonne** (Athis-Mons, Juvisy-sur-Orge, Morangis, Paray-Vieille-Poste, Savigny-sur-Orge, Viry-Châtillon). La chaîne y ajoutait le bâti du cadastre en supposant que l'Apur ne couvrait pas ces communes ; or l'emprise bâtie de l'Apur les couvre. Chaque bâtiment y figurait donc deux fois, la seconde sans hauteur ni date de construction (environ 83 000 doublons : 11 % de la carte 92, 13 % de la carte 94), ce qui faussait les comptages de ces communes et de leurs IRIS. Seul le bâti cadastral absent de l'emprise Apur est désormais ajouté. En ligne depuis le recalcul de fond du 4 décembre au soir (carte 92 : 262 748 bâtiments au lieu de 291 432 ; carte 94 : 363 372 au lieu de 411 460).
 
 ### Ajouté
 - **Calque « Places de stationnement sur voie »** (Paris). Emprise de chaque emplacement relevé par la Ville de Paris, coloré selon son régime : payant mixte ou rotatif, livraison, GIG-GIC, vélos, deux-roues motorisés, recharge électrique, véhicules partagés, autocars, gratuit, autres. Au survol : régime, nombre de places, disposition. Mis à jour chaque mois ; relevé non exhaustif, à vérifier sur place.
