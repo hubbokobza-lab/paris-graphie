@@ -118,13 +118,19 @@ document.addEventListener('click',e=>{if($('#tuw')&&e.target.closest&&e.target.c
 function tuto(i0){if($('#tuw'))return;
  if(GPX){const w=document.createElement('div');w.id='tuw';w.setAttribute('role','dialog');w.innerHTML='<h4>Tutoriel</h4><p>Le tutoriel se déroule sur la carte de Paris, autour d\'un immeuble du 9e arrondissement.</p><div class="tub"><button class="tus" type="button">Fermer</button><span><a class="tuo" href="../?tuto=1">Ouvrir la carte de Paris</a></span></div>';document.body.append(w);Object.assign(w.style,{left:Math.max(12,(innerWidth-w.offsetWidth)/2)+'px',top:'70px'});w.querySelector('.tus').onclick=()=>w.remove();return;}
  let i=0,g=0,fait=false,busy=false,timer=null;try{const v=+localStorage.getItem('pg_tuto_i');if(i0==null&&v>0&&v<TUTO.length)i=v;}catch(e){}if(i0!=null)i=i0;
- const hl=document.createElement('div'),w=document.createElement('div'),ga=document.createElement('div'),gb=document.createElement('div');hl.id='tuhl';w.id='tuw';ga.className=gb.className='tugp';ga.textContent='A';gb.textContent='A\'';document.body.append(ga,gb);w.setAttribute('role','dialog');w.setAttribute('aria-label','Tutoriel');document.body.append(hl,w);document.body.classList.add('tuon');TS.tok++;
+ const hl=document.createElement('div'),w=document.createElement('div'),ga=document.createElement('div'),gb=document.createElement('div');hl.id='tuhl';w.id='tuw';ga.className=gb.className='tugp';const fl=document.createElement('div');fl.id='tufl';document.body.append(fl);ga.textContent='A';gb.textContent='A\'';document.body.append(ga,gb);w.setAttribute('role','dialog');w.setAttribute('aria-label','Tutoriel');document.body.append(hl,w);document.body.classList.add('tuon');TS.tok++;
  const kd=e=>{if(e.key==='Escape'&&!tCutVue()&&$('#rchw').hidden)end();};addEventListener('keydown',kd);
  const garde=fini=>{try{localStorage.setItem('pg_tuto','1');localStorage.setItem('pg_tuto_i',String(fini?0:i));}catch(e){}};
- function end(fini){TS.tok++;clearInterval(timer);removeEventListener('resize',place);removeEventListener('keydown',kd);w.remove();hl.remove();ga.remove();gb.remove();document.body.classList.remove('tuon');if(TCUR)TCUR.style.opacity=0;tCleanStep();if(TS.ld!=null){LDg=TS.ld;TS.ld=null;}garde(fini===true);}
+ function end(fini){TS.tok++;clearInterval(timer);removeEventListener('resize',place);removeEventListener('keydown',kd);w.remove();hl.remove();fl.remove();ga.remove();gb.remove();document.body.classList.remove('tuon');if(TCUR)TCUR.style.opacity=0;tCleanStep();if(TS.ld!=null){LDg=TS.ld;TS.ld=null;}garde(fini===true);}
  const G_=()=>TUTO[i].G&&TUTO[i].G[g];
- const cible=()=>{const G=G_();if(!G||fait||!G.q||busy||tCutVue())return null;let r=G.q();if(!r)return null;if(r.getBoundingClientRect){const b=r.getBoundingClientRect();if(!b.width)return null;r=b;}return r;};
- function place(){const S=TUTO[i],r0=cible(),pd=5;let r=r0;
+ /* cible hors de vue dans une zone qui défile (fiche, volet des calques) : -1 s'il faut remonter, 1 s'il faut descendre, avec la zone visible */
+ let CE=null;const horsVue=e=>{const b=e.getBoundingClientRect(),cy=(b.top+b.bottom)/2;let t=0,bt=innerHeight,box=null;
+  for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement){const o=getComputedStyle(p).overflowY;if(/auto|scroll/.test(o)&&p.scrollHeight>p.clientHeight+4){const r=p.getBoundingClientRect();if(!box)box=r;t=Math.max(t,r.top);bt=Math.min(bt,r.bottom);}}
+  return {d:cy<t+6?-1:cy>bt-6?1:0,x:box?(Math.max(0,box.left)+Math.min(innerWidth,box.right))/2:innerWidth/2,t,bt};};
+ const cible=()=>{const G=G_();if(!G||fait||!G.q||busy||tCutVue()){CE=null;return null;}CE=null;let r=G.q();if(!r)return null;if(r.getBoundingClientRect)CE=r;if(r.getBoundingClientRect){const b=r.getBoundingClientRect();if(!b.width)return null;r=b;}return r;};
+ function place(){const S=TUTO[i],pd=5;let r0=cible(),r=r0;
+  /* s'il faut faire défiler pour atteindre la cible : une flèche indique le sens, à la place du cadre */
+  {const v=r0&&CE?horsVue(CE):null;if(v&&v.d){fl.textContent=v.d>0?'Faites défiler ↓':'Faites défiler ↑';fl.dataset.d=v.d;fl.style.left=v.x+'px';fl.style.top=(v.d>0?v.bt-46:v.t+10)+'px';fl.style.opacity=1;r0=r=null;}else fl.style.opacity=0;}
   {const G=G_(),on=!!(G&&G.guide&&!fait&&!busy&&TS.cut&&!tCutVue());ga.style.opacity=gb.style.opacity=on?1:0;if(on){const a=tW2s(...TS.cut.A),b=tW2s(...TS.cut.B);ga.style.left=a[0]+'px';ga.style.top=a[1]+'px';gb.style.left=b[0]+'px';gb.style.top=b[1]+'px';}}
   if(!r&&ga.style.opacity==='1')r=tBox(TS.cut.A,TS.cut.B,30);   /* la bulle se range à côté du tracé à faire */
   if(r0)Object.assign(hl.style,{left:(r.left-pd)+'px',top:(r.top-pd)+'px',width:(r.right-r.left+2*pd)+'px',height:(r.bottom-r.top+2*pd)+'px',opacity:1});else hl.style.opacity=0;
