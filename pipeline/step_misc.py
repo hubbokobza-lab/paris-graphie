@@ -14,5 +14,6 @@ def private_zero(st):
     """Flux absents mis à zéro, format conservé (DVF : step_dvf ; Sirene : step_sirene, comptages seulement)."""
     for k, t in [('dvf_n', 'B'), ('dvf_last', 'H'), ('pm2', 'H')]:
         if k not in st.S: st.zero(k, t)
+    for k in ('area', 'ens'): st.S.pop(k, None)   # flux jamais remplis ni lus par la page : retirés des cartes déjà publiées
     for k, t in [('s_ne', 'H'), ('s_eff', 'H'), ('s_act', 'B'), ('s_cl', 'B')]:
         if k not in st.S: st.zero(k, t)

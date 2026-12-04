@@ -128,7 +128,7 @@ def base(st):
     st.put('an_const', an.astype(np.uint16)); st.put('an_rehab', v('an_rehab').astype(np.uint16)); st.put('an_surel', v('an_surelevation').astype(np.uint16))
     st.put('h_med', np.clip(np.round(v('h_med').astype(float) * 10), 0, 65535).astype(np.uint16))
     st.put('h_max', np.clip(np.round(v('h_max').astype(float) * 10), 0, 65535).astype(np.uint16))
-    st.zero('ens', 'H'); st.zero('veg', 'H'); st.zero('area', 'H')
+    st.zero('veg', 'H')
     st.put('per', np.array([per_code(int(x)) for x in an.tolist()], np.uint8))
     st.put('igh', (v('b_igh', lambda x: x or '') == 'O').astype(np.uint8)); st.zero('ter', 'B'); st.zero('sol', 'B')
     st.put('arr', np.array(ar, np.uint8))

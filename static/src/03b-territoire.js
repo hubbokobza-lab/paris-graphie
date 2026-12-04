@@ -5,6 +5,9 @@ const CARTE=H.carte||'75',GPX=CARTE!=='75',UNITES=H.unites||[];
 const RACINE=GPX?'../':'';           /* racine du site, où se trouvent gp.json et la carte de Paris */
 const unitName=a=>!a?'':GPX?(UNITES[a-1]||''):'Paris '+(a===1?'1er':a+'e');
 const unitLieu=a=>GPX?(unitName(a)||H.nom_carte||''):'Paris';      /* complément d'adresse pour Google Maps, la BAN… */
+/* Grand Paris : le tri des critères ci-dessous lit les données de d2.json. Tant qu'elles ne sont pas arrivées, tous les flux valent zéro et presque
+   tous les critères seraient retirés du menu (connexion lente) : on attend donc la fin du chargement avant de continuer. */
+if(GPX&&!D2OK){try{await P2;}catch(e){fail("Impossible de charger toutes les données ("+e.message+"). Rechargez la page.");return;}}
 if(GPX){
  /* critères : les sources propres à Paris (CVP, PLU bioclimatique, registre des autorisations, BDCOM, risques et fouilles) sont absentes.
     Un critère dont tous les bâtiments tombent dans la même classe n'a rien à montrer : il est retiré du menu. */
@@ -12,6 +15,7 @@ if(GPX){
  const ech=[];for(let i=0;i<4000;i++)ech.push(Math.floor(i*N/4000));
  for(let i=CRIT.length-1;i>=0;i--){const c=CRIT[i];if(c.id==='neu'||c.id==='arr')continue;
   let vide=SANS.has(c.id);if(!vide){try{const k0=c.cls(ech[0]);vide=ech.every(s=>c.cls(s)===k0);}catch(e){vide=true;}}
+  if(!vide&&c.id==='reh')vide=ech.filter(s=>RE[s]>=1900).length<ech.length/100;   /* réhabilitations : relevé de l'Apur, presque vide hors de Paris (moins de 1 % des bâtiments) */
   if(vide)CRIT.splice(i,1);}
  const ca=CRIT.find(c=>c.id==='arr');
  if(ca){ca.name='Commune';ca.lab=UNITES.concat(['Non renseigné']);ca.col=UNITES.map((_,i)=>hsl(i*137.5%360,58,i%2?70:55)).concat([GRAY]);
