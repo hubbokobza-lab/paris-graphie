@@ -1,0 +1,33 @@
+name: Veille des PLU
+
+# Chaque matin : le document d'urbanisme en vigueur de chaque territoire suivi (gp/plu_suivis.json) est-il toujours
+# celui sur lequel le site est construit ? Sinon un ticket est ouvert, et GitHub prévient par courriel.
+on:
+  schedule:
+    - cron: '20 5 * * *'
+  workflow_dispatch:
+    inputs:
+      essai:
+        description: "Essai : territoire à faire passer pour modifié (ex. DU_92064). Vide = contrôle réel."
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: veille-plu
+  cancel-in-progress: false
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Contrôle des documents en vigueur
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VEILLE_ESSAI: ${{ inputs.essai }}
+        run: python3 gp/scripts/veille_plu.py --tickets
