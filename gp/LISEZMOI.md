@@ -52,7 +52,7 @@ Tout est dans `static/src/03b-territoire.js` :
 
 - `PG_CARTE=92|93|94` choisit le territoire (`pipeline/territoire.py`). Par défaut, `75` reproduit la chaîne de Paris à l'identique.
 - `pipeline/step_gp.py` remplace les étapes sans équivalent hors Paris :
-  - bâti : emprise bâtie Apur petite couronne, et cadastre pour les 7 communes du 91 et du 95 ;
+  - bâti : emprise bâtie Apur petite couronne, complétée, dans les 7 communes du 91 et du 95, par le bâti du cadastre que l'Apur n'a pas (un bâtiment du cadastre déjà dans l'emprise Apur est écarté, sinon il compterait deux fois) ;
   - relief : altitude Apur et grille `mnt.json` ;
   - urbanisme : Sitadel ;
   - zonage : GPU ;

@@ -1,7 +1,7 @@
 """Étapes propres aux cartes du Grand Paris (PG_CARTE=92|93|94), là où la source parisienne n'a pas d'équivalent direct.
 Les sources brutes viennent de Grand-Paris/sources/ (voir territoire.py).
 
-  base    emprise bâtie Apur petite couronne (et bâti cadastral pour les communes que l'Apur ne couvre pas)
+  base    emprise bâtie Apur petite couronne (et, à Argenteuil et en Essonne, le bâti cadastral que l'Apur n'a pas)
   relief  altitude du sol par bâtiment (al_med_mnt Apur) et grille mnt.json interpolée
   urba    permis de construire, d'aménager et de démolir (Sitadel, SDES) : le registre détaillé de la Ville de Paris n'existe pas ailleurs
   plu     zonage des PLU et PLUi en vigueur (Géoportail de l'urbanisme) et patrimoine protégé (Apur)
@@ -46,6 +46,21 @@ def unite(lon, lat, geoms=None, tree=None):
 
 
 # ---------------------------------------------------------------- base
+def cadastre_hors_apur(cad, apur, centres):
+    """Pour chaque géométrie du cadastre (GeoJSON), vrai si aucune emprise Apur ne contient son point intérieur.
+    apur : géométries GeoJSON ; centres : (lon, lat) de chacune, pour ne garder que celles voisines du cadastre."""
+    if not cad: return []
+    C = [shapely.make_valid(shape(g)) for g in cad]
+    pts = shapely.point_on_surface(np.array(C, dtype=object))
+    x, y = shapely.get_x(pts), shapely.get_y(pts)
+    x0, x1, y0, y1 = np.nanmin(x) - .002, np.nanmax(x) + .002, np.nanmin(y) - .002, np.nanmax(y) + .002
+    A = [shapely.make_valid(shape(g)) for g, (cx, cy) in zip(apur, centres) if x0 <= cx <= x1 and y0 <= cy <= y1]
+    if not A: return [True] * len(C)
+    pris = np.zeros(len(C), bool)
+    pris[shapely.STRtree(A).query(pts, predicate='intersects')[0]] = True
+    return (~pris).tolist()
+
+
 def base(st):
     geoms, tree = communes(); bb = T.BBOX
     sans_apur = [i for i in T.INSEE if i[:2] in ('91', '95')]
@@ -59,19 +74,29 @@ def base(st):
         rows.append((rings_ll, attrs, x, y))
 
     src = T.src('apur', 'emprise_batie_petite_couronne.geojson')
+    geo_apur = []      # géométrie de chaque emprise Apur retenue, dans l'ordre de rows
     for f in lignes_geojson(src):
         g = f.get('geometry') or {}; c = g.get('coordinates') or []
         if not c or not c[0]: continue
         parts = [c] if g['type'] == 'Polygon' else c
         rings = [r for p in parts for r in p]
-        add(rings, f['properties'])
+        n0 = len(rows); add(rings, f['properties'])
+        if len(rows) > n0: geo_apur.append(g)
     log('  Apur petite couronne : %d emprises dans l\'emprise de la carte' % len(rows))
+    cad = []
     for d in sorted({i[:2] for i in sans_apur}):
         for f in json.load(gzip.open(T.src(d, 'cadastre-%s-batiments.json.gz' % d)))['features']:
             q = f.get('properties') or {}
             if q.get('commune') not in sans_apur or not f.get('geometry'): continue
-            g = f['geometry']; parts = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
-            add([r for p in parts for r in p], {'dur_code': str(q.get('type') or '01').zfill(2), 'source_bati': 'cadastre'})
+            cad.append((f['geometry'], {'dur_code': str(q.get('type') or '01').zfill(2), 'source_bati': 'cadastre'}))
+    # L'Apur couvre désormais ces communes (Argenteuil, Essonne) : un bâtiment du cadastre déjà présent dans l'emprise Apur
+    # serait compté deux fois, la seconde sans hauteur ni date. Seul le bâti cadastral que l'Apur n'a pas est ajouté.
+    garde = cadastre_hors_apur([g for g, _ in cad], geo_apur, [(r[2], r[3]) for r in rows])
+    for (g, a), ok in zip(cad, garde):
+        if not ok: continue
+        parts = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
+        add([r for p in parts for r in p], a)
+    if cad: log('  cadastre des communes rattachées : %d bâtiments, dont %d déjà dans l\'emprise Apur (écartés)' % (len(cad), len(cad) - sum(garde)))
     un = unite([r[2] for r in rows], [r[3] for r in rows], geoms, tree)
     nr, rl, ab, dl = [], [], [], []
     keep = []; ar = []
