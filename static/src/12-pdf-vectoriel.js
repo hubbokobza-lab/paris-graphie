@@ -117,6 +117,12 @@ function svg2pdf(svgStr,doc,box,opt={}){
  walk(root,{fill:'#000',stroke:null,sw:1,op:1,fo:1,so:1,dash:null,fs:10,fw:'400',ta:'start',fr:'nonzero',po:''});
  O.push('Q');return {ops:O.join('\n'),s,ox,oy,vb};}
 // plan vectoriel aux couleurs de la carte (rectangle R en coordonnées de la carte, mètres)
+/* légende du plan : critère de couleur affiché, puis calques superposés actifs ; groupes [titre, [[couleur, libellé, forme]]] (plan A3 et fiche PDF) */
+function planLegG(){const c=st.crit,neu=c.id==='neu';
+ const G=[];
+ if(!neu){const it=c.grad?[1750,1882,1953,1995,2015].map(y=>[yearColor(y),(y===1750?'avant ':y===2015?'après ':'')+y]).concat((c.cnt&&c.cnt.slice(1).some(n=>n>0))?c.lab.slice(1).map((l,i)=>[c.col[i+1]||'#8b98a4',l]):[]):c.lab.map((l,i)=>[c.col[i]||'#8b98a4',l,c.cnt?c.cnt[i]:1]).filter(e=>e[2]>0).map(e=>[e[0],e[1]]);G.push([c.name,it.slice(0,18)]);}
+ for(const o of OVO){if(!o.on)continue;const L=(o.lab&&o.lab.length?o.lab:[o.n]).map((l,i)=>[o.cols[Math.min(i,o.cols.length-1)],l,o.k==='line'?'line':'']);G.push([o.n.replace(/\s*\(.*\)\s*$/,''),L.slice(0,8)]);}
+ return G;}
 async function geoPdf(R){if(showLbl)await loadLbl();await pdfAssets();
  const [X0,Y0,X1,Y1]=R,wm=X1-X0,hm=Y1-Y0,land=wm>=hm*1.05,PW_=land?1190.55:841.89,PH_=land?841.89:1190.55,M=28,top=66,bot=118;
  const aw=PW_-2*M,ah=PH_-2*M-top-bot,s=Math.min(aw/wm,ah/hm),mx=M+(aw-wm*s)/2,my=M+bot+(ah-hm*s)/2,doc=new VPdf(),p=doc.page(PW_,PH_),O=p.o;
@@ -166,8 +172,6 @@ async function geoPdf(R){if(showLbl)await loadLbl();await pdfAssets();
  const by=M+bot-26;O.push('q 0.10 0.16 0.22 rg '+vN(M)+' '+vN(by)+' '+vN(sb*s/2)+' 4 re f 1 1 1 rg '+vN(M+sb*s/2)+' '+vN(by)+' '+vN(sb*s/2)+' 4 re f 0.10 0.16 0.22 RG 0.6 w '+vN(M)+' '+vN(by)+' '+vN(sb*s)+' 4 re S Q');
  O.push(vText(doc,M,by+8,'0',7,'#1d2a36'));O.push(vText(doc,M+sb*s,by+8,sb+' m',7,'#1d2a36',{an:'middle'}));
  {const nx=mx+fw-20,ny=my+fh-26;O.push('q 1 1 1 rg 0.10 0.16 0.22 RG 0.6 w '+vN(nx-10)+' '+vN(ny-12)+' 20 30 re B 0.10 0.16 0.22 rg '+vN(nx)+' '+vN(ny+12)+' m '+vN(nx-5)+' '+vN(ny-6)+' l '+vN(nx)+' '+vN(ny-2)+' l '+vN(nx+5)+' '+vN(ny-6)+' l h f Q');O.push(vText(doc,nx,ny+12.5,'N',7,'#1d2a36',{an:'middle',b:1}));}
- const G=[];
- if(!neu){const it=c.grad?[1750,1882,1953,1995,2015].map(y=>[yearColor(y),(y===1750?'avant ':y===2015?'après ':'')+y]).concat((c.cnt&&c.cnt.slice(1).some(n=>n>0))?c.lab.slice(1).map((l,i)=>[c.col[i+1]||'#8b98a4',l]):[]):c.lab.map((l,i)=>[c.col[i]||'#8b98a4',l,c.cnt?c.cnt[i]:1]).filter(e=>e[2]>0).map(e=>[e[0],e[1]]);G.push([c.name,it.slice(0,18)]);}
- for(const o of OVO){if(!o.on)continue;const L=(o.lab&&o.lab.length?o.lab:[o.n]).map((l,i)=>[o.cols[Math.min(i,o.cols.length-1)],l,o.k==='line'?'line':'']);G.push([o.n.replace(/\s*\(.*\)\s*$/,''),L.slice(0,8)]);}
+ const G=planLegG();
  if(G.length)vLegend(doc,p,M+150,M+bot-14,PW_-2*M-150,G,{cw:Math.max(150,Math.min(210,(PW_-2*M-150)/Math.max(1,Math.ceil(G.reduce((n,g)=>n+g[1].length+1,0)/7))))});
  return {blob:await doc.blob(),nb,no,den};}
