@@ -73,6 +73,10 @@ const tLvl=(id,nom)=>({p:()=>{const a=$('#ari a.ariz[data-z^="'+id+':"]');return
 const tSunD=()=>$('#sunOn').closest('details');
 const tSunEt=()=>{const d=tSunD();return tMin()?0:getComputedStyle(d).display==='none'?1:!d.open?2:!$('#sunOn').checked?3:4;};
 const tSunQ=()=>[$('#tog'),$('#advw'),tSunD().querySelector('summary'),$('#sunOn').closest('label'),$('#sunA')][tSunEt()];
+/* les repères des projets Bouchaud sont masqués le temps du tutoriel (ils se mêlent aux repères de la recherche), puis rétablis tels qu'ils étaient */
+function tBoa(on){const g=OVL.find(g=>g.items.some(o=>BOA_IDS.has(o.id))),d=g&&[...document.querySelectorAll('details.ovgrp')].find(e=>e.dataset.g===g.g);if(!d)return;
+ const C=[...d.querySelectorAll('label.ck>input')];if(!on)TS.boa=g.items.filter(o=>o.on).map(o=>o.id);
+ g.items.forEach((o,k)=>{const c=C[k],v=on?(TS.boa||[]).includes(o.id):false;if(c&&BOA_IDS.has(o.id)&&c.checked!==v&&(on||o.on)){c.checked=v;c.onchange({target:c});}});if(on)TS.boa=null;}
 const TUTO=[
  {h:'Trouver un immeuble',ok:'Quatre critères, cinq immeubles dans tout Paris, une adresse : 65 bis rue La Fayette.',
   pre:async tok=>{await tBuilding();tSunOff();tCutOff();if(ZFICHE)zoneClose();if(cardFor!==-1){await showCard(-1);sel=-1;draw();}},   /* une fiche déjà ouverte masquerait la recherche (téléphone) */
@@ -118,10 +122,10 @@ document.addEventListener('click',e=>{if($('#tuw')&&e.target.closest&&e.target.c
 function tuto(i0){if($('#tuw'))return;
  if(GPX){const w=document.createElement('div');w.id='tuw';w.setAttribute('role','dialog');w.innerHTML='<h4>Tutoriel</h4><p>Le tutoriel se déroule sur la carte de Paris, autour d\'un immeuble du 9e arrondissement.</p><div class="tub"><button class="tus" type="button">Fermer</button><span><a class="tuo" href="../?tuto=1">Ouvrir la carte de Paris</a></span></div>';document.body.append(w);Object.assign(w.style,{left:Math.max(12,(innerWidth-w.offsetWidth)/2)+'px',top:'70px'});w.querySelector('.tus').onclick=()=>w.remove();return;}
  let i=0,g=0,fait=false,busy=false,timer=null;try{const v=+localStorage.getItem('pg_tuto_i');if(i0==null&&v>0&&v<TUTO.length)i=v;}catch(e){}if(i0!=null)i=i0;
- const hl=document.createElement('div'),w=document.createElement('div'),ga=document.createElement('div'),gb=document.createElement('div');hl.id='tuhl';w.id='tuw';ga.className=gb.className='tugp';const fl=document.createElement('div');fl.id='tufl';document.body.append(fl);ga.textContent='A';gb.textContent='A\'';document.body.append(ga,gb);w.setAttribute('role','dialog');w.setAttribute('aria-label','Tutoriel');document.body.append(hl,w);document.body.classList.add('tuon');TS.tok++;
+ const hl=document.createElement('div'),w=document.createElement('div'),ga=document.createElement('div'),gb=document.createElement('div');hl.id='tuhl';w.id='tuw';ga.className=gb.className='tugp';const fl=document.createElement('div');fl.id='tufl';document.body.append(fl);ga.textContent='A';gb.textContent='A\'';document.body.append(ga,gb);w.setAttribute('role','dialog');w.setAttribute('aria-label','Tutoriel');document.body.append(hl,w);document.body.classList.add('tuon');TS.tok++;tBoa(false);
  const kd=e=>{if(e.key==='Escape'&&!tCutVue()&&$('#rchw').hidden)end();};addEventListener('keydown',kd);
  const garde=fini=>{try{localStorage.setItem('pg_tuto','1');localStorage.setItem('pg_tuto_i',String(fini?0:i));}catch(e){}};
- function end(fini){TS.tok++;clearInterval(timer);removeEventListener('resize',place);removeEventListener('keydown',kd);w.remove();hl.remove();fl.remove();ga.remove();gb.remove();document.body.classList.remove('tuon');if(TCUR)TCUR.style.opacity=0;tCleanStep();if(TS.ld!=null){LDg=TS.ld;TS.ld=null;}garde(fini===true);}
+ function end(fini){TS.tok++;clearInterval(timer);removeEventListener('resize',place);removeEventListener('keydown',kd);w.remove();hl.remove();fl.remove();tBoa(true);ga.remove();gb.remove();document.body.classList.remove('tuon');if(TCUR)TCUR.style.opacity=0;tCleanStep();if(TS.ld!=null){LDg=TS.ld;TS.ld=null;}garde(fini===true);}
  const G_=()=>TUTO[i].G&&TUTO[i].G[g];
  /* cible hors de vue dans une zone qui défile (fiche, volet des calques) : -1 s'il faut remonter, 1 s'il faut descendre, avec la zone visible */
  let CE=null;const horsVue=e=>{const b=e.getBoundingClientRect(),cy=(b.top+b.bottom)/2;let t=0,bt=innerHeight,box=null;
