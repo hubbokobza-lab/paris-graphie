@@ -8,6 +8,9 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ## 2026-12-04
 
+### Corrigé
+- **Grand Paris : calques de transport et de réseaux de chaleur introuvables.** Sur les cartes 92, 93 et 94, neuf calques pourtant publiés (lignes de métro, RER, train et tram, gares, accès, voies en tunnel, stations fermées, bus, réseaux de chaleur et de froid, périmètres de raccordement) n'apparaissaient pas dans le panneau : la recherche de calques les comptait sans les montrer. Ils sont rangés sous « Urbanisme (PLU) ». Leurs intitulés, écrits pour Paris (CPCU, Fraîcheur de Paris), sont neutres hors de Paris.
+
 ### Ajouté
 - **Calque « Places de stationnement sur voie »** (Paris). Emprise de chaque emplacement relevé par la Ville de Paris, coloré selon son régime : payant mixte ou rotatif, livraison, GIG-GIC, vélos, deux-roues motorisés, recharge électrique, véhicules partagés, autocars, gratuit, autres. Au survol : régime, nombre de places, disposition. Mis à jour chaque mois ; relevé non exhaustif, à vérifier sur place.
 - **Fiche : « Qui contacter à la Direction de l'urbanisme »** (Paris). La Ville ne publie pas le nom de l'instructeur d'une adresse ; la fiche donne les entrées officielles : rendez-vous avec un instructeur, Bureau accueil et service à l'usager (BASU), dépôt et suivi en ligne.

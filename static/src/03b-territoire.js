@@ -23,7 +23,10 @@ if(GPX){
 /* calques : sur une carte du Grand Paris, seuls ceux que la chaîne a produits (H.ov) sont proposés */
 function gpFiltreOv(L){if(!GPX)return;const ok=new Set(H.ov||[]);
  for(const g of L)for(let i=g.items.length-1;i>=0;i--)if(!ok.has(g.items[i].id))g.items.splice(i,1);
- for(let i=L.length-1;i>=0;i--)if(!L[i].items.length)L.splice(i,1);}
+ for(let i=L.length-1;i>=0;i--)if(!L[i].items.length)L.splice(i,1);
+ /* réseaux de chaleur et de froid : intitulés écrits pour Paris, neutres hors de Paris */
+ const NOM={rcu:['Réseaux de chaleur',1,'Réseau de chaleur local'],rfu:['Réseaux de froid',1,'Réseau de froid local'],pdp:[null,1,'Périmètre d\'un réseau local']};
+ for(const g of L)for(const o of g.items){const m=NOM[o.id];if(!m)continue;if(m[0])o.n=m[0];o.lab[m[1]]=m[2];}}
 
 /* ---------- Grand Paris : cartes voisines et routage des adresses ----------
    gp.json (racine du site) : cartes (nom, dossier), contour de chaque carte (longitude, latitude), table de routage
