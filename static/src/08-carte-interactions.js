@@ -4,7 +4,7 @@ function drawLabels(){
  drawOv();
  drawGp();drawArr();drawParcelSel();drawZoneSel();drawSelOutline();drawXRect();if(typeof drawAcO==='function')drawAcO();drawXCut();drawMeas();drawSnap();markLegend();
  if(!LBL&&showLbl&&view.k>=.16)loadLbl();
- if(!LBL||!showLbl)return;
+ if(!LBL||!showLbl){drawPos();return;}
  const k=view.k;
  lx.setTransform(dpr,0,0,dpr,0,0);lx.textAlign='center';lx.textBaseline='middle';lx.lineJoin='round';
  const X=x=>(x-view.cx)*k+W/2,Y=y=>Hh/2-(y-view.cy)*k;
@@ -37,6 +37,7 @@ function drawLabels(){
    lx.save();lx.translate(sx,sy);lx.rotate(a);lx.strokeText(nm,0,0);lx.fillText(nm,0,0);lx.restore();
   }
  }
+ drawPos();   /* position de l'utilisateur : au-dessus des noms de rues (08b-position.js) */
 }
 function scaleBar(){
  const target=110/view.k,p=Math.pow(10,Math.floor(Math.log10(target)));let m=p;for(const f of [1,2,5,10]){if(f*p<=target)m=f*p;}

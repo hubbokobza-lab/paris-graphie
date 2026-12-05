@@ -8,6 +8,9 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ## 2026-12-05
 
+### Ajouté
+- **Votre position sur la carte.** À l'ouverture, le navigateur demande s'il peut donner votre position ; si vous acceptez, un point bleu la montre, avec son cercle de précision, et la carte s'y place une fois (sauf si vous êtes arrivé par un lien vers un immeuble, une zone ou une coupe, ou si vous avez déjà déplacé la carte). La position reste dans le navigateur : elle n'est ni enregistrée, ni écrite dans l'adresse de la page, ni transmise. Sans autorisation, rien ne change.
+
 ### Corrigé
 - **Grand Paris : pages par commune rétablies.** Le recalcul de fond des cartes 92, 93 et 94, dans la nuit du 4 au 5 décembre, a publié les cartes sans leurs pages par commune (`94/vincennes/`, `93/montreuil/`…) ni leur titre et leur description propres : pendant quelques heures, ces adresses ont renvoyé la page d'accueil. Une carte recalculée écrit désormais ses pages par commune et son référencement, comme une carte reprise telle quelle.
 
