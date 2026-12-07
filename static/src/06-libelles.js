@@ -1,5 +1,5 @@
 /* ---------- noms de rues et numéros ---------- */
-let LBL=null,showLbl=true;
+let LBL=null,showLbl=true,showNum=true;   /* showLbl : noms de rues ; showNum : numéros d'adresse (deux cases séparées) */
 /* noms de rues et numéros (1 Mo) : chargés seulement quand on zoome assez pour les afficher, ou avant un export */
 let LBLP=null;const loadLbl=()=>LBLP||(LBLP=getJson('labels.json').then(j=>{j.s.sort((a,b)=>b[4]-a[4]);LBL=j;draw();return j;}).catch(()=>{LBLP=null;return null;}));
 const ABR=[[/^Boulevard /,'Bd '],[/^Avenue /,'Av. '],[/^Place /,'Pl. '],[/^Quai /,'Q. '],[/^Passage /,'Pass. ']];

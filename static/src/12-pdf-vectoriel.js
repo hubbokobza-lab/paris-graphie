@@ -123,7 +123,7 @@ function planLegG(){const c=st.crit,neu=c.id==='neu';
  if(!neu){const it=c.grad?[1750,1882,1953,1995,2015].map(y=>[yearColor(y),(y===1750?'avant ':y===2015?'après ':'')+y]).concat((c.cnt&&c.cnt.slice(1).some(n=>n>0))?c.lab.slice(1).map((l,i)=>[c.col[i+1]||'#8b98a4',l]):[]):c.lab.map((l,i)=>[c.col[i]||'#8b98a4',l,c.cnt?c.cnt[i]:1]).filter(e=>e[2]>0).map(e=>[e[0],e[1]]);G.push([c.name,it.slice(0,18)]);}
  for(const o of OVO){if(!o.on)continue;const L=(o.lab&&o.lab.length?o.lab:[o.n]).map((l,i)=>[o.cols[Math.min(i,o.cols.length-1)],l,o.k==='line'?'line':'']);G.push([o.n.replace(/\s*\(.*\)\s*$/,''),L.slice(0,8)]);}
  return G;}
-async function geoPdf(R){if(showLbl)await loadLbl();await pdfAssets();
+async function geoPdf(R){if(showLbl||showNum)await loadLbl();await pdfAssets();
  const [X0,Y0,X1,Y1]=R,wm=X1-X0,hm=Y1-Y0,land=wm>=hm*1.05,PW_=land?1190.55:841.89,PH_=land?841.89:1190.55,M=28,top=66,bot=118;
  const aw=PW_-2*M,ah=PH_-2*M-top-bot,s=Math.min(aw/wm,ah/hm),mx=M+(aw-wm*s)/2,my=M+bot+(ah-hm*s)/2,doc=new VPdf(),p=doc.page(PW_,PH_),O=p.o;
  const TX=x=>mx+(x-X0)*s,TY=y=>my+(y-Y0)*s,T=(x,y)=>vN(TX(x))+' '+vN(TY(y));
@@ -160,8 +160,8 @@ async function geoPdf(R){if(showLbl)await loadLbl();await pdfAssets();
  // bâtiment sélectionné
  if(sel>=0&&!(bbox[4*sel+2]<X0||bbox[4*sel]>X1||bbox[4*sel+3]<Y0||bbox[4*sel+1]>Y1)){let o='';for(let e=edgS[sel];e<edgS[sel+1];e+=2){const a_=edg[e],b_=edg[e+1];o+=T(pos[2*a_],pos[2*a_+1])+' m '+T(pos[2*b_],pos[2*b_+1])+' l ';}O.push('q 0.059 0.102 0.141 RG 3 w '+o+'S Q');O.push('q 1 1 1 RG 1.4 w '+o+'S Q');}
  // numéros et noms de rues
- if(showLbl&&LBL){if(s>=1.1)for(const q of LBL.n||[]){const x=q[0]/2,y=q[1]/2;if(x<X0||x>X1||y<Y0||y>Y1)continue;O.push(vText(doc,TX(x),TY(y),q[2],Math.min(7,3+s*.9),'#ffd9a0',{an:'middle',mid:1,halo:'rgba(15,26,36,.92)',hw:1.4}));}
-  if(s>=.18){const fs=Math.min(9,Math.max(5.5,3+s*2));for(const l of LBL.s||[]){const [x,y,ang,nm0,len]=l;if(x<X0||x>X1||y<Y0||y>Y1)continue;let nm=nm0;if(vWid(nm,fs,1)>len*s*1.05)nm=shortName(nm);if(vWid(nm,fs,1)>len*s*1.05)continue;
+ if((showLbl||showNum)&&LBL){if(showNum&&s>=1.1)for(const q of LBL.n||[]){const x=q[0]/2,y=q[1]/2;if(x<X0||x>X1||y<Y0||y>Y1)continue;O.push(vText(doc,TX(x),TY(y),q[2],Math.min(7,3+s*.9),'#ffd9a0',{an:'middle',mid:1,halo:'rgba(15,26,36,.92)',hw:1.4}));}
+  if(showLbl&&s>=.18){const fs=Math.min(9,Math.max(5.5,3+s*2));for(const l of LBL.s||[]){const [x,y,ang,nm0,len]=l;if(x<X0||x>X1||y<Y0||y>Y1)continue;let nm=nm0;if(vWid(nm,fs,1)>len*s*1.05)nm=shortName(nm);if(vWid(nm,fs,1)>len*s*1.05)continue;
    let a=ang||0;a=((a%360)+540)%360-180;if(a>90)a-=180;if(a<-90)a+=180;O.push(vText(doc,TX(x),TY(y),nm,fs,'#d7e4ee',{an:'middle',mid:1,b:1,rot:a,halo:'rgba(15,26,36,.95)',hw:1.8}));}}}
  O.push('Q');
  // cadre, échelle, nord, légende des calques affichés, dans la charte de la fiche PDF

@@ -10,7 +10,7 @@ function drawXCut(){if(!XC||!XC.a)return;const k=view.k,X=x=>(x-view.cx)*k+W/2,Y
  lx.strokeStyle='#ffd27f';lx.lineWidth=2;lx.beginPath();lx.moveTo(X(ax),Y(ay));lx.lineTo(X(bx),Y(by));lx.stroke();
  lx.fillStyle='#ffd27f';lx.font='600 12px Inter, system-ui, sans-serif';lx.fillText('A',X(ax)-12,Y(ay)-6);lx.fillText("A'  "+Math.round(L)+' m',X(bx)+6,Y(by)-6);}
 const xcOff=()=>{XC=null;SNAP=null;$('#zc').classList.remove('on');cv.style.cursor='';xMsg('');draw();};
-$('#zc').onclick=()=>{if(XC){xcOff();return;}if(XP)xpOff();if(MS)msOff();XC={a:null,b:null};$('#zc').classList.add('on');cv.style.cursor='crosshair';xMsg('Tracez la coupe, de A vers A\'','On regarde vers la gauche du trait. Aimant : sommets et arêtes des bâtiments (carré, croix), directions perpendiculaires ou parallèles aux façades (⊥)'+(isMob()?'':' ; Maj maintenue : garder la direction')+'. '+(isMob()?'Un nouvel appui sur Coupe pour annuler.':'Échap ou un nouveau clic sur Coupe pour annuler.'));};
+$('#zc').onclick=()=>{if(XC){xcOff();return;}if(XP)xpOff();if(MS)msOff();XC={a:null,b:null};snapCad();$('#zc').classList.add('on');cv.style.cursor='crosshair';xMsg('Tracez la coupe, de A vers A\'','On regarde vers la gauche du trait. Aimant : sommets et arêtes des bâtiments et des parcelles (carré, croix), directions perpendiculaires ou parallèles aux façades (⊥)'+(isMob()?'':' ; Maj maintenue : garder la direction')+'. '+(isMob()?'Un nouvel appui sur Coupe pour annuler.':'Échap ou un nouveau clic sur Coupe pour annuler.'));};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&XC)xcOff();});
 cv.addEventListener('pointerdown',e=>{if(!XC)return;e.stopImmediatePropagation();e.preventDefault();if(XC.done)return;XC.a=snapW(s2w(e.clientX,e.clientY)).p;XC.b=XC.a;cv.setPointerCapture(e.pointerId);},true);
 cv.addEventListener('pointermove',e=>{if(!XC||!XC.a)return;e.stopImmediatePropagation();if(XC.done)return;XC.b=shW(e,XC.a,snapW(s2w(e.clientX,e.clientY),XC.a).p);draw();},true);
@@ -50,23 +50,28 @@ function treeGeom(a){const h=a.h,t=a.t,z=a.z,K=TK[a.f]||TK.ovo,w=Math.max(1.2,h*
   const sp=a.f==='eta'?.34:a.f==='col'?.1:.24;br.push([[t,z+cb],[t-w*sp,cz+ch*.12]],[[t,z+cb],[t+w*sp,cz+ch*.12]],[[t,z+cb*1.02],[t,cz+ch*.25]]);
   if(a.f!=='col')br.push([[t-w*sp*.55,cz-ch*.12],[t-w*sp*.9,cz+ch*.25]],[[t+w*sp*.55,cz-ch*.12],[t+w*sp*.9,cz+ch*.25]]);}
  return {tr,cr,br,w};}
-/* ---------- magnétisme : sommets et arêtes des bâtiments, directions orthogonales ---------- */
+/* ---------- magnétisme : sommets et arêtes des bâtiments et des parcelles, directions orthogonales ---------- */
 let SNAP=null;
 /* Maj maintenue : la direction du segment est verrouillée (arrondie à 45° si elle en est proche), comme dans un logiciel de dessin */
 const lockDir=(st_,sh,fx,fy,x,y)=>{if(!sh){st_.d=null;st_.lp=[x,y,fx,fy];return null;}const dx=x-fx,dy=y-fy;if(!st_.d){/* direction du segment tel qu'il était affiché avant l'appui sur Maj */const lp=st_.lp&&st_.lp[2]===fx&&st_.lp[3]===fy&&Math.hypot(st_.lp[0]-fx,st_.lp[1]-fy)>1e-9?st_.lp:null,ex=lp?lp[0]-fx:dx,ey=lp?lp[1]-fy:dy;if(Math.hypot(ex,ey)<1e-9)return null;let a=Math.atan2(ey,ex);const r=Math.round(a/(Math.PI/4))*Math.PI/4;if(Math.abs(a-r)<8*Math.PI/180)a=r;st_.d=[Math.cos(a),Math.sin(a)];}
  const t=dx*st_.d[0]+dy*st_.d[1];return [fx+t*st_.d[0],fy+t*st_.d[1]];};
 const SHL={};const shW=(e,from,p)=>{if(!from){SHL.d=null;return p;}const q=lockDir(SHL,e.shiftKey,from[0],from[1],p[0],p[1]);if(!q)return p;SNAP={p:q,k:'o',from,sh:1};return q;};
+/* arêtes à portée r du point (x,y) : bâtiments, et parcelles cadastrales dès que le calque est chargé (demandé à l'ouverture de l'outil) */
+let CADS=null,CADSP=null;const snapCad=()=>CADSP||(CADSP=ovRings('cad').then(c=>{CADS=c||null;if(!c)CADSP=null;return c;}).catch(()=>{CADSP=null;return null;}));
+function nearEdges(x,y,r,fn){
+ for(let s_=0;s_<N;s_++){if(bbox[4*s_]>x+r||bbox[4*s_+2]<x-r||bbox[4*s_+1]>y+r||bbox[4*s_+3]<y-r)continue;
+  for(let e=edgS[s_];e<edgS[s_+1];e+=2){const a=edg[e],b=edg[e+1];fn(pos[2*a],pos[2*a+1],pos[2*b],pos[2*b+1]);}}
+ if(CADS)for(const q of CADS){const b=q.b;if(b[0]>x+r||b[2]<x-r||b[1]>y+r||b[3]<y-r)continue;
+  for(const a of q.rs){const n=a.length;for(let i=0,j=n-2;i<n;j=i,i+=2){const ax=a[j],ay=a[j+1],bx=a[i],by=a[i+1];if(Math.min(ax,bx)>x+r||Math.max(ax,bx)<x-r||Math.min(ay,by)>y+r||Math.max(ay,by)<y-r)continue;fn(ax,ay,bx,by);}}}}
 function snapW(w,from){const k=view.k,tv=11/k,te=8/k,[x,y]=w;let bv=null,dv=tv,be=null,de=te,dirs=[];
- for(let s_=0;s_<N;s_++){if(bbox[4*s_]>x+tv||bbox[4*s_+2]<x-tv||bbox[4*s_+1]>y+tv||bbox[4*s_+3]<y-tv)continue;
-  for(let e=edgS[s_];e<edgS[s_+1];e+=2){const a=edg[e],b=edg[e+1],ax=pos[2*a],ay=pos[2*a+1],bx=pos[2*b],by=pos[2*b+1];
-   const d=Math.hypot(ax-x,ay-y);if(d<dv){dv=d;bv=[ax,ay];}
-   const vx=bx-ax,vy=by-ay,l2=vx*vx+vy*vy;if(!l2)continue;const u=Math.max(0,Math.min(1,((x-ax)*vx+(y-ay)*vy)/l2)),px=ax+u*vx,py=ay+u*vy,dd=Math.hypot(px-x,py-y);if(dd<de){de=dd;be=[px,py,vx,vy];}}}
+ nearEdges(x,y,tv,(ax,ay,bx,by)=>{
+   let d=Math.hypot(ax-x,ay-y);if(d<dv){dv=d;bv=[ax,ay];}d=Math.hypot(bx-x,by-y);if(d<dv){dv=d;bv=[bx,by];}
+   const vx=bx-ax,vy=by-ay,l2=vx*vx+vy*vy;if(!l2)return;const u=Math.max(0,Math.min(1,((x-ax)*vx+(y-ay)*vy)/l2)),px=ax+u*vx,py=ay+u*vy,dd=Math.hypot(px-x,py-y);if(dd<de){de=dd;be=[px,py,vx,vy];}});
  if(bv)return SNAP={p:bv,k:'v'};
  if(from){const dx=x-from[0],dy=y-from[1],L=Math.hypot(dx,dy);if(L>1e-6){
   dirs=[[1,0],[0,1]];if(be)dirs.push([be[2],be[3]],[-be[3],be[2]]);
-  // directions des arêtes proches du point de départ (coupe perpendiculaire à une façade)
-  const r0=12/k;for(let s_=0;s_<N;s_++){if(bbox[4*s_]>from[0]+r0||bbox[4*s_+2]<from[0]-r0||bbox[4*s_+1]>from[1]+r0||bbox[4*s_+3]<from[1]-r0)continue;
-   for(let e=edgS[s_];e<edgS[s_+1];e+=2){const a=edg[e],b=edg[e+1],ax=pos[2*a],ay=pos[2*a+1],vx=pos[2*b]-ax,vy=pos[2*b+1]-ay,l2=vx*vx+vy*vy;if(l2<1)continue;const u=Math.max(0,Math.min(1,((from[0]-ax)*vx+(from[1]-ay)*vy)/l2));if(Math.hypot(ax+u*vx-from[0],ay+u*vy-from[1])<r0)dirs.push([vx,vy],[-vy,vx]);}}
+  // directions des arêtes proches du point de départ (coupe perpendiculaire à une façade ou à une limite de parcelle)
+  const r0=12/k;nearEdges(from[0],from[1],r0,(ax,ay,bx,by)=>{const vx=bx-ax,vy=by-ay,l2=vx*vx+vy*vy;if(l2<1)return;const u=Math.max(0,Math.min(1,((from[0]-ax)*vx+(from[1]-ay)*vy)/l2));if(Math.hypot(ax+u*vx-from[0],ay+u*vy-from[1])<r0)dirs.push([vx,vy],[-vy,vx]);});
   if(MS&&MS.pts.length>1){const q=MS.pts[MS.pts.length-2];dirs.push([from[0]-q[0],from[1]-q[1]],[-(from[1]-q[1]),from[0]-q[0]]);}
   let best=null,ba=5*Math.PI/180;for(const [vx,vy] of dirs){const l=Math.hypot(vx,vy);if(!l)continue;const c=Math.abs((dx*vx+dy*vy)/(L*l)),an=Math.acos(Math.min(1,c));if(an<ba){ba=an;best=[vx/l,vy/l];}}
   if(best){const pr=dx*best[0]+dy*best[1];return SNAP={p:[from[0]+best[0]*pr,from[1]+best[1]*pr],k:'o',from};}}}
@@ -90,7 +95,7 @@ function drawMeas(){if(!MS||!MS.pts.length)return;const k=view.k,X=x=>(x-view.cx
  if(MS.closed){let cx=0,cy=0;for(const p of P){cx+=p[0];cy+=p[1];}const t=Math.round(msArea(P)).toLocaleString('fr-FR')+' m²';lx.font='700 13px Inter, system-ui, sans-serif';lx.strokeText(t,X(cx/P.length)-20,Y(cy/P.length));lx.fillStyle='#ffffff';lx.fillText(t,X(cx/P.length)-20,Y(cy/P.length));}}
 xmsg.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||!MS)return;e.stopPropagation();const m=b.dataset.m;if(m==='end'){MS.done=true;MS.cur=null;draw();msInfo();}else if(m==='clr'){MS={pts:[],cur:null,closed:false};draw();msInfo();}else msOff();});
 const msOff=()=>{MS=null;SNAP=null;$('#zm').classList.remove('on');cv.style.cursor='';xMsg('');draw();};
-$('#zm').onclick=()=>{if(MS){msOff();return;}if(XC)xcOff();if(XP)xpOff();MS={pts:[],cur:null,closed:false};$('#zm').classList.add('on');cv.style.cursor='crosshair';msInfo();};
+$('#zm').onclick=()=>{if(MS){msOff();return;}if(XC)xcOff();if(XP)xpOff();MS={pts:[],cur:null,closed:false};snapCad();$('#zm').classList.add('on');cv.style.cursor='crosshair';msInfo();};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&MS){if(MS.pts.length&&!MS.done){MS.done=true;MS.cur=null;draw();msInfo();}else msOff();}});
 cv.addEventListener('pointerdown',e=>{if(!MS)return;e.stopImmediatePropagation();e.preventDefault();
  if(MS.closed||MS.done)MS={pts:[],cur:null,closed:false};const w=shW(e,MS.pts[MS.pts.length-1],snapW(s2w(e.clientX,e.clientY),MS.pts[MS.pts.length-1]).p);

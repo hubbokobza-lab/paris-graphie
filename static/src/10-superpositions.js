@@ -101,7 +101,11 @@ const OVL=[
  {id:'at1850',src:'paris 1850 a',n:'Paris en 1850',k:'poly',a:.5,atlas:true,cols:['#d8c48e'],lsuf:'',lcol:'#fff',lab:['Carte de Michel Huard, Atlas historique de Paris : paris-atlas-historique.fr/5.html'],url:'https://paris-atlas-historique.fr/5.html'},
  {id:'at1900',src:'paris 1900',n:'Paris en 1900',k:'poly',a:.5,atlas:true,cols:['#d8c48e'],lsuf:'',lcol:'#fff',lab:['Carte de Michel Huard, Atlas historique de Paris : paris-atlas-historique.fr/63.html'],url:'https://paris-atlas-historique.fr/63.html'}]},
 {g:'Voirie',items:[
- {id:'ppi',n:'Passages piétons',k:'poly',a:.75,cols:['#f2f2f2'],lab:['Passage piéton'],minK:.8}]},
+ {id:'ppi',n:'Passages piétons',k:'poly',a:.75,cols:['#f2f2f2'],lab:['Passage piéton'],minK:.8},
+ {id:'mabri',n:'Abris voyageurs et points d\'arrêt (plan de voirie)',k:'line',lwa:1.1,cols:['#6fd3e8'],lab:['Abri voyageurs ou point d\'arrêt de bus, tel que dessiné au plan de voirie'],minK:.8},
+ {id:'mbanc',n:'Jardinières, bancs, corbeilles (plan de voirie)',k:'line',lwa:1.1,cols:['#9be15d'],lab:['Jardinière, banc ou corbeille de rue, tels que dessinés au plan de voirie'],minK:.8},
+ {id:'mkio',n:'Kiosques, toilettes, panneaux publicitaires (plan de voirie)',k:'line',lwa:1.1,cols:['#f4a261'],lab:['Kiosque, toilettes publiques ou panneau publicitaire, tels que dessinés au plan de voirie'],minK:.8},
+ {id:'paff',n:'Panneaux d\'affichage (associatif, opinion, conseils de quartier)',k:'pt',cols:['#e879f9','#fbbf24'],lab:['Affichage associatif et d\'opinion','Panneau d\'un conseil de quartier']}]},
 {g:'Cadastre',items:[
  {id:'cadb',n:'Bâti cadastral',k:'poly',a:0,cols:['#e0b8a0','#a7b0b8'],lab:['Bâti en dur (plan cadastral)','Bâti léger (plan cadastral)'],minK:.6},
  {id:'cad',n:'Parcelles cadastrales',k:'poly',a:0,cols:['#f3e2a9'],lab:['Limite de parcelle (survol : numéro et contenance, à l\'échelle du quartier)'],minK:.6}]},
@@ -113,7 +117,8 @@ const OVL=[
  {id:'acc',n:'Accès des stations (entrées et sorties)',k:'pt',cols:['#f8fafc'],lab:['Accès']},
  {id:'osmm',n:'Voies réelles du métro et du RER en tunnel (OpenStreetMap)',k:'line',lw:[2.2,1.4,2.2,1.4,1.4],cols:['#f59e0b','#fb7185','#38bdf8','#a3a3a3','#a3e635'],lab:['Métro : voie principale','Métro : voie de service, garage ou raccordement','RER et train en tunnel','Voie désaffectée ou abandonnée','Voie en construction']},
  {id:'osms',n:'Stations fermées ou jamais ouvertes (OpenStreetMap)',k:'pt',cols:['#f43f5e'],lab:['Station fermée']},
- {id:'bus',n:'Lignes de bus',k:'line',lwa:1.1,cols:['#7aa6d9'],lab:['Tracé de ligne de bus']}]},
+ {id:'bus',n:'Lignes de bus',k:'line',lwa:1.1,cols:['#7aa6d9'],lab:['Tracé de ligne de bus']},
+ {id:'abus',n:'Arrêts de bus',k:'pt',cols:['#7aa6d9'],lab:['Arrêt de bus (un point par poteau d\'arrêt)'],r:3,minK:.35}]},
 {g:'Mobilité',items:[
  {id:'mob',n:'Comptages de trafic (vélo, voiture, etc.)',k:'pt',cols:['#7fb2d6','#4cc9f0','#ffd166','#ef476f'],lab:['Moins de 500 vélos par jour ou pas de comptage vélo','500 à 1 500 vélos par jour','1 500 à 4 000 vélos par jour','Plus de 4 000 vélos par jour']}]}
 ];
@@ -123,7 +128,7 @@ const BASEOV=[{id:'trot',n:'Trottoirs',k:'poly',a:.11,noline:true,cols:['#c3c9cf
 /* cartes du Grand Paris : pas de plan de voirie ; trottoirs estimés (espace hors parcelles cadastrales, moins la chaussée de la BD TOPO), pas de terre-pleins */
 if(GPX){BASEOV.pop();BASEOV[0].lab=['Emprise des trottoirs (estimée : cadastre et BD TOPO)'];}
 for(const o of BASEOV.slice().reverse()){o.on=true;o.d=null;OVO.unshift(o);}
-ORG.trot=ORG.tpl='Ville de Paris';if(GPX)ORG.trot='DGFiP et IGN (estimation)';ORG.rcu=ORG.rfu=ORG.pdp='France Chaleur Urbaine (exploitants, ADEME)';ORG.stat='Ville de Paris';
+ORG.trot=ORG.tpl='Ville de Paris';if(GPX)ORG.trot='DGFiP et IGN (estimation)';ORG.rcu=ORG.rfu=ORG.pdp='France Chaleur Urbaine (exploitants, ADEME)';ORG.stat=ORG.mabri=ORG.mbanc=ORG.mkio=ORG.paff='Ville de Paris';ORG.abus='Île-de-France Mobilités';
 function decPath(p){const n=p.length>>1,a=new Float64Array(n*2);let x=p[0],y=p[1];a[0]=x/10;a[1]=y/10;for(let i=1;i<n;i++){x+=p[2*i];y+=p[2*i+1];a[2*i]=x/10;a[2*i+1]=y/10;}return a;}
 const OCELL=700,ATLBG='#f2ecdd',ATLFONT='"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","Hoefler Text",Georgia,"Times New Roman",serif';
 function cellPath(d,rings,c){const a=rings[0];let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const r of rings)for(let i=0;i<r.length;i+=2){const x=r[i],y=r[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}

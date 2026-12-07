@@ -34,7 +34,7 @@ function acPanel(R){
   if(z!=null){q('.acg').textContent='(sol à l\'origine : '+fr(z,2)+' m)';if(!q('.acz0').dataset.touched)q('.acz0').value=String(Math.round(z));}ACO=O;draw();};
  q('.acz0').oninput=()=>{q('.acz0').dataset.touched=1;};
  w.querySelectorAll('input[name=aco]').forEach(r=>r.onchange=()=>{if(r.value==='c'){O=[(X0+X1)/2,(Y0+Y1)/2];upd();}else pick();});
- const pick=()=>{q('input[value=p]').checked=true;picking=true;w.hidden=true;cv.style.cursor='crosshair';xMsg('Cliquez le point qui sera l\'origine (0,0) du projet ArchiCAD');
+ const pick=()=>{q('input[value=p]').checked=true;picking=true;snapCad();w.hidden=true;cv.style.cursor='crosshair';xMsg('Cliquez le point qui sera l\'origine (0,0) du projet ArchiCAD');
   const h=e=>{if(!picking)return;e.stopImmediatePropagation();e.preventDefault();picking=false;cv.removeEventListener('pointerdown',h,true);O=snapW(s2w(e.clientX,e.clientY)).p;cv.style.cursor='';xMsg('');w.hidden=false;upd();};cv.addEventListener('pointerdown',h,true);};
  q('.acpick').onclick=pick;
  q('.acgo').onclick=async()=>{const go=q('.acgo'),st=q('.acs');go.disabled=true;st.textContent='Préparation…';
