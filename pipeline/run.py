@@ -78,7 +78,7 @@ if not T.PARIS:
         if s.id == 'plu': s.label = 'Zonage PLU (GPU) et patrimoine (Apur)'
     STEPS += [Step('trot', lambda st, c: step_gp.trot(st), 'full', files=['ov_trot.json'], label='Trottoirs estimés (cadastre et BD TOPO)'),
               Step('veg', lambda st, c: step_gp.veg(st), 'full', files=['ov_veg.json'], label='Hauteur de la végétation (Apur)'),
-              Step('regh', lambda st, c: step_gp.regh(st), 'full', version=3, files=['ov_regh.json'], label='Règles de hauteur des PLU et PLUi transcrites')]
+              Step('regh', lambda st, c: step_gp.regh(st), 'full', version=4, files=['ov_regh.json'], label='Règles de hauteur des PLU et PLUi transcrites')]
 
 PRODUITS = {f for s in STEPS for f in s.files} | {'mnt.json'}
 def fige(f):
