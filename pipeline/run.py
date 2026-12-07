@@ -79,6 +79,9 @@ if not T.PARIS:
         if s.id == 'plu': s.label = 'Zonage PLU (GPU) et patrimoine (Apur)'
     STEPS += [Step('trot', lambda st, c: step_gp.trot(st), 'full', files=['ov_trot.json'], label='Trottoirs estimés (cadastre et BD TOPO)'),
               Step('veg', lambda st, c: step_gp.veg(st), 'full', files=['ov_veg.json'], label='Hauteur de la végétation (Apur)'),
+              Step('mobgp', lambda st, c: step_mobilier.mobilier_gp(st), 30, dates=['gmob'],
+                   files=['ov_gabri.json', 'ov_gfeux.json', 'ov_geau.json', 'ov_gecl.json', 'ov_gbanc.json'] + (['ov_gpub.json'] if T.CODE == '92' else []),
+                   label='Mobilier urbain (OpenStreetMap, Département des Hauts-de-Seine)'),
               Step('regh', lambda st, c: step_gp.regh(st), 'full', version=3, files=['ov_regh.json'], label='Règles de hauteur des PLU et PLUi transcrites')]
 
 PRODUITS = {f for s in STEPS for f in s.files} | {'mnt.json'}

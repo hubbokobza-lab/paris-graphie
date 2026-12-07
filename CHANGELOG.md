@@ -9,6 +9,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ## 2026-12-07
 
 ### Ajouté
+- **Mobilier urbain (Hauts-de-Seine, Seine-Saint-Denis, Val-de-Marne).** Calques dans « Voirie », d'après OpenStreetMap (relevé bénévole) : abris voyageurs, feux tricolores, points d'eau potable et toilettes publiques sur toute la carte ; lampadaires, bancs et corbeilles dans les seules communes où le relevé est dense (la légende les nomme). Dans les Hauts-de-Seine s'ajoutent les abris voyageurs et les affichages publicitaires relevés par le Département sur ses routes.
 - **Arrêts de bus.** Nouveau calque, dans « Transports en commun » : un point par poteau d'arrêt, avec son nom (référentiel d'Île-de-France Mobilités). Sur toutes les cartes.
 - **Mobilier urbain (Paris).** Trois calques dans « Voirie », repris du Plan de voirie de la Ville : abris voyageurs et points d'arrêt ; jardinières, bancs et corbeilles ; kiosques, toilettes publiques et panneaux publicitaires. Ce sont les traits du plan : le plan ne dit pas de quel objet il s'agit, trait par trait. Les bornes et potelets (1,6 million de traits) ne sont pas repris.
 - **Poteaux (Paris) : éclairage public et feux tricolores.** Deux calques dans « Voirie » : un point par candélabre, console ou autre ouvrage d'éclairage (avec le modèle de support et sa hauteur quand la Ville les donne), un point par feu tricolore.

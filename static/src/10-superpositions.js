@@ -108,6 +108,12 @@ const OVL=[
  {id:'ecl',n:'Éclairage public (candélabres, consoles)',k:'pt',cols:['#ffd27f','#f59e0b','#a8a29e'],lab:['Candélabre ou mât (poteau au sol)','Console, applique ou lanterne (sur façade)','Autre (projecteur, éclairage au sol, borne…)'],r:2.6,minK:.6},
  {id:'feux',n:'Feux tricolores et signalisation lumineuse',k:'pt',cols:['#ef4444','#94a3b8'],lab:['Feu tricolore (un point par poteau)','Autre ouvrage de signalisation (potelet, borne haute, panneau lumineux…)'],r:2.6,minK:.6},
  {id:'feau',n:'Fontaines à boire et toilettes publiques',k:'pt',cols:['#16a34a','#38bdf8','#c084fc'],lab:['Fontaine Wallace','Autre fontaine à boire','Toilettes publiques (sanisette, urinoir…)']},
+ {id:'gabri',gp:1,n:'Abris voyageurs',k:'pt',cols:['#6fd3e8','#2563eb'],lab:['Abri voyageurs'],r:3,minK:.35},
+ {id:'gfeux',gp:1,n:'Feux tricolores (OpenStreetMap)',k:'pt',cols:['#ef4444'],lab:['Feu tricolore'],r:2.6,minK:.5},
+ {id:'geau',gp:1,n:'Points d\'eau potable et toilettes publiques (OpenStreetMap)',k:'pt',cols:['#38bdf8','#c084fc'],lab:['Point d\'eau potable','Toilettes publiques']},
+ {id:'gecl',gp:1,n:'Lampadaires (OpenStreetMap, communes relevées)',k:'pt',cols:['#ffd27f'],lab:['Lampadaire'],r:2.6,minK:.6},
+ {id:'gbanc',gp:1,n:'Bancs et corbeilles (OpenStreetMap, communes relevées)',k:'pt',cols:['#9be15d','#a8a29e'],lab:['Banc','Corbeille de rue'],r:2.4,minK:.8},
+ {id:'gpub',gp:1,n:'Affichage publicitaire sur les routes départementales',k:'pt',cols:['#f4a261'],lab:['Affichage publicitaire'],r:2.8,minK:.5},
  {id:'paff',n:'Panneaux d\'affichage (associatif, opinion, conseils de quartier)',k:'pt',cols:['#e879f9','#fbbf24'],lab:['Affichage associatif et d\'opinion','Panneau d\'un conseil de quartier']}]},
 {g:'Cadastre',items:[
  {id:'cadb',n:'Bâti cadastral',k:'poly',a:0,cols:['#e0b8a0','#a7b0b8'],lab:['Bâti en dur (plan cadastral)','Bâti léger (plan cadastral)'],minK:.6},
@@ -126,12 +132,15 @@ const OVL=[
  {id:'mob',n:'Comptages de trafic (vélo, voiture, etc.)',k:'pt',cols:['#7fb2d6','#4cc9f0','#ffd166','#ef476f'],lab:['Moins de 500 vélos par jour ou pas de comptage vélo','500 à 1 500 vélos par jour','1 500 à 4 000 vélos par jour','Plus de 4 000 vélos par jour']}]}
 ];
 gpFiltreOv(OVL);
+/* calques propres aux cartes du Grand Paris (gp:1) : absents de la carte de Paris */
+if(!GPX)for(const g of OVL)g.items=g.items.filter(o=>!o.gp);
+
 const OVO=[];for(const g of OVL)for(const o of g.items){o.on=false;o.d=null;OVO.push(o);}
 const BASEOV=[{id:'trot',n:'Trottoirs',k:'poly',a:.11,noline:true,cols:['#c3c9cf'],lab:['Emprise des trottoirs (plan de voirie)'],minK:.45,base:true},{id:'tpl',n:'Terre-pleins',k:'poly',a:.14,noline:true,cols:['#9fb59a'],lab:['Terre-plein'],minK:.45,base:true}];
 /* cartes du Grand Paris : pas de plan de voirie ; trottoirs estimés (espace hors parcelles cadastrales, moins la chaussée de la BD TOPO), pas de terre-pleins */
 if(GPX){BASEOV.pop();BASEOV[0].lab=['Emprise des trottoirs (estimée : cadastre et BD TOPO)'];}
 for(const o of BASEOV.slice().reverse()){o.on=true;o.d=null;OVO.unshift(o);}
-ORG.trot=ORG.tpl='Ville de Paris';if(GPX)ORG.trot='DGFiP et IGN (estimation)';ORG.rcu=ORG.rfu=ORG.pdp='France Chaleur Urbaine (exploitants, ADEME)';ORG.feau='Ville de Paris, Eau de Paris';ORG.ecl=ORG.feux=ORG.stat=ORG.mabri=ORG.mbanc=ORG.mkio=ORG.paff='Ville de Paris';ORG.abus='Île-de-France Mobilités';
+ORG.trot=ORG.tpl='Ville de Paris';if(GPX)ORG.trot='DGFiP et IGN (estimation)';ORG.rcu=ORG.rfu=ORG.pdp='France Chaleur Urbaine (exploitants, ADEME)';ORG.feau='Ville de Paris, Eau de Paris';ORG.ecl=ORG.feux=ORG.stat=ORG.mabri=ORG.mbanc=ORG.mkio=ORG.paff='Ville de Paris';ORG.abus='Île-de-France Mobilités';ORG.gfeux=ORG.geau=ORG.gecl=ORG.gbanc='OpenStreetMap (relevé bénévole)';ORG.gabri=CARTE==='92'?'OpenStreetMap et Département des Hauts-de-Seine':'OpenStreetMap (relevé bénévole)';ORG.gpub='Département des Hauts-de-Seine';
 function decPath(p){const n=p.length>>1,a=new Float64Array(n*2);let x=p[0],y=p[1];a[0]=x/10;a[1]=y/10;for(let i=1;i<n;i++){x+=p[2*i];y+=p[2*i+1];a[2*i]=x/10;a[2*i+1]=y/10;}return a;}
 const OCELL=700,ATLBG='#f2ecdd',ATLFONT='"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","Hoefler Text",Georgia,"Times New Roman",serif';
 function cellPath(d,rings,c){const a=rings[0];let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const r of rings)for(let i=0;i<r.length;i+=2){const x=r[i],y=r[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
@@ -142,7 +151,7 @@ function eachP(d,fn){const k=view.k,hw=W/2/k,hh=Hh/2/k,X0=view.cx-hw,X1=view.cx+
  for(let i=0;i<d.nc;i++)for(const C of vis)if(C.P[i])fn(C.P[i],i);}
 async function loadOv(o){
  if(o.d)return o.d;
- const j=await getJson('ov_'+o.id+'.json');if(j.cols&&!o.fixc)o.cols=j.cols;const nc=o.cols.length;o.raw=j;
+ const j=await getJson('ov_'+o.id+'.json');if(j.cols&&!o.fixc)o.cols=j.cols;if(j.lab){o.lab=j.lab;o.labf=true;}/* légende écrite par la chaîne : elle dépend de la carte */const nc=o.cols.length;o.raw=j;
  const d={k:j.k,nc,cells:new Map(),pts:[],hit:[]};if(j.bg)d.bg=j.bg.map(v=>v/10);
  for(const f of j.f){
   const c=Math.min(f[0],nc-1);
@@ -230,11 +239,12 @@ function ovTip(x,y,only){
    const l=document.createElement('label');l.className='ck';
    l.innerHTML='<input type="checkbox"><i class="sw2" style="background:'+(o.hatch?hatchCss(o.cols[0],o.hatch[0])+';box-shadow:inset 0 0 0 1px '+o.cols[0]:o.cols[0])+'"></i><span>'+o.n+'</span>'+orgHtml(o.id);
    const lg=document.createElement('div');lg.className='ovlg';lg.hidden=true;
-   if(o.lab.length>1)lg.innerHTML=o.lab.map((t,i)=>'<div><i class="sw2" style="background:'+(o.hatch?hatchCss(o.cols[i],o.hatch[i]):o.cols[i])+(o.hatch?';box-shadow:inset 0 0 0 1px '+o.cols[i]:'')+'"></i>'+t+'</div>').join('');
+   const lgFill=()=>{lg.innerHTML=o.lab.map((t,i)=>'<div><i class="sw2" style="background:'+(o.hatch?hatchCss(o.cols[i],o.hatch[i]):o.cols[i])+(o.hatch?';box-shadow:inset 0 0 0 1px '+o.cols[i]:'')+'"></i>'+(o.labf?esc(t):t)+'</div>').join('');};
+   if(o.lab.length>1)lgFill();
    boxes.push(l.firstChild);
    l.firstChild.onchange=async e=>{
-    o.on=e.target.checked;sync();lg.hidden=!o.on||o.lab.length<2;
-    if(o.on&&!o.d){l.classList.add('ld');try{await loadOv(o);}catch(err){o.on=false;e.target.checked=false;lg.hidden=true;l.title='Chargement impossible';}l.classList.remove('ld');}
+    o.on=e.target.checked;sync();lg.hidden=!o.on||(o.lab.length<2&&!o.labf);
+    if(o.on&&!o.d){l.classList.add('ld');try{await loadOv(o);if(o.labf){lgFill();lg.hidden=!o.on;}}catch(err){o.on=false;e.target.checked=false;lg.hidden=true;l.title='Chargement impossible';}l.classList.remove('ld');}
     if(!o.on)tip.hidden=true;sync();draw();
    };
    w.appendChild(l);w.appendChild(lg);dt.appendChild(w);
