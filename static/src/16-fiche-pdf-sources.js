@@ -225,7 +225,7 @@ async function makePdf(M_,IMG,HIST,COUP){
  const VGS={gs:new Set([100]),a(al){const k=Math.max(0,Math.min(100,Math.round(al*100)));this.gs.add(k);return '/G'+k+' gs ';}};
  const PW=960,PH=540,MX=60,pages=[];let cur;
  const FA=(PDFA&&PDFA.F)||null,LOGO=PDFA&&PDFA.logo;
- const CP={'€':'\x80','…':'\x85','‘':'\x91','’':'\x92','“':'\x93','”':'\x94','•':'\x95','–':'\x96','—':'\x97','œ':'\x9c','Œ':'\x8c','≈':'~','→':'\xbb','↗':'\xbb','·':'\xb7','₂':'2','≥':'>','≤':'<'};
+ const CP={'€':'\x80','…':'\x85','‘':'\x91','’':'\x92','“':'\x93','”':'\x94','•':'\x95','–':'\x96','—':'\x97','œ':'\x9c','Œ':'\x8c','≈':'~','→':'\xbb','↗':'\xbb','·':'\xb7','₂':'2','≥':'>','≤':'<','′':"'",'″':'"'};   /* prime (A′, minutes d'angle) : absent de la police du PDF, rendu par l'apostrophe droite */
  const enc1=t=>String(t).replace(/[\r\n\t]+/g,' ').replace(/[   ]/g,' ').replace(/[\s\S]/g,c=>{const k=c.charCodeAt(0);if(k<128)return c;if(k<256)return c;return CP[c]||'?';});
  const esc=t=>t.replace(/[\\()]/g,c=>'\\'+c);
  const g=document.createElement('canvas').getContext('2d');

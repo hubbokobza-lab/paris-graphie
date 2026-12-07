@@ -6,7 +6,7 @@ async function pdfAssets(){if(PDFA)return PDFA;const A={F:null,logo:null,logoC:n
  const jpg=async(u,w,h)=>{try{const b=new Uint8Array(await getBin(u));let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return {bin:s,w,h};}catch(e){return null;}};
  A.logo=await jpg('pdf-logo.jpg',720,200);A.logoC=await jpg('pdf-logo-clair.jpg',720,200);
  return PDFA=A;}
-const VCPX={'€':'\x80','…':'\x85','‘':'\x91','’':'\x92','“':'\x93','”':'\x94','•':'\x95','●':'\x95','–':'\x96','—':'\x97','œ':'\x9c','Œ':'\x8c','≈':'~','→':'->','·':'\xb7','−':'-','⊥':'perp.','⟂':'perp.','²':'\xb2','×':'\xd7','¼':'\xbc','½':'\xbd','✕':'x','‑':'-'};
+const VCPX={'€':'\x80','…':'\x85','‘':'\x91','’':'\x92','“':'\x93','”':'\x94','•':'\x95','●':'\x95','–':'\x96','—':'\x97','œ':'\x9c','Œ':'\x8c','≈':'~','→':'->','·':'\xb7','−':'-','⊥':'perp.','⟂':'perp.','²':'\xb2','×':'\xd7','¼':'\xbc','½':'\xbd','✕':'x','‑':'-','′':"'",'″':'"'};   /* prime (A′, minutes d'angle) : absent de la police du PDF, rendu par l'apostrophe droite */
 const vEnc=t=>String(t).replace(/[\r\n\t]+/g,' ').replace(/[   ]/g,' ').replace(/[\s\S]/g,c=>{const k=c.charCodeAt(0);if(k<128)return (c==='\\'||c==='('||c===')')?'\\'+c:c;if(k<256)return c;return VCPX[c]||'?';});
 const VGX=document.createElement('canvas').getContext('2d');
 /* chasses : celles des polices Inter incorporées (charte des PDF) quand elles sont chargées, sinon Helvetica mesurée */
