@@ -105,6 +105,9 @@ const OVL=[
  {id:'mabri',n:'Abris voyageurs et points d\'arrêt (plan de voirie)',k:'line',lwa:1.1,cols:['#6fd3e8'],lab:['Abri voyageurs ou point d\'arrêt de bus, tel que dessiné au plan de voirie'],minK:.8},
  {id:'mbanc',n:'Jardinières, bancs, corbeilles (plan de voirie)',k:'line',lwa:1.1,cols:['#9be15d'],lab:['Jardinière, banc ou corbeille de rue, tels que dessinés au plan de voirie'],minK:.8},
  {id:'mkio',n:'Kiosques, toilettes, panneaux publicitaires (plan de voirie)',k:'line',lwa:1.1,cols:['#f4a261'],lab:['Kiosque, toilettes publiques ou panneau publicitaire, tels que dessinés au plan de voirie'],minK:.8},
+ {id:'ecl',n:'Éclairage public (candélabres, consoles)',k:'pt',cols:['#ffd27f','#f59e0b','#a8a29e'],lab:['Candélabre ou mât (poteau au sol)','Console, applique ou lanterne (sur façade)','Autre (projecteur, éclairage au sol, borne…)'],r:2.6,minK:.6},
+ {id:'feux',n:'Feux tricolores et signalisation lumineuse',k:'pt',cols:['#ef4444','#94a3b8'],lab:['Feu tricolore (un point par poteau)','Autre ouvrage de signalisation (potelet, borne haute, panneau lumineux…)'],r:2.6,minK:.6},
+ {id:'feau',n:'Fontaines à boire et toilettes publiques',k:'pt',cols:['#16a34a','#38bdf8','#c084fc'],lab:['Fontaine Wallace','Autre fontaine à boire','Toilettes publiques (sanisette, urinoir…)']},
  {id:'paff',n:'Panneaux d\'affichage (associatif, opinion, conseils de quartier)',k:'pt',cols:['#e879f9','#fbbf24'],lab:['Affichage associatif et d\'opinion','Panneau d\'un conseil de quartier']}]},
 {g:'Cadastre',items:[
  {id:'cadb',n:'Bâti cadastral',k:'poly',a:0,cols:['#e0b8a0','#a7b0b8'],lab:['Bâti en dur (plan cadastral)','Bâti léger (plan cadastral)'],minK:.6},
@@ -128,7 +131,7 @@ const BASEOV=[{id:'trot',n:'Trottoirs',k:'poly',a:.11,noline:true,cols:['#c3c9cf
 /* cartes du Grand Paris : pas de plan de voirie ; trottoirs estimés (espace hors parcelles cadastrales, moins la chaussée de la BD TOPO), pas de terre-pleins */
 if(GPX){BASEOV.pop();BASEOV[0].lab=['Emprise des trottoirs (estimée : cadastre et BD TOPO)'];}
 for(const o of BASEOV.slice().reverse()){o.on=true;o.d=null;OVO.unshift(o);}
-ORG.trot=ORG.tpl='Ville de Paris';if(GPX)ORG.trot='DGFiP et IGN (estimation)';ORG.rcu=ORG.rfu=ORG.pdp='France Chaleur Urbaine (exploitants, ADEME)';ORG.stat=ORG.mabri=ORG.mbanc=ORG.mkio=ORG.paff='Ville de Paris';ORG.abus='Île-de-France Mobilités';
+ORG.trot=ORG.tpl='Ville de Paris';if(GPX)ORG.trot='DGFiP et IGN (estimation)';ORG.rcu=ORG.rfu=ORG.pdp='France Chaleur Urbaine (exploitants, ADEME)';ORG.feau='Ville de Paris, Eau de Paris';ORG.ecl=ORG.feux=ORG.stat=ORG.mabri=ORG.mbanc=ORG.mkio=ORG.paff='Ville de Paris';ORG.abus='Île-de-France Mobilités';
 function decPath(p){const n=p.length>>1,a=new Float64Array(n*2);let x=p[0],y=p[1];a[0]=x/10;a[1]=y/10;for(let i=1;i<n;i++){x+=p[2*i];y+=p[2*i+1];a[2*i]=x/10;a[2*i+1]=y/10;}return a;}
 const OCELL=700,ATLBG='#f2ecdd',ATLFONT='"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","Hoefler Text",Georgia,"Times New Roman",serif';
 function cellPath(d,rings,c){const a=rings[0];let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const r of rings)for(let i=0;i<r.length;i+=2){const x=r[i],y=r[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}

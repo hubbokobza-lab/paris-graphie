@@ -52,6 +52,7 @@ STEPS = [
     Step('stationnement', lambda st, c: step_stationnement.run(st), 30, dates=['stat'], files=['ov_stat.json'], label='Stationnement sur voie publique (Ville de Paris)'),
     Step('arrets', lambda st, c: step_mobilier.arrets(st), 30, dates=['abus'], files=['ov_abus.json'], label='Arrêts de bus (Île-de-France Mobilités)'),
     Step('mobilier', lambda st, c: step_mobilier.mobilier(st), 90, dates=['mobu'], files=['ov_mabri.json', 'ov_mbanc.json', 'ov_mkio.json', 'ov_paff.json'], label='Mobilier urbain et panneaux d\'affichage (Ville de Paris)'),
+    Step('poteaux', lambda st, c: step_mobilier.poteaux(st), 90, dates=['ecl'], files=['ov_ecl.json', 'ov_feux.json', 'ov_feau.json'], label='Éclairage public, feux tricolores, fontaines et toilettes (Ville de Paris)'),
     Step('filet', lambda st, c: step_plu.filet(st), None, files=['ov_filet.json'], label='Filets de couleur (outil Coupe)'),
     Step('dvf', lambda st, c: step_dvf.run(st, c['ban']), 30, dates=['dvf'], streams={'dvf_n': 'B', 'dvf_last': 'H', 'pm2': 'H'}, arr={'v': 'b'}, force=lambda st: 'dvf_n' not in st.S or int((st.s('dvf_n') > 0).sum()) == 0, label='Mutations immobilières (DVF)'),
     Step('sirene', lambda st, c: step_sirene.run(st, c['ban']), 25, dates=['sir'], streams=SIR, force=_sirene_absente, label='Sirene (comptages)'),
@@ -66,7 +67,7 @@ STEPS = [
 
 # Grand Paris (PG_CARTE=92|93|94) : mêmes flux et mêmes fichiers, d'autres sources (step_gp) ; sans les couches
 # qui n'existent qu'à Paris (registre des autorisations, CVP, PLU bioclimatique, voirie, îlots de fraîcheur, meublés, filets).
-SANS_GP = {'voirie', 'climat', 'filet', 'stationnement', 'mobilier'}
+SANS_GP = {'voirie', 'climat', 'filet', 'stationnement', 'mobilier', 'poteaux'}
 if T.PARIS: STEPS = [s for s in STEPS if s.id != 'fond']     # Paris : fond de plan figé (static/base.json)
 GP = {'base': lambda st, c: step_gp.base(st), 'relief': lambda st, c: step_gp.relief(st), 'urba': lambda st, c: step_gp.urba(st, c['ban']),
       'plu': lambda st, c: step_gp.plu(st), 'usage': lambda st, c: step_gp.usage(st)}

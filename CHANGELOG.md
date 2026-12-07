@@ -11,6 +11,8 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ### Ajouté
 - **Arrêts de bus.** Nouveau calque, dans « Transports en commun » : un point par poteau d'arrêt, avec son nom (référentiel d'Île-de-France Mobilités). Sur toutes les cartes.
 - **Mobilier urbain (Paris).** Trois calques dans « Voirie », repris du Plan de voirie de la Ville : abris voyageurs et points d'arrêt ; jardinières, bancs et corbeilles ; kiosques, toilettes publiques et panneaux publicitaires. Ce sont les traits du plan : le plan ne dit pas de quel objet il s'agit, trait par trait. Les bornes et potelets (1,6 million de traits) ne sont pas repris.
+- **Poteaux (Paris) : éclairage public et feux tricolores.** Deux calques dans « Voirie » : un point par candélabre, console ou autre ouvrage d'éclairage (avec le modèle de support et sa hauteur quand la Ville les donne), un point par feu tricolore.
+- **Fontaines à boire et toilettes publiques (Paris).** Un point par équipement, avec son type (fontaine Wallace, borne-fontaine, sanisette…) et son état à la date du relevé.
 - **Panneaux d'affichage (Paris).** Emplacements des panneaux d'affichage associatif et d'opinion et des panneaux des conseils de quartier. La signalisation routière n'est pas publiée par la Ville : elle n'est pas sur la carte.
 - **Numéros d'adresse séparés des noms de rues.** Deux cases au lieu d'une : on peut garder les noms de rues et masquer les numéros, à l'écran comme dans les exports (image, PDF, DXF, où ils sont sur deux calques).
 - **La cote et la coupe s'accrochent aux parcelles.** L'aimant prend maintenant les sommets et les limites des parcelles cadastrales, en plus de ceux des bâtiments, et propose les directions parallèles et perpendiculaires à une limite.

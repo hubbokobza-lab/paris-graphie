@@ -41,6 +41,7 @@ const SRC={
  frais:['Ville de Paris, « Îlots de fraîcheur » (espaces verts frais, équipements et activités), Open Data','https://opendata.paris.fr/explore/dataset/ilots-de-fraicheur-espaces-verts-frais/'],
  stat:['Ville de Paris, Direction de la voirie et des déplacements, « Stationnement sur voie publique - emprises », Open Data (licence ODbL) ; relevé non exhaustif, qui évolue vite : à vérifier sur place','https://opendata.paris.fr/explore/dataset/stationnement-sur-voie-publique-emprises/'],
  abus:['Île-de-France Mobilités, « Référentiel des arrêts : Arrêts » (Licence Ouverte), arrêts de bus','https://data.iledefrance-mobilites.fr/explore/dataset/arrets/'],
+ ecl:['Ville de Paris, Direction de la voirie et des déplacements, « Éclairage public » et « Signalisation lumineuse tricolore » ; « Fontaines à boire » et « Toilettes publiques », Open Data (licence ODbL)','https://opendata.paris.fr/explore/dataset/eclairage-public/'],
  mobu:['Ville de Paris, Plan de voirie (Direction de la voirie et des déplacements) : abris voyageurs et points d\'arrêt, jardinières, bancs et corbeilles, kiosques, toilettes et panneaux publicitaires ; emplacements des panneaux d\'affichage (Direction de la démocratie, des citoyens et des territoires), Open Data (licence ODbL)','https://opendata.paris.fr/explore/?q=plan+de+voirie+mobiliers+urbains'],
  fcu:['France Chaleur Urbaine, « Tracés des réseaux de chaleur et de froid », data.gouv.fr (Licence Ouverte) ; tracés transmis par les exploitants (CPCU, Fraîcheur de Paris…), indicatifs : ils ne dispensent pas d\'une DT-DICT avant travaux','https://www.data.gouv.fr/datasets/traces-des-reseaux-de-chaleur-et-de-froid'],
  own:['DGFiP, fichiers des locaux et des parcelles des personnes morales (situation au 1er janvier), open data','https://data.economie.gouv.fr/explore/dataset/fichiers-des-locaux-et-des-parcelles-des-personnes-morales/'],
@@ -55,7 +56,7 @@ if(GPX){Object.assign(SRC,{
  typ:['Apur, « Typologie du bâti hors Paris », Open Data (licence ODbL)','https://opendata.apur.org/'],
  voir:['Trottoirs estimés : espace hors parcelles du plan cadastral (DGFiP, Etalab), moins la chaussée (IGN, BD TOPO, largeur de chaussée des tronçons de route), jusqu\'à 10 m du bord de chaussée','https://geoservices.ign.fr/bdtopo'],
  sir:['Insee, base Sirene (Métropole du Grand Paris)',SRC.sir[1]]});
- for(const k of ['quart','atl','arch','cvp','reg','com','cu','abnb','p70','frais','mobu'])if(SRC[k])SRC[k]=[SRC[k][0],''];}
+ for(const k of ['quart','atl','arch','cvp','reg','com','cu','abnb','p70','frais','mobu','ecl'])if(SRC[k])SRC[k]=[SRC[k][0],''];}
 let SRCD={};
 const fd10=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
 function srcLabel(k){const d=SRCD[k];return SRC[k][0]+(d?', données extraites le '+fd10(d):'');}
