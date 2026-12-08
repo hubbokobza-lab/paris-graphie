@@ -204,6 +204,11 @@ function drawTiles(o){
   /* en attendant la tuile : le quart correspondant de la tuile du niveau au-dessus, si elle est déjà là */
   const pa=z>o.tz[0]&&TIMG.get(tileUrl(o,z-1,x>>1,y>>1));if(pa&&pa.ok)lx.drawImage(pa,(x&1)*128,(y&1)*128,128,128,sx,sy,w,h);}
  lx.globalAlpha=1;}
+/* vue fixe d'un fond de l'IGN autour d'un point (service d'images WMS), pour la frise historique du PDF. Les photos de 1950 à 1980 sont floues de près :
+   la vue fait 900 m de large. */
+const PHOTOS=['ph1950','ph1965','phact'],PHWM=900;
+function wmsUrl(o,cx,cy,wm,W_,H_){const hm=wm*H_/W_,f=v=>v.toFixed(6);
+ return 'https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS='+o.tile+'&STYLES='+(o.tst||'')+'&CRS=EPSG:4326&BBOX='+[f((cy-hm/2)/TKY+H.lat0),f((cx-wm/2)/TKX+H.lon0),f((cy+hm/2)/TKY+H.lat0),f((cx+wm/2)/TKX+H.lon0)].join(',')+'&WIDTH='+W_+'&HEIGHT='+H_+'&FORMAT=image/'+o.tf;}
 function drawOv(){
  const k=view.k;
  lx.setTransform(dpr,0,0,dpr,0,0);for(const o of OVO)if(o.tile&&o.on)drawTiles(o);

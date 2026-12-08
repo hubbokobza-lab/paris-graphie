@@ -167,7 +167,7 @@ function captureParcel(s,PG){
 }
 
 async function histCaptures(s,AT){
- const out=[];if(!AT||!AT.length)return out;const cov=new Set(atlasOf(s,AT).map(m=>m.n));
+ const out=[];const cov=new Set(atlasOf(s,AT||[]).map(m=>m.n));
  const W_=560,H_=400,wm=380,k=W_/wm,cx=(bbox[4*s]+bbox[4*s+2])/2,cy=(bbox[4*s+1]+bbox[4*s+3])/2,X0=cx-wm/2,X1=cx+wm/2,Y0=cy-H_/k/2,Y1=cy+H_/k/2;
  for(const g of OVL)for(const o of g.items){
   if(!o.atlas||!cov.has(o.src))continue;
@@ -189,6 +189,16 @@ async function histCaptures(s,AT){
   const m=AT.find(m=>m.n===o.src);
   out.push({url:cvs.toDataURL('image/jpeg',.85),w:W_,h:H_,cap:o.n,u:o.url||(m&&m.p[0][1])});
  }
+ /* photographies aériennes de l'IGN : vue plus large (floues de près), l'immeuble dans le cercle ; cinq cartes au plus pour leur laisser la place */
+ const emp=out.empty;out.length=Math.min(out.length,5);if(emp)out.empty=emp;
+ const rlt='https://remonterletemps.ign.fr/';
+ for(const id of PHOTOS){const o=OVO.find(o=>o.id===id);if(!o)continue;
+  try{const im=new Image();im.crossOrigin='anonymous';await new Promise((r,j)=>{im.onload=r;im.onerror=j;setTimeout(j,12000);im.src=wmsUrl(o,cx,cy,PHWM,W_,H_);});
+   const cvs=document.createElement('canvas');cvs.width=W_;cvs.height=H_;const c=cvs.getContext('2d'),kp=W_/PHWM;c.drawImage(im,0,0,W_,H_);
+   c.beginPath();c.arc(W_/2,H_/2,Math.max(20,Math.hypot(bbox[4*s+2]-bbox[4*s],bbox[4*s+3]-bbox[4*s+1])*kp/2+10),0,6.2832);c.strokeStyle='#fff';c.lineWidth=4;c.stroke();c.strokeStyle='rgba(208,2,27,.9)';c.lineWidth=2;c.setLineDash([6,4]);c.stroke();c.setLineDash([]);
+   c.fillStyle='rgba(255,255,255,.85)';c.fillRect(10,H_-28,60+200*kp,20);c.fillStyle='#222';c.fillRect(16,H_-14,200*kp,3);c.font='11px Arial';c.textAlign='left';c.fillText('200 m',20+200*kp,H_-12);
+   c.strokeStyle='#888';c.lineWidth=1;c.strokeRect(.5,.5,W_-1,H_-1);
+   out.push({url:cvs.toDataURL('image/jpeg',.85),w:W_,h:H_,cap:id==='phact'?'Aujourd\'hui':o.n.replace(/^\D+/,''),u:rlt,ign:1});}catch(e){}}
  return out;
 }
 /* ---------- coupes sur rue pour la fiche PDF : une par façade sur rue, de l'immeuble en face jusqu'au fond de la parcelle ---------- */
@@ -362,13 +372,13 @@ async function makePdf(M_,IMG,HIST,COUP){
  /* ===== 4. histoire ===== */
  if(HIST&&HIST.length){newPage();pn++;
   const yrs=HIST.map(h=>(h.cap.match(/\d{3,4}/)||[''])[0]),ys=yrs.slice(0,8),y0=ys.find(Boolean),y1=[...ys].reverse().find(Boolean),anc=!ys[0]&&/romain|antiq/i.test(HIST[0].cap);
-  kick(MX,62,'Histoire de la parcelle');text(MX,96,anc&&y1?'De l\'Antiquité à '+y1:y0&&y1&&y0!==y1?'Des cartes de '+y0+' à '+y1:'Cartes anciennes','B',24,C.bleu);text(MX,124,'au même endroit, à la même échelle','R',24,C.bleu2);
+  kick(MX,62,'Histoire de la parcelle');{const ph=HIST.every(h=>h.ign),ya=HIST.some(h=>h.cap.startsWith('Aujourd'))?'aujourd\'hui':y1;text(MX,96,ph?'Vu du ciel, de 1950 à aujourd\'hui':anc&&ya?'De l\'Antiquité à '+ya:y0&&ya&&y0!==ya?'De '+y0+' à '+ya:'Cartes anciennes','B',24,C.bleu);text(MX,124,ph?'au même endroit, à la même échelle':'cartes et photographies du même endroit','R',24,C.bleu2);}
   const n=Math.min(8,HIST.length),gap=10,sw=(PW-2*MX-gap*(n-1))/n;hline(MX,186,PW-2*MX,C.bleu2);
   HIST.slice(0,n).forEach((h,i)=>{const x=MX+i*(sw+gap);cover('Ih'+i,x,200,sw,sw);cur.ops.push('q '+rgb(C.trait)+' RG .5 w '+x.toFixed(2)+' '+Y(200+sw).toFixed(2)+' '+sw.toFixed(2)+' '+sw.toFixed(2)+' re S Q');link(x,200,sw,sw,h.u);
    /* légende : l'année en grand ; un intitulé sans année (« Paris mérovingien ») passe sur deux lignes, plus petit, dans la largeur de la vignette */
    let ly=200+sw+22;if(yrs[i]){text(x,ly,yrs[i],'L',17,C.bleu,{u:h.u});}else{const lab=h.cap.replace(/^Paris (en |au |à l'époque )?/i,'Paris ');let sz=12,L=wrap(lab,'L',sz,sw);if(L.length>2){sz=10;L=wrap(lab,'L',sz,sw);}L=L.slice(0,2);ly=200+sw+18;L.forEach((l,k)=>text(x,ly+k*(sz+2),l,'L',sz,C.bleu,{u:h.u}));ly+=(L.length-1)*(sz+2)+4;}
-   text(x,ly+14,'Atlas historique','R',7,C.bleu2);});
-  para(MX,200+sw+84,'Extraits de l\'Atlas historique de Paris de Michel Huard, calés automatiquement sur le plan actuel (précision de 5 à 15 m). Le cercle rouge marque l\'immeuble ; chaque vignette renvoie à la carte. Photographies et plans anciens : voir le dossier détaillé.','R',8.5,C.txt,560,12);
+   text(x,ly+14,h.ign?'Photo aérienne IGN':'Atlas historique','R',7,C.bleu2);});
+  para(MX,200+sw+84,(HIST.some(h=>!h.ign)?'Extraits de l\'Atlas historique de Paris de Michel Huard, calés automatiquement sur le plan actuel (précision de 5 à 15 m). ':'')+(HIST.some(h=>h.ign)?'Photographies aériennes de l\'IGN, à une échelle plus petite que les cartes (vue de 900 m de large) : elles sont floues de près. ':'')+'Le cercle rouge marque l\'immeuble ; chaque vignette renvoie à sa source. Photographies et plans anciens : voir le dossier détaillé.','R',8.5,C.txt,560,12);
   foot(pn);}
 
  /* ===== 5. ce que disent les registres ===== */
