@@ -5,7 +5,7 @@ const SRC={
  cad:['DGFiP, plan cadastral, diffusé par l\'IGN (Parcellaire Express, Licence Ouverte)','https://geoservices.ign.fr/parcellaire-express-pci'],
  iris:['Insee et IGN, contours des IRIS (Licence Ouverte)','https://geoservices.ign.fr/contoursiris'],
  cadb:['DGFiP, bâti du plan cadastral, diffusé par Etalab (Licence Ouverte)','https://cadastre.data.gouv.fr/datasets/cadastre-etalab'],
- ignh:['IGN, Géoplateforme : photographies aériennes de 1950-1965 et 1965-1980 (BD ORTHO Historique) et actuelles, carte de l\'état-major, cartes de 1906 et de 1950 (Licence Ouverte), affichées en direct depuis les serveurs de l\'IGN','https://remonterletemps.ign.fr/'],
+ ignh:['IGN, Géoplateforme : photographies aériennes de 1950-1965 et 1965-1980 (BD ORTHO Historique), de 2000 à 2023 par périodes, et actuelles, carte de l\'état-major, cartes de 1906 et de 1950 (Licence Ouverte), affichées en direct depuis les serveurs de l\'IGN','https://remonterletemps.ign.fr/'],
  atl:['Michel Huard, Atlas historique de Paris (cartes calées automatiquement sur le plan actuel, précision indicative)','https://paris-atlas-historique.fr/'],
  apur:['Apur, « Emprise bâtie Paris », Open Data (licence ODbL)','https://www.apur.org/en/open-data-maps/open-data/built-areas-paris-and-metropolis-reading-urban-fabric'],
  ban:['Base Adresse Nationale (BAN)','https://adresse.data.gouv.fr/'],
@@ -189,8 +189,8 @@ async function histCaptures(s,AT){
   const m=AT.find(m=>m.n===o.src);
   out.push({url:cvs.toDataURL('image/jpeg',.85),w:W_,h:H_,cap:o.n,u:o.url||(m&&m.p[0][1])});
  }
- /* photographies aériennes de l'IGN : vue plus large (floues de près), l'immeuble dans le cercle ; cinq cartes au plus pour leur laisser la place */
- const emp=out.empty;out.length=Math.min(out.length,5);if(emp)out.empty=emp;
+ /* photographies aériennes de l'IGN : vue plus large (floues de près), l'immeuble dans le cercle ; quatre cartes au plus pour leur laisser la place */
+ const emp=out.empty;out.length=Math.min(out.length,4);if(emp)out.empty=emp;
  const rlt='https://remonterletemps.ign.fr/';
  for(const id of PHOTOS){const o=OVO.find(o=>o.id===id);if(!o)continue;
   try{const im=new Image();im.crossOrigin='anonymous';await new Promise((r,j)=>{im.onload=r;im.onerror=j;setTimeout(j,12000);im.src=wmsUrl(o,cx,cy,PHWM,W_,H_);});

@@ -9,7 +9,8 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ## 2026-12-08
 
 ### Ajouté
-- **Photos aériennes et cartes anciennes.** Nouveau groupe de calques, sur les quatre cartes : photos aériennes de 1950-1965 et de 1965-1980, photo aérienne actuelle, carte de l'état-major (1820-1866), carte des environs de Paris de 1906, carte de 1950. Ce sont les fonds de l'IGN (« Remonter le temps »), affichés en direct par-dessus le bâti, avec un curseur d'opacité. Ils ne figurent pas dans les exports.
+- **Photos aériennes et cartes anciennes.** Nouveau groupe de calques, sur les quatre cartes : photos aériennes de 1950-1965, 1965-1980, 2000-2005, 2006-2010, 2011-2015, 2016-2020 et 2021-2023, photo aérienne actuelle, carte de l'état-major (1820-1866), carte des environs de Paris de 1906, carte de 1950. Ce sont les fonds de l'IGN (« Remonter le temps »), affichés en direct par-dessus le bâti, avec un curseur d'opacité. Ils ne figurent pas dans les exports de plan.
+- **Fiche PDF : vues aériennes dans la frise historique.** Quatre photos de l'IGN autour de l'immeuble (1950-1965, 1965-1980, 2000-2005, aujourd'hui) s'ajoutent aux cartes de l'Atlas historique ; sur les cartes du Grand Paris, la frise n'a que les photos.
 
 ## 2026-12-07
 

@@ -91,6 +91,11 @@ const OVL=[
 {g:'Photos aériennes et cartes anciennes',items:[
  {id:'ph1950',tile:'ORTHOIMAGERY.ORTHOPHOTOS.1950-1965',tst:'BDORTHOHISTORIQUE',tf:'png',tz:[6,18],n:'Photos aériennes 1950-1965',k:'tile',a:.85,cols:['#b9b9b9'],lab:['Photographies aériennes prises entre 1950 et 1965, redressées et assemblées par l\'IGN']},
  {id:'ph1965',tile:'ORTHOIMAGERY.ORTHOPHOTOS.1965-1980',tst:'BDORTHOHISTORIQUE',tf:'png',tz:[6,18],n:'Photos aériennes 1965-1980',k:'tile',a:.85,cols:['#a3a3a3'],lab:['Photographies aériennes prises entre 1965 et 1980, redressées et assemblées par l\'IGN']},
+ {id:'ph2000',tile:'ORTHOIMAGERY.ORTHOPHOTOS2000-2005',tf:'jpeg',tz:[6,18],n:'Photos aériennes 2000-2005',k:'tile',a:.85,cols:['#7d8f6e'],lab:['Photographies aériennes de l\'IGN prises entre 2000 et 2005']},
+ {id:'ph2006',tile:'ORTHOIMAGERY.ORTHOPHOTOS2006-2010',tf:'jpeg',tz:[6,18],n:'Photos aériennes 2006-2010',k:'tile',a:.85,cols:['#768a68'],lab:['Photographies aériennes de l\'IGN prises entre 2006 et 2010']},
+ {id:'ph2011',tile:'ORTHOIMAGERY.ORTHOPHOTOS2011-2015',tf:'jpeg',tz:[6,18],n:'Photos aériennes 2011-2015',k:'tile',a:.85,cols:['#6f8563'],lab:['Photographies aériennes de l\'IGN prises entre 2011 et 2015']},
+ {id:'ph2016',tile:'ORTHOIMAGERY.ORTHOPHOTOS2016-2020',tf:'jpeg',tz:[6,19],n:'Photos aériennes 2016-2020',k:'tile',a:.85,cols:['#68805f'],lab:['Photographies aériennes de l\'IGN prises entre 2016 et 2020']},
+ {id:'ph2021',tile:'ORTHOIMAGERY.ORTHOPHOTOS2021-2023',tf:'jpeg',tz:[6,19],n:'Photos aériennes 2021-2023',k:'tile',a:.85,cols:['#637c5c'],lab:['Photographies aériennes de l\'IGN prises entre 2021 et 2023']},
  {id:'phact',tile:'ORTHOIMAGERY.ORTHOPHOTOS',tf:'jpeg',tz:[6,19],n:'Photo aérienne actuelle',k:'tile',a:.85,cols:['#5f7f5a'],lab:['Dernière photographie aérienne de l\'IGN']},
  {id:'em1820',tile:'GEOGRAPHICALGRIDSYSTEMS.ETATMAJOR40',tf:'jpeg',tz:[6,15],n:'Carte de l\'état-major (1820-1866)',k:'tile',a:.85,cols:['#d9c9a3'],lab:['Carte de l\'état-major au 1/40 000, levée de 1820 à 1866']},
  {id:'c1906',tile:'GEOGRAPHICALGRIDSYSTEMS.1900TYPEMAPS',tf:'jpeg',tz:[10,15],n:'Carte des environs de Paris (1906)',k:'tile',a:.85,cols:['#cdb98a'],lab:['Carte topographique des environs de Paris, 1906']},
@@ -148,7 +153,7 @@ const BASEOV=[{id:'trot',n:'Trottoirs',k:'poly',a:.11,noline:true,cols:['#c3c9cf
 /* cartes du Grand Paris : pas de plan de voirie ; trottoirs estimés (espace hors parcelles cadastrales, moins la chaussée de la BD TOPO), pas de terre-pleins */
 if(GPX){BASEOV.pop();BASEOV[0].lab=['Emprise des trottoirs (estimée : cadastre et BD TOPO)'];}
 for(const o of BASEOV.slice().reverse()){o.on=true;o.d=null;OVO.unshift(o);}
-ORG.trot=ORG.tpl='Ville de Paris';if(GPX)ORG.trot='DGFiP et IGN (estimation)';ORG.rcu=ORG.rfu=ORG.pdp='France Chaleur Urbaine (exploitants, ADEME)';ORG.feau='Ville de Paris, Eau de Paris';ORG.ecl=ORG.feux=ORG.stat=ORG.mabri=ORG.mbanc=ORG.mkio=ORG.paff='Ville de Paris';ORG.abus='Île-de-France Mobilités';ORG.ph1950=ORG.ph1965=ORG.phact=ORG.em1820=ORG.c1906=ORG.c1950='IGN';ORG.gfeux=ORG.geau=ORG.gecl=ORG.gbanc='OpenStreetMap (relevé bénévole)';ORG.gabri=CARTE==='92'?'OpenStreetMap et Département des Hauts-de-Seine':'OpenStreetMap (relevé bénévole)';ORG.gpub='Département des Hauts-de-Seine';
+ORG.trot=ORG.tpl='Ville de Paris';if(GPX)ORG.trot='DGFiP et IGN (estimation)';ORG.rcu=ORG.rfu=ORG.pdp='France Chaleur Urbaine (exploitants, ADEME)';ORG.feau='Ville de Paris, Eau de Paris';ORG.ecl=ORG.feux=ORG.stat=ORG.mabri=ORG.mbanc=ORG.mkio=ORG.paff='Ville de Paris';ORG.abus='Île-de-France Mobilités';ORG.ph2000=ORG.ph2006=ORG.ph2011=ORG.ph2016=ORG.ph2021=ORG.ph1950=ORG.ph1965=ORG.phact=ORG.em1820=ORG.c1906=ORG.c1950='IGN';ORG.gfeux=ORG.geau=ORG.gecl=ORG.gbanc='OpenStreetMap (relevé bénévole)';ORG.gabri=CARTE==='92'?'OpenStreetMap et Département des Hauts-de-Seine':'OpenStreetMap (relevé bénévole)';ORG.gpub='Département des Hauts-de-Seine';
 function decPath(p){const n=p.length>>1,a=new Float64Array(n*2);let x=p[0],y=p[1];a[0]=x/10;a[1]=y/10;for(let i=1;i<n;i++){x+=p[2*i];y+=p[2*i+1];a[2*i]=x/10;a[2*i+1]=y/10;}return a;}
 const OCELL=700,ATLBG='#f2ecdd',ATLFONT='"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","Hoefler Text",Georgia,"Times New Roman",serif';
 function cellPath(d,rings,c){const a=rings[0];let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const r of rings)for(let i=0;i<r.length;i+=2){const x=r[i],y=r[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
@@ -206,7 +211,7 @@ function drawTiles(o){
  lx.globalAlpha=1;}
 /* vue fixe d'un fond de l'IGN autour d'un point (service d'images WMS), pour la frise historique du PDF. Les photos de 1950 à 1980 sont floues de près :
    la vue fait 900 m de large. */
-const PHOTOS=['ph1950','ph1965','phact'],PHWM=900;
+const PHOTOS=['ph1950','ph1965','ph2000','phact'],PHWM=900;
 function wmsUrl(o,cx,cy,wm,W_,H_){const hm=wm*H_/W_,f=v=>v.toFixed(6);
  return 'https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS='+o.tile+'&STYLES='+(o.tst||'')+'&CRS=EPSG:4326&BBOX='+[f((cy-hm/2)/TKY+H.lat0),f((cx-wm/2)/TKX+H.lon0),f((cy+hm/2)/TKY+H.lat0),f((cx+wm/2)/TKX+H.lon0)].join(',')+'&WIDTH='+W_+'&HEIGHT='+H_+'&FORMAT=image/'+o.tf;}
 function drawOv(){
