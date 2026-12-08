@@ -88,6 +88,13 @@ const OVL=[
 {g:'Relief',items:[
  {id:'courbe',n:'Courbes de niveau (IGN, tous les 5 m)',k:'line',cols:['#b9a37a','#f1dfb4'],lw:[.7,1.5],lab:['Courbe de niveau','Courbe maîtresse (multiple de 25 m)']},
  {id:'cote',n:'Points de nivellement (Ville de Paris)',k:'pt',cols:['#f1dfb4'],lab:['Cote en NGF IGN69, ou en NVP (Nivellement de la Ville de Paris, NVP ≈ NGF − 0,33 m) si la case ci-dessous est cochée ; visibles à l\'échelle du quartier'],r:2.2,lbl:2.2,minK:1.1}]},
+{g:'Photos aériennes et cartes anciennes',items:[
+ {id:'ph1950',tile:'ORTHOIMAGERY.ORTHOPHOTOS.1950-1965',tst:'BDORTHOHISTORIQUE',tf:'png',tz:[6,18],n:'Photos aériennes 1950-1965',k:'tile',a:.85,cols:['#b9b9b9'],lab:['Photographies aériennes prises entre 1950 et 1965, redressées et assemblées par l\'IGN']},
+ {id:'ph1965',tile:'ORTHOIMAGERY.ORTHOPHOTOS.1965-1980',tst:'BDORTHOHISTORIQUE',tf:'png',tz:[6,18],n:'Photos aériennes 1965-1980',k:'tile',a:.85,cols:['#a3a3a3'],lab:['Photographies aériennes prises entre 1965 et 1980, redressées et assemblées par l\'IGN']},
+ {id:'phact',tile:'ORTHOIMAGERY.ORTHOPHOTOS',tf:'jpeg',tz:[6,19],n:'Photo aérienne actuelle',k:'tile',a:.85,cols:['#5f7f5a'],lab:['Dernière photographie aérienne de l\'IGN']},
+ {id:'em1820',tile:'GEOGRAPHICALGRIDSYSTEMS.ETATMAJOR40',tf:'jpeg',tz:[6,15],n:'Carte de l\'état-major (1820-1866)',k:'tile',a:.85,cols:['#d9c9a3'],lab:['Carte de l\'état-major au 1/40 000, levée de 1820 à 1866']},
+ {id:'c1906',tile:'GEOGRAPHICALGRIDSYSTEMS.1900TYPEMAPS',tf:'jpeg',tz:[10,15],n:'Carte des environs de Paris (1906)',k:'tile',a:.85,cols:['#cdb98a'],lab:['Carte topographique des environs de Paris, 1906']},
+ {id:'c1950',tile:'GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN50.1950',tf:'jpeg',tz:[6,15],n:'Carte de 1950',k:'tile',a:.85,cols:['#c7d0a8'],lab:['Carte topographique de l\'IGN au 1/50 000, vers 1950']}]},
 {g:'Atlas historique de Paris',items:[
  {id:'atm300',src:'paris bas empire var 3c',n:'Paris gallo-romain (Bas-Empire)',k:'poly',a:.5,atlas:true,cols:['#d8c48e'],lsuf:'',lcol:'#fff',lab:['Carte de Michel Huard, Atlas historique de Paris : paris-atlas-historique.fr/2.html'],url:'https://paris-atlas-historique.fr/2.html'},
  {id:'atm500',src:'paris mérovingien',n:'Paris mérovingien (VIe-VIIIe s.)',k:'poly',a:.5,atlas:true,cols:['#d8c48e'],lsuf:'',lcol:'#fff',lab:['Carte de Michel Huard, Atlas historique de Paris : paris-atlas-historique.fr/2.html'],url:'https://paris-atlas-historique.fr/2.html'},
@@ -136,11 +143,12 @@ gpFiltreOv(OVL);
 if(!GPX)for(const g of OVL)g.items=g.items.filter(o=>!o.gp);
 
 const OVO=[];for(const g of OVL)for(const o of g.items){o.on=false;o.d=null;OVO.push(o);}
+for(const o of OVO)if(o.tile)o.d={k:'tile',nc:0,cells:new Map(),pts:[],hit:[]};   /* fonds en tuiles : rien à télécharger d'avance */
 const BASEOV=[{id:'trot',n:'Trottoirs',k:'poly',a:.11,noline:true,cols:['#c3c9cf'],lab:['Emprise des trottoirs (plan de voirie)'],minK:.45,base:true},{id:'tpl',n:'Terre-pleins',k:'poly',a:.14,noline:true,cols:['#9fb59a'],lab:['Terre-plein'],minK:.45,base:true}];
 /* cartes du Grand Paris : pas de plan de voirie ; trottoirs estimés (espace hors parcelles cadastrales, moins la chaussée de la BD TOPO), pas de terre-pleins */
 if(GPX){BASEOV.pop();BASEOV[0].lab=['Emprise des trottoirs (estimée : cadastre et BD TOPO)'];}
 for(const o of BASEOV.slice().reverse()){o.on=true;o.d=null;OVO.unshift(o);}
-ORG.trot=ORG.tpl='Ville de Paris';if(GPX)ORG.trot='DGFiP et IGN (estimation)';ORG.rcu=ORG.rfu=ORG.pdp='France Chaleur Urbaine (exploitants, ADEME)';ORG.feau='Ville de Paris, Eau de Paris';ORG.ecl=ORG.feux=ORG.stat=ORG.mabri=ORG.mbanc=ORG.mkio=ORG.paff='Ville de Paris';ORG.abus='Île-de-France Mobilités';ORG.gfeux=ORG.geau=ORG.gecl=ORG.gbanc='OpenStreetMap (relevé bénévole)';ORG.gabri=CARTE==='92'?'OpenStreetMap et Département des Hauts-de-Seine':'OpenStreetMap (relevé bénévole)';ORG.gpub='Département des Hauts-de-Seine';
+ORG.trot=ORG.tpl='Ville de Paris';if(GPX)ORG.trot='DGFiP et IGN (estimation)';ORG.rcu=ORG.rfu=ORG.pdp='France Chaleur Urbaine (exploitants, ADEME)';ORG.feau='Ville de Paris, Eau de Paris';ORG.ecl=ORG.feux=ORG.stat=ORG.mabri=ORG.mbanc=ORG.mkio=ORG.paff='Ville de Paris';ORG.abus='Île-de-France Mobilités';ORG.ph1950=ORG.ph1965=ORG.phact=ORG.em1820=ORG.c1906=ORG.c1950='IGN';ORG.gfeux=ORG.geau=ORG.gecl=ORG.gbanc='OpenStreetMap (relevé bénévole)';ORG.gabri=CARTE==='92'?'OpenStreetMap et Département des Hauts-de-Seine':'OpenStreetMap (relevé bénévole)';ORG.gpub='Département des Hauts-de-Seine';
 function decPath(p){const n=p.length>>1,a=new Float64Array(n*2);let x=p[0],y=p[1];a[0]=x/10;a[1]=y/10;for(let i=1;i<n;i++){x+=p[2*i];y+=p[2*i+1];a[2*i]=x/10;a[2*i+1]=y/10;}return a;}
 const OCELL=700,ATLBG='#f2ecdd',ATLFONT='"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","Hoefler Text",Georgia,"Times New Roman",serif';
 function cellPath(d,rings,c){const a=rings[0];let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const r of rings)for(let i=0;i<r.length;i+=2){const x=r[i],y=r[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
@@ -176,14 +184,35 @@ function hatchPat(col,ty,k,sp,al){sp=sp||9;al=al||1;const key=col+ty+dpr+sp+al;l
  try{p.setTransform(new DOMMatrix([1/(dpr*k),0,0,-1/(dpr*k),0,0]));}catch(e){}
  return p;}
 const hatchCss=(col,ty)=>{const a='transparent';const g=d=>'repeating-linear-gradient('+d+','+col+' 0 1.5px,'+a+' 1.5px 5px)';return ty==='cross'?g('45deg')+','+g('-45deg'):ty==='diag'?g('-45deg'):ty==='back'?g('45deg'):ty==='horiz'?'repeating-linear-gradient(0deg,'+col+' 0 1.5px,'+a+' 1.5px 5px)':ty==='dots'?'radial-gradient('+col+' 1.3px,'+a+' 1.6px) 0 0/5px 5px':col;};
+/* Fonds en tuiles de l'IGN (Géoplateforme, WMTS en Web Mercator) : photos aériennes et cartes anciennes, dessinées par-dessus le bâti
+   avec une opacité réglable. Chaque tuile est posée par ses quatre coins dans le repère local de la carte (écart négligeable à cette échelle). */
+const TKX=111320*Math.cos(H.lat0*Math.PI/180),TKY=110574,TIMG=new Map();
+const tileUrl=(o,z,x,y)=>'https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER='+o.tile+'&STYLE='+(o.tst||'normal')+'&FORMAT=image/'+o.tf+'&TILEMATRIXSET=PM&TILEMATRIX='+z+'&TILEROW='+y+'&TILECOL='+x;
+function tileImg(o,z,x,y){const u=tileUrl(o,z,x,y);let im=TIMG.get(u);if(im){TIMG.delete(u);TIMG.set(u,im);return im;}
+ im=new Image();im.crossOrigin='anonymous';im.onload=()=>{im.ok=1;draw();};im.onerror=()=>{im.ko=1;};im.src=u;TIMG.set(u,im);
+ if(TIMG.size>500)TIMG.delete(TIMG.keys().next().value);return im;}
+function drawTiles(o){
+ const k=view.k,n0=156543.034*Math.cos(H.lat0*Math.PI/180);
+ const z=Math.max(o.tz[0],Math.min(o.tz[1],Math.round(Math.log2(n0*k*Math.min(dpr,1.5))))),n=2**z,hw=W/2/k,hh=Hh/2/k;
+ const tx=x=>(x/TKX+H.lon0+180)/360*n,ty=y=>{const r=(y/TKY+H.lat0)*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;};
+ const x0=Math.floor(tx(view.cx-hw)),x1=Math.floor(tx(view.cx+hw)),y0=Math.floor(ty(view.cy+hh)),y1=Math.floor(ty(view.cy-hh));
+ if((x1-x0+1)*(y1-y0+1)>150)return;
+ const wx=t=>(t/n*360-180-H.lon0)*TKX,wy=t=>(Math.atan(Math.sinh(Math.PI*(1-2*t/n)))*180/Math.PI-H.lat0)*TKY,X=x=>(x-view.cx)*k+W/2,Y=y=>Hh/2-(y-view.cy)*k;
+ lx.globalAlpha=o.a;
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const sx=X(wx(x)),sy=Y(wy(y)),w=X(wx(x+1))-sx+.5,h=Y(wy(y+1))-sy+.5,im=tileImg(o,z,x,y);
+  if(im.ok){lx.drawImage(im,sx,sy,w,h);continue;}
+  /* en attendant la tuile : le quart correspondant de la tuile du niveau au-dessus, si elle est déjà là */
+  const pa=z>o.tz[0]&&TIMG.get(tileUrl(o,z-1,x>>1,y>>1));if(pa&&pa.ok)lx.drawImage(pa,(x&1)*128,(y&1)*128,128,128,sx,sy,w,h);}
+ lx.globalAlpha=1;}
 function drawOv(){
  const k=view.k;
+ lx.setTransform(dpr,0,0,dpr,0,0);for(const o of OVO)if(o.tile&&o.on)drawTiles(o);
  lx.setTransform(dpr*k,0,0,-dpr*k,dpr*(W/2-view.cx*k),dpr*(Hh/2+view.cy*k));
  lx.lineJoin='round';
  let pts=false;
  for(const o of OVO){
   if(o.base&&o.on&&!o.d&&!o.ld&&k>=o.minK){o.ld=1;loadOv(o).then(()=>draw()).catch(()=>{});}
-  if(!o.on||!o.d||(o.minK&&k<o.minK&&o.d.k!=='pt'))continue;const d=o.d;
+  if(!o.on||!o.d||o.tile||(o.minK&&k<o.minK&&o.d.k!=='pt'))continue;const d=o.d;
   if(o.atlas){lx.globalAlpha=o.a;if(d.bg){const b=d.bg;lx.beginPath();lx.moveTo(b[0],b[1]);for(let i=2;i<8;i+=2)lx.lineTo(b[i],b[i+1]);lx.closePath();lx.fillStyle=ATLBG;lx.fill();}eachP(d,(P,i)=>{lx.fillStyle=o.cols[i];lx.fill(P,'evenodd');});lx.globalAlpha=1;continue;}
   if(d.k==='poly'&&o.a===0){lx.globalAlpha=Math.min(.55,.25+(k-.7)*.2);lx.lineWidth=.8/k;lx.strokeStyle=o.cols[0];eachP(d,P=>lx.stroke(P));lx.globalAlpha=1;continue;}
   if(d.k==='poly'){eachP(d,(P,i)=>{if(o.hatch){lx.globalAlpha=o.hal?.06:.13;lx.fillStyle=o.cols[i];lx.fill(P,'evenodd');lx.globalAlpha=1;lx.fillStyle=hatchPat(o.cols[i],o.hatch[i],k,o.hsp,o.hal);lx.fill(P,'evenodd');}else{lx.globalAlpha=o.a;lx.fillStyle=o.cols[i];lx.fill(P,'evenodd');}if(o.noline)return;lx.globalAlpha=Math.min(1,o.a+.4);lx.lineWidth=.9/k;lx.strokeStyle=o.cols[i];lx.stroke(P);});lx.globalAlpha=1;}
@@ -252,9 +281,9 @@ function ovTip(x,y,only){
   }
   if(g.g==='Relief'){const r=document.createElement('label');r.className='nvpl';r.style.cssText='display:flex;gap:8px;align-items:center;font-size:var(--fs-s);margin:6px 0 2px 4px;cursor:pointer';
    r.innerHTML='<input type="checkbox" class="nvpck"'+(ZNVP?' checked':'')+'><span>Altitudes en NVP (Ville de Paris) au lieu du NGF</span>';r.querySelector('input').onchange=e=>setNvp(e.target.checked);dt.appendChild(r);}
-  if(g.items.some(o=>o.atlas)){const r=document.createElement('label');r.className='ck';r.style.cssText='display:flex;gap:8px;align-items:center;font-size:var(--fs-s);margin:6px 0 2px 4px';
-   r.innerHTML='Opacité <input type="range" min="15" max="95" value="50" style="flex:1">';const ip=r.querySelector('input');
-   ip.oninput=()=>{for(const o of g.items)if(o.atlas)o.a=ip.value/100;draw();};dt.appendChild(r);}
+  if(g.items.some(o=>o.atlas||o.tile)){const r=document.createElement('label');r.className='ck';r.style.cssText='display:flex;gap:8px;align-items:center;font-size:var(--fs-s);margin:6px 0 2px 4px';
+   r.innerHTML='Opacité <input type="range" min="15" max="95" value="'+(g.items[0].tile?85:50)+'" style="flex:1">';const ip=r.querySelector('input');
+   ip.oninput=()=>{for(const o of g.items)if(o.atlas||o.tile)o.a=ip.value/100;draw();};dt.appendChild(r);}
   box.appendChild(dt);
  }
 }

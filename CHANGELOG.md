@@ -6,6 +6,11 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
+## 2026-12-08
+
+### Ajouté
+- **Photos aériennes et cartes anciennes.** Nouveau groupe de calques, sur les quatre cartes : photos aériennes de 1950-1965 et de 1965-1980, photo aérienne actuelle, carte de l'état-major (1820-1866), carte des environs de Paris de 1906, carte de 1950. Ce sont les fonds de l'IGN (« Remonter le temps »), affichés en direct par-dessus le bâti, avec un curseur d'opacité. Ils ne figurent pas dans les exports.
+
 ## 2026-12-07
 
 ### Ajouté

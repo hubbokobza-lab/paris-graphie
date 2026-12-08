@@ -5,6 +5,7 @@ const SRC={
  cad:['DGFiP, plan cadastral, diffusé par l\'IGN (Parcellaire Express, Licence Ouverte)','https://geoservices.ign.fr/parcellaire-express-pci'],
  iris:['Insee et IGN, contours des IRIS (Licence Ouverte)','https://geoservices.ign.fr/contoursiris'],
  cadb:['DGFiP, bâti du plan cadastral, diffusé par Etalab (Licence Ouverte)','https://cadastre.data.gouv.fr/datasets/cadastre-etalab'],
+ ignh:['IGN, Géoplateforme : photographies aériennes de 1950-1965 et 1965-1980 (BD ORTHO Historique) et actuelles, carte de l\'état-major, cartes de 1906 et de 1950 (Licence Ouverte), affichées en direct depuis les serveurs de l\'IGN','https://remonterletemps.ign.fr/'],
  atl:['Michel Huard, Atlas historique de Paris (cartes calées automatiquement sur le plan actuel, précision indicative)','https://paris-atlas-historique.fr/'],
  apur:['Apur, « Emprise bâtie Paris », Open Data (licence ODbL)','https://www.apur.org/en/open-data-maps/open-data/built-areas-paris-and-metropolis-reading-urban-fabric'],
  ban:['Base Adresse Nationale (BAN)','https://adresse.data.gouv.fr/'],
