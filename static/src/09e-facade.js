@@ -66,12 +66,13 @@ function facHtml(R,s){const [lo,la]=bldLonLat(s);
  if(R.err)return '<div class="k">'+esc(R.err)+' <a href="'+facSV(lo,la)+'" target="_blank" rel="noopener">Ouvrir dans Street View</a></div>';
  const fd=R.date?R.date.slice(8,10)+'/'+R.date.slice(5,7)+'/'+R.date.slice(0,4):'';
  return '<figure class="facf"><img src="'+R.url+'" alt="Façade sur rue, vue redressée" width="'+R.w+'" height="'+R.h+'"><figcaption class="k">Vue redressée, prise à '+R.dist+' m de la façade'+(fd?' le '+fd:'')+'. Photo : '+esc(R.aut)+', '+esc(R.lic)+', via <a href="https://api.panoramax.xyz/#focus=pic&pic='+R.id+'" target="_blank" rel="noopener">Panoramax</a> ; recadrage, redressement et tirage par Paris-graphie. <a href="'+facSV(R.lo,R.la,R.az)+'" target="_blank" rel="noopener">Street View</a></figcaption></figure>'+(R.nc>1?'<button type="button" class="shb" id="facb" data-i="'+(R.i+1)+'">Essayer une autre photo ('+((R.i+1)%R.nc+1)+' sur '+R.nc+')</button>':'');}
+const facItems=R=>[{t:'Façade sur rue, vue redressée, prise à '+R.dist+' m le '+R.date+'. Photo : '+R.aut+', '+R.lic+', via Panoramax.',s:'Panoramax (IGN, OpenStreetMap France)',u:'https://api.panoramax.xyz/#focus=pic&pic='+R.id,img:R.url}];
 function facSection(s,sec){const B=covB(s),R=FAC.get(facKey(B));
- sec('rue','Vue de la rue','<div id="facr">'+facHtml(R,s)+'</div>',R&&R.url?[{t:'Façade sur rue, vue redressée, prise à '+R.dist+' m le '+R.date+'. Photo : '+R.aut+', '+R.lic+', via Panoramax.',s:'Panoramax (IGN, OpenStreetMap France)',u:'https://api.panoramax.xyz/#focus=pic&pic='+R.id,img:R.url}]:[]);}
+ sec('rue','Vue de la rue','<div id="facr">'+facHtml(R,s)+'</div>',R&&R.url?facItems(R):[]);}
 function facBind(cb,s){const b=cb.querySelector('#facb');if(!b)return;
  b.onclick=async()=>{const r=cb.querySelector('#facr'),B=covB(s),k=facKey(B);r.innerHTML='<div class="k">Recherche d\'une photo de la rue…</div>';let R;
   try{const F=await facFind(B);if(!F.C.length)R={err:F.n?'Aucune photo 360° de Panoramax ne montre cette façade de face ('+F.n+' photos à proximité).':'Panoramax n\'a pas de photo de cette rue.'};
    else{const i=(b.dataset.i|0)%F.C.length;r.innerHTML='<div class="k">Redressement de la façade…</div>';R=await facRender(F.C[i],B);R.i=i;R.nc=F.C.length;if(window.FAC_DBG)R.aut+=' [tangage '+F.C[i].f.properties['pers:pitch']+', roulis '+F.C[i].f.properties['pers:roll']+']';}}
   catch(e){console.error(e);R={err:'La vue de la façade n\'a pas pu être préparée.'};}
   FAC.set(k,R);if(document.body.contains(r))r.innerHTML=facHtml(R,s);facBind(cb,s);
-  if(R.url&&typeof PCTX!=='undefined'&&PCTX&&PCTX.M){const x=PCTX.M.find(z=>z.id==='rue');if(x)x.items=[{t:'Façade sur rue, vue redressée, prise à '+R.dist+' m le '+R.date+'. Photo : '+R.aut+', '+R.lic+', via Panoramax.',s:'Panoramax (IGN, OpenStreetMap France)',u:'https://api.panoramax.xyz/#focus=pic&pic='+R.id,img:R.url}];}};}
+  if(R.url&&typeof PCTX!=='undefined'&&PCTX&&PCTX.M){const x=PCTX.M.find(z=>z.id==='rue');if(x)x.items=facItems(R);}};}

@@ -15,6 +15,12 @@ async function fichePayload(msg,lourd){
  const s=PCTX.s,PG=PCTX.pg,SS=PG?PG.S:[s];
  if(PF[s]&3)await loadMhd();
  const {HIST,COUP}=lourd?await ficheParts(msg):{HIST:[],COUP:[]};
+ /* la façade redressée et les vues sur les repères y entrent sans attendre un clic dans la carte (8 s au plus pour la photo) */
+ if(PCTX.M){const B=covB(s),k=facKey(B),set=(id,it,n)=>{const x=PCTX.M.find(z=>z.id===id);if(x){x.items=it;if(n!=null)x.n=n;}};
+  if(!FAC.has(k)){msg('Recherche d\'une photo de la façade…');
+   try{const R=await Promise.race([(async()=>{const F=await facFind(B);if(!F.C.length)return null;const R=await facRender(F.C[0],B);R.i=0;R.nc=F.C.length;return R;})(),new Promise(r=>setTimeout(()=>r(null),8000))]);if(R)FAC.set(k,R);}catch(e){console.warn(e);}}
+  const R=FAC.get(k);if(R&&R.url)set('rue',facItems(R));
+  if(COV_ON){try{const res=await covCalc(B);set('vue',covItems(res),res.L.filter(z=>z.vis).length);}catch(e){console.warn(e);}}}
  msg('Assemblage de la fiche…');
  const M_=docModel(s,PCTX),IMG=ficheImg(),[lo,la]=bldLonLat(s),B=PCTX.D&&PCTX.D.n&&PCTX.D.n[s];
  let sect='';if(!GPX){const SB=secteurBureaux(lo,la),POLE=ARR[s]?poleMarche(ARR[s]):'';
