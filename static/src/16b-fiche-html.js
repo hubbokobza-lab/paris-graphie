@@ -75,7 +75,7 @@ function ficheStruct(SS){let per=0,emp=0,pl=0,hs=0;
  const big=SS.slice().sort((a,b)=>area[b]-area[a])[0];let pb=0;{const M=new Map();for(let t=triS[big];t<triS[big+1];t+=3)for(let k=0;k<3;k++){const a=idx[t+k],c=idx[t+(k+1)%3],key=a<c?a+'_'+c:c+'_'+a;M.set(key,M.has(key)?null:[a,c]);}
   for(const e of M.values())if(e)pb+=Math.hypot(pos[2*e[1]]-pos[2*e[0]],pos[2*e[1]+1]-pos[2*e[0]+1]);}
  const dq=pb*pb/16-area[big],epr=dq>0?pb/4-Math.sqrt(dq):Math.sqrt(area[big]);
- return {per:Math.round(per),lib:Math.round(Math.min(lib,per)),emp:Math.round(emp),pl:Math.round(pl),h:emp?Math.round(hs/emp*10)/10:0,hmax:Math.max(...SS.map(b=>HX[b]/10)),ep:per?Math.round(2*emp/per*10)/10:0,epr:Math.round(epr*10)/10,hb:HX[big]/10,lon:Math.round(area[big]/Math.max(1,epr)),ori:ori.map(v=>Math.round(v)),gsm:(typeof GSM!=='undefined'&&GSM&&GSM[big])||0};}
+ return {per:Math.round(per),lib:Math.round(Math.min(lib,per)),emp:Math.round(emp),pl:Math.round(pl),h:emp?Math.round(hs/emp*10)/10:0,hmax:Math.max(...SS.map(b=>HX[b]/10)),ep:per?Math.round(2*emp/per*10)/10:0,epr:Math.round(epr*10)/10,hb:HX[big]/10,fp:ficheEmprise(SS,big),lon:Math.round(area[big]/Math.max(1,epr)),ori:ori.map(v=>Math.round(v)),gsm:(typeof GSM!=='undefined'&&GSM&&GSM[big])||0};}
 
 /* toiture mesurée sur le modèle numérique de surface LiDAR HD de l'IGN : rapport surface de toit ÷ emprise, et part de toit plat.
    Maille de 0,5 m ; on ne garde que les mailles à plus d'1 m du bord du bâtiment (les murs faussent la pente) et les pentes de moins de 65°. */
@@ -121,3 +121,18 @@ async function ficheReseaux(SS){const [rc,rf,pd]=await Promise.all(['ov_rcu.json
   return best&&{d:Math.round(best.d),lab:best.lab,c:best.c};};
  let pdp=null;if(pd)for(const f of pd.f){let ins=false;for(const r of f[2].map(decPath))for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if((r[i+1]>cy)!==(r[j+1]>cy)&&cx<(r[j]-r[i])*(cy-r[i+1])/(r[j+1]-r[i+1])+r[i])ins=!ins;if(ins){pdp=String(f[1]||'Périmètre de développement prioritaire');break;}}
  return {ch:near(rc,f=>f[0]<2),pr:near(rc,f=>f[0]>=2),fr:near(rf),pdp,ok:!!rc};}
+
+/* emprise réelle pour le schéma en perspective : contours de chaque bâtiment (arêtes de bord enchaînées), en mètres autour du bâtiment principal,
+   avec pour chaque arête sa normale sortante et si elle est libre (façade) ou accolée (mitoyen). L'angle de vue place la plus longue façade libre face au lecteur. */
+function ficheEmprise(SS,big){const own=new Set(SS),[cx,cy]=bldPt(big),B=[];let ne=0,best=null;
+ for(const b of SS){const M=new Map();for(let t=triS[b];t<triS[b+1];t+=3)for(let k=0;k<3;k++){const a=idx[t+k],c=idx[t+(k+1)%3],key=a<c?a+'_'+c:c+'_'+a;M.set(key,M.has(key)?null:[a,c]);}
+  const nxt=new Map();for(const e of M.values())if(e){if(!nxt.has(e[0]))nxt.set(e[0],[]);nxt.get(e[0]).push(e[1]);}
+  const R=[];while(nxt.size){const s0=nxt.keys().next().value;let v=s0;const ring=[];for(let g=0;g<5000;g++){const L=nxt.get(v);if(!L)break;const w=L.pop();if(!L.length)nxt.delete(v);ring.push(v);v=w;if(v===s0)break;}
+   if(ring.length<3)continue;const p=[],n=[];let f='';for(let i=0;i<ring.length;i++){const a=ring[i],c=ring[(i+1)%ring.length],ax=pos[2*a],ay=pos[2*a+1],bx=pos[2*c],by=pos[2*c+1],L=Math.hypot(bx-ax,by-ay)||1,mx=(ax+bx)/2,my=(ay+by)/2;
+    let nx=(by-ay)/L,ny=-(bx-ax)/L;if(pick(mx+nx*.8,my+ny*.8)===b&&pick(mx-nx*.8,my-ny*.8)!==b){nx=-nx;ny=-ny;}const o=pick(mx+nx*2.5,my+ny*2.5),fr=o<0;
+    p.push(Math.round((ax-cx)*10)/10,Math.round((ay-cy)*10)/10);n.push(Math.round(nx*100)/100,Math.round(ny*100)/100);f+=fr?'1':'0';if(fr&&(!best||L>best.L))best={L,nx,ny};ne++;}
+   R.push({p,n,f});}
+  if(R.length)B.push({h:Math.max(3,HM[b]/10),r:R});}
+ if(ne>900||!B.length)return null;
+ /* rotation : la normale de la plus longue façade libre pointe vers le lecteur, tournée de 28° pour voir un pignon */
+ const a=best?Math.round((Math.atan2(-best.nx,-best.ny)*180/Math.PI)+28):30;return {a,b:B};}
