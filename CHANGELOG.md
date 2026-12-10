@@ -6,6 +6,23 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
+## 2026-12-10
+
+### Ajouté
+- **Marché locatif, valeur et fiscalité.** Nouvelle rubrique de la fiche, sur les quatre cartes : grille des loyers de référence de l'encadrement pour le quartier et l'époque de l'immeuble (Paris, Plaine Commune, Est Ensemble), loyer d'annonce estimé de la commune ou de l'arrondissement, taxe foncière, taxe d'aménagement, taxe sur les bureaux. Pour les immeubles d'habitation : valeur estimée des logements et rendement locatif brut indicatif, donnés comme des ordres de grandeur. Calques « Encadrement des loyers », « Loyers d'annonce par commune » et, hors de Paris, « Taxe foncière par commune ».
+- **Consommations réelles d'énergie.** Électricité, gaz, chaleur et froid consommés à l'adresse (SDES, d'après les gestionnaires de réseaux), en plus du DPE. Signalement des immeubles tertiaires de 1 000 m² et plus, probablement soumis à Éco Énergie Tertiaire.
+- **Gisement solaire des toitures.** Irradiation moyenne et surface de toiture recevant plus de 900 kWh/m² par an (Apur).
+- **Sols, installations classées et bruit.** Anciens sites industriels (CASIAS), secteurs d'information sur les sols, sites pollués suivis par l'État et installations classées à proximité de l'immeuble (Géorisques) ; retrait-gonflement des argiles hors de Paris ; niveau de bruit des grandes routes et voies ferrées (cartes de l'État, 2022). Calques correspondants dans la nouvelle rubrique « Risques et nuisances ».
+- **Population et revenus du voisinage.** Niveau de vie moyen, habitants, ménages pauvres et propriétaires du carreau Insee de 200 m où se trouve l'immeuble ; calque des revenus par carreau.
+- **Projets à venir.** Lignes, gares et stations en projet (Île-de-France Mobilités) et opérations d'aménagement à l'étude ou en cours (Apur), en calques et dans la fiche.
+- **Signaux sur les propriétaires.** Procédures collectives et conciliations publiées au BODACC depuis 24 mois visant une personne morale propriétaire dans l'immeuble.
+- **Synthèses de périmètre.** Les maillons du fil d'Ariane (arrondissement ou commune, quartier, IRIS) donnent en plus : niveau de vie et pauvreté du voisinage, loyer de référence médian, rendement indicatif, énergie consommée, toitures ensoleillées, exposition au bruit, sols et projets, loyer d'annonce et taxe foncière de la commune.
+- **Suivi d'une liste d'immeubles.** Le tableau de comparaison signale, à chaque ouverture, ce qui a changé dans les immeubles de la liste depuis la visite précédente. Sans compte : tout reste dans le navigateur.
+- **API.** Les mêmes informations dans `indicateurs`, et en nombres dans `valeurs` (`loyer_reference_2p_eur_m2`, `loyer_annonce_commune_eur_m2`, `taxe_fonciere_taux_pct`, `valeur_estimee_min_eur`, `valeur_estimee_max_eur`, `rendement_brut_indicatif_pct`, `consommation_energie_mwh_an`, `ensoleillement_toiture_kwh_m2_an`, `toiture_ensoleillee_m2`, `sites_sols_installations_proches`, `niveau_vie_carreau_eur`, `habitants_carreau`, `menages_pauvres_carreau_pct`, `projets_proches`, `proprietaires_en_procedure_collective`). Fiche PDF : mêmes rubriques.
+
+### À savoir
+- Loyers d'annonce, valeurs et rendements sont des estimations ; les loyers de référence sont ceux des arrêtés. Les Hauts-de-Seine et le Val-de-Marne n'ont pas d'encadrement des loyers. Les cartes de bruit ne couvrent que les grandes infrastructures.
+
 ## 2026-12-08
 
 ### Ajouté

@@ -162,6 +162,7 @@ API : https://paris-graphie-api.hub-bokobza.workers.dev/ · Code source : https:
 - Seine-Saint-Denis : {B}93/
 - Val-de-Marne et 6 communes de l'Essonne : {B}94/
 Liste des cartes, communes et codes postaux : {B}gp.json (routage : code INSEE ou code postal vers la carte).
+Sur les quatre cartes, chaque immeuble porte aussi son contexte : loyers de référence de l'encadrement (Paris, Plaine Commune, Est Ensemble), loyer d'annonce estimé et fiscalité locale de la commune, valeur et rendement estimés (immeubles d'habitation), consommation réelle d'énergie à l'adresse, gisement solaire des toitures, sols pollués et installations classées à proximité, bruit des grandes infrastructures, revenus du carreau Insee de 200 m, projets de transport et d'aménagement, procédures collectives des propriétaires (BODACC). Les loyers, valeurs et rendements sont des estimations, à présenter comme telles.
 Hors de Paris, certaines couches propres à la Ville de Paris n'existent pas (PLU bioclimatique chiffré, Commission du Vieux Paris, registre détaillé des permis : Sitadel à la place).
 
 ## API (recommandé)

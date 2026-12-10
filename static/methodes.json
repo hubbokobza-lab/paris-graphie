@@ -126,5 +126,57 @@
  {
   "indicateur": "Photos aériennes et cartes anciennes (calques)",
   "methode": "Fonds servis en direct par l'IGN (Géoplateforme, Licence Ouverte), ceux du site « Remonter le temps » : photographies aériennes de 1950-1965 et de 1965-1980 (BD ORTHO Historique), de 2000-2005, 2006-2010, 2011-2015, 2016-2020 et 2021-2023, photographie aérienne actuelle, carte de l'état-major (1820-1866), carte des environs de Paris de 1906, carte au 1/50 000 de 1950. Ils sont dessinés par-dessus le bâti, avec une opacité réglable, sur les quatre cartes. Paris-graphie ne les stocke pas : ils dépendent de la disponibilité des serveurs de l'IGN. Les photographies anciennes ont été redressées par l'IGN à partir de clichés d'époque : le calage est bon à quelques mètres, les immeubles hauts paraissent couchés, et la date exacte du cliché varie d'un secteur à l'autre à l'intérieur de la période. Les cartes anciennes sont moins précises encore (plusieurs dizaines de mètres pour l'état-major). L'IGN ne sert pas de mosaïque pour les années 1980 à 2000. Ces fonds ne sont pas repris dans les exports de plan (PDF, DXF). La fiche PDF d'un immeuble en montre quatre vues dans sa frise historique (1950-1965, 1965-1980, 2000-2005, aujourd'hui), cadrées à 900 m de large parce que les photos anciennes sont floues de près."
+ },
+ {
+  "indicateur": "Loyers de référence (encadrement des loyers)",
+  "methode": "Là où l'encadrement s'applique (Paris, Plaine Commune, Est Ensemble), la fiche donne la grille de l'arrêté préfectoral en vigueur pour le quartier ou le secteur de l'immeuble : loyer de référence et loyer de référence majoré, en € par m² de surface habitable et par mois, hors charges, par nombre de pièces, meublé ou non, pour l'époque de construction de l'immeuble (toutes les époques quand l'année est inconnue). Les grilles viennent de la base ouverte Loyer Conforme (ODbL) ; à Paris, chaque valeur du dernier millésime publié par la Ville est recoupée avec elle, et la mise à jour s'arrête au moindre écart. Le calque colore les quartiers selon le loyer de référence d'un 2 pièces non meublé d'avant 1946. Hauts-de-Seine et Val-de-Marne : pas d'encadrement, rien n'est affiché."
+ },
+ {
+  "indicateur": "Loyers d'annonce estimés par commune",
+  "methode": "Estimation du ministère chargé du logement et de l'ANIL à partir des annonces (carte des loyers) : loyer au m², charges comprises, d'un appartement type, par commune ou arrondissement, avec son intervalle de prédiction. Quand les annonces de la commune sont trop peu nombreuses, l'estimation porte sur un ensemble de communes voisines : la fiche le dit. Ce n'est pas le loyer de l'immeuble."
+ },
+ {
+  "indicateur": "Valeur estimée des logements et rendement brut indicatif",
+  "methode": "Estimations, pour les seuls immeubles que l'Apur classe en logement (collectif ou individuel). Valeur : surface de plancher estimée (emprise × niveaux, moins 20 à 40 %) multipliée par le prix médian au m² des ventes de logements de l'immeuble sur cinq ans (DVF) ou, faute de vente, par la médiane des prix médians par immeuble de l'arrondissement ou de la commune (dix immeubles au moins). Rendement brut : loyer d'annonce estimé de la commune × 12, rapporté à ce prix au m². Ni l'état, ni l'occupation, ni les charges, ni les commerces ne sont pris en compte : ce sont des ordres de grandeur, pas une expertise ni un conseil d'investissement."
+ },
+ {
+  "indicateur": "Fiscalité locale",
+  "methode": "Taxe foncière : taux global voté (commune, intercommunalité et taxes annexes) et taux de la taxe d'enlèvement des ordures ménagères, publiés par la DGFiP ; ils s'appliquent à la base d'imposition, soit la moitié de la valeur locative cadastrale, que Paris-graphie ne connaît pas. Taxe d'aménagement : taux des délibérations en vigueur publiées par la DGFiP ; quand la commune a voté des taux de secteur, la fiche les liste sans dire lequel vaut pour la parcelle. Taxe annuelle sur les bureaux : circonscription de la commune et tarifs de l'année, repris du BOFiP ; les communes de la 3e circonscription éligibles à la fois à la dotation de solidarité urbaine et au fonds de solidarité de la région relèvent de la 4e, ce que la fiche signale sans le trancher."
+ },
+ {
+  "indicateur": "Consommations réelles d'énergie à l'adresse",
+  "methode": "Données locales de consommation publiées par le SDES d'après les gestionnaires de réseaux (électricité, gaz, chaleur et froid), dernière année disponible. Une ligne par adresse, filière et secteur ; les logements ne sont publiés qu'à partir de 10 points de livraison, et certaines consommations sont couvertes par le secret statistique (l'adresse est alors dite raccordée, sans chiffre). Chaque adresse est rattachée au bâtiment qui la porte : une adresse peut desservir plusieurs bâtiments, le ratio par m² de plancher est donc indicatif. Les sites raccordés au réseau de transport (RTE) sont écartés."
+ },
+ {
+  "indicateur": "Éco Énergie Tertiaire : obligation probable",
+  "methode": "Signalement, pas une règle appliquée : bâtiment que l'Apur classe en tertiaire ou industriel et dont la surface de plancher estimée atteint 1 000 m². L'obligation réelle s'apprécie par site, par usage et par surface exacte : à vérifier sur la plateforme OPERAT de l'Ademe."
+ },
+ {
+  "indicateur": "Gisement solaire des toitures",
+  "methode": "Irradiation solaire brute reçue par les toitures, calculée par l'Apur sur la maquette du bâti, ombres portées comprises : moyenne par bâtiment, surface de toiture et surface recevant plus de 900 kWh/m² par an. C'est un potentiel physique, pas une production ni une autorisation : protections patrimoniales et règles d'urbanisme ne sont pas prises en compte."
+ },
+ {
+  "indicateur": "Sols pollués, anciens sites industriels, installations classées, argiles",
+  "methode": "Géorisques (ministère chargé de l'environnement, BRGM). Sont rattachés à un bâtiment : les anciens sites industriels et activités de service de l'inventaire historique CASIAS situés à 30 m au plus ; les secteurs d'information sur les sols et les sites pollués suivis par l'État à 5 m au plus ; les installations classées soumises à autorisation ou à enregistrement à 100 m au plus. CASIAS recense des activités passées : il ne dit pas que le sol est pollué, et ses points sont parfois placés à l'adresse plutôt que sur le terrain. Exposition au retrait-gonflement des argiles : carte nationale, affichée hors de Paris."
+ },
+ {
+  "indicateur": "Bruit des grandes infrastructures",
+  "methode": "Cartes de bruit stratégiques de l'État (échéance 2022) : niveau Lden, moyenne sur 24 heures où la soirée et la nuit pèsent plus, calculé par modèle à 4 m du sol, par tranches de 5 dB(A) à partir de 55. Elles ne couvrent que les routes de plus de 3 millions de véhicules par an et les voies ferrées de plus de 30 000 trains par an : une rue bruyante hors de ce champ n'apparaît pas, et « hors carte » ne veut pas dire calme. Le niveau retenu pour un bâtiment est le plus élevé qui le touche."
+ },
+ {
+  "indicateur": "Population et revenus du voisinage",
+  "methode": "Insee, Filosofi 2021, carreaux de 200 m : niveau de vie moyen par personne (somme des niveaux de vie divisée par le nombre d'individus), habitants, part des ménages pauvres, des ménages propriétaires, logements sociaux pour 100 ménages. Chaque bâtiment reçoit les valeurs du carreau où il se trouve : c'est le voisinage, pas l'immeuble. Dans les carreaux de moins de 11 ménages, l'Insee impute les valeurs à partir des carreaux voisins : la fiche le signale."
+ },
+ {
+  "indicateur": "Projets à proximité",
+  "methode": "Arrêts de métro, de train et de tramway en projet (Île-de-France Mobilités) à moins de 800 m à vol d'oiseau, et opérations d'aménagement à l'étude ou en cours recensées par l'Apur (ZAC, renouvellement urbain, appels à projets) à moins de 150 m ou englobant l'immeuble. Dates et programmes sont ceux annoncés par les porteurs de projet à la date du relevé."
+ },
+ {
+  "indicateur": "Signaux sur les propriétaires (BODACC)",
+  "methode": "Annonces de procédure collective (sauvegarde, redressement, liquidation) et de conciliation parues au BODACC depuis 24 mois, rapprochées par numéro SIREN des personnes morales propriétaires de locaux dans l'immeuble (fichier DGFiP ; État et collectivités écartés). Le fichier des propriétaires est annuel : une société peut avoir vendu depuis. Une procédure ne dit pas que l'immeuble est à vendre."
+ },
+ {
+  "indicateur": "Suivi des changements d'une liste d'immeubles",
+  "methode": "La liste de comparaison (6 immeubles au plus par carte) garde dans le navigateur un instantané des indicateurs de chaque immeuble. À chaque ouverture du tableau, les valeurs du jour sont comparées à l'instantané : les différences sont affichées pendant 30 jours. Rien n'est envoyé à un serveur ; vider les données du navigateur efface le suivi."
  }
 ]

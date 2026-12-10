@@ -180,12 +180,21 @@ function parcelle(V, k) {
 function valeurs(r) {
   const num = v => { if (v == null || v === '') return null; const x = parseFloat(String(v).replace(/[\s  ]/g, '').replace(',', '.')); return isFinite(x) ? x : null; };
   const sp = String(r['Surface de plancher estimée (m²)'] || '').split('à').map(num);
+  const ve = String(r['Valeur estimée des logements (€)'] || '').split('à').map(num);
   const V = {
     annee_construction: num(r['Année de construction']), hauteur_mediane_m: num(r['Hauteur médiane (m)']), hauteur_maximale_m: num(r['Hauteur maximale (m)']),
     niveaux: num(r['Niveaux']), emprise_au_sol_m2: num(r['Emprise au sol (m²)']), surface_plancher_min_m2: sp[0] ?? null, surface_plancher_max_m2: sp[1] ?? null,
     dpe_energie: /^[A-G]$/.test(r['DPE, étiquette énergie'] || '') ? r['DPE, étiquette énergie'] : null, dpe_climat: /^[A-G]$/.test(r['DPE, étiquette climat (GES)'] || '') ? r['DPE, étiquette climat (GES)'] : null,
     plafond_plu_m: num(r['Plafond de hauteur du PLU']), suspicion_vacance_sur_5: typeof r['Suspicion de vacance (sur 5)'] === 'number' ? r['Suspicion de vacance (sur 5)'] : null,
-    siren_proprietaire: r['SIREN du propriétaire'] || null, identifiant_bdnb: r['Identifiant BDNB (groupe de bâtiments)'] || null, longitude: r.lon ?? null, latitude: r.lat ?? null
+    siren_proprietaire: r['SIREN du propriétaire'] || null, identifiant_bdnb: r['Identifiant BDNB (groupe de bâtiments)'] || null, longitude: r.lon ?? null, latitude: r.lat ?? null,
+    // contexte de l'immeuble (loyers, fiscalité, énergie réelle, sols, bruit, voisinage, projets) : données d'adresse, de commune ou de carreau, estimations dites comme telles
+    loyer_reference_2p_eur_m2: num(r['Loyer de référence, 2 pièces non meublé (€/m²)']), loyer_reference_majore_2p_eur_m2: num(r['Loyer de référence majoré, 2 pièces non meublé (€/m²)']),
+    loyer_annonce_commune_eur_m2: num(r['Loyer d\'annonce estimé de la commune ou de l\'arrondissement, appartements (€/m², charges comprises)']),
+    taxe_fonciere_taux_pct: num(r['Taxe foncière, taux global (%)']), valeur_estimee_min_eur: ve[0] ?? null, valeur_estimee_max_eur: ve[1] ?? null, rendement_brut_indicatif_pct: num(r['Rendement locatif brut indicatif (%)']),
+    consommation_energie_mwh_an: num(r['Consommation d\'énergie à l\'adresse (MWh par an)']), ensoleillement_toiture_kwh_m2_an: num(r['Ensoleillement moyen des toitures (kWh/m² par an)']), toiture_ensoleillee_m2: num(r['Toiture recevant plus de 900 kWh/m² par an (m²)']),
+    sites_sols_installations_proches: num(r['Sols pollués, anciens sites industriels et installations classées à proximité (nombre)']),
+    niveau_vie_carreau_eur: num(r['Niveau de vie moyen du carreau de 200 m (€ par personne et par an)']), habitants_carreau: num(r['Habitants du carreau de 200 m']), menages_pauvres_carreau_pct: num(r['Ménages pauvres du carreau (%)']),
+    projets_proches: num(r['Projets de transport ou d\'aménagement à proximité (nombre)']), proprietaires_en_procedure_collective: num(r['Propriétaires visés par une procédure collective ou une conciliation (BODACC, 24 mois)'])
   };
   return Object.fromEntries(Object.entries(V).filter(([, v]) => v !== null));
 }
@@ -291,7 +300,19 @@ const OPENAPI = host => {
   const valeurs = { type: 'object', description: 'Indicateurs en nombres, à clés stables (une clé absente = valeur inconnue).', properties: {
     annee_construction: int, hauteur_mediane_m: num, hauteur_maximale_m: num, niveaux: int, emprise_au_sol_m2: num, surface_plancher_min_m2: num, surface_plancher_max_m2: num,
     dpe_energie: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] }, dpe_climat: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] }, plafond_plu_m: num,
-    suspicion_vacance_sur_5: int, siren_proprietaire: str, identifiant_bdnb: { type: 'string', description: 'Identifiant du groupe de bâtiments dans la BDNB (CSTB).' }, longitude: num, latitude: num } };
+    suspicion_vacance_sur_5: int, siren_proprietaire: str, identifiant_bdnb: { type: 'string', description: 'Identifiant du groupe de bâtiments dans la BDNB (CSTB).' }, longitude: num, latitude: num,
+    loyer_reference_2p_eur_m2: { type: 'number', description: 'Encadrement des loyers (Paris, Plaine Commune, Est Ensemble) : loyer de référence d\'un 2 pièces non meublé pour l\'époque de construction de l\'immeuble, € par m² et par mois, hors charges.' },
+    loyer_reference_majore_2p_eur_m2: { type: 'number', description: 'Loyer de référence majoré correspondant (plafond hors complément de loyer).' },
+    loyer_annonce_commune_eur_m2: { type: 'number', description: 'Loyer d\'annonce estimé des appartements dans la commune ou l\'arrondissement, € par m², charges comprises (carte des loyers du ministère, estimation).' },
+    taxe_fonciere_taux_pct: { type: 'number', description: 'Taux global de taxe foncière sur les propriétés bâties voté dans la commune.' },
+    valeur_estimee_min_eur: { type: 'number', description: 'Estimation, immeubles d\'habitation seulement : surface de plancher estimée × prix médian au m² (ventes de l\'immeuble, à défaut de la commune). Ordre de grandeur, pas une expertise.' }, valeur_estimee_max_eur: num,
+    rendement_brut_indicatif_pct: { type: 'number', description: 'Estimation : loyer d\'annonce de la commune × 12, rapporté au prix médian au m².' },
+    consommation_energie_mwh_an: { type: 'number', description: 'Consommation publiée à l\'adresse par les gestionnaires de réseaux (électricité, gaz, chaleur), MWh par an.' },
+    ensoleillement_toiture_kwh_m2_an: num, toiture_ensoleillee_m2: { type: 'number', description: 'Surface de toiture recevant plus de 900 kWh/m² par an (Apur).' },
+    sites_sols_installations_proches: { type: 'integer', description: 'Anciens sites industriels (CASIAS, 30 m), sols pollués (5 m) et installations classées (100 m) recensés par Géorisques.' },
+    niveau_vie_carreau_eur: { type: 'number', description: 'Niveau de vie moyen du carreau Insee de 200 m où se trouve l\'immeuble, € par personne et par an (Filosofi).' }, habitants_carreau: int, menages_pauvres_carreau_pct: num,
+    projets_proches: { type: 'integer', description: 'Arrêts de transport en projet à moins de 800 m et opérations d\'aménagement à moins de 150 m.' },
+    proprietaires_en_procedure_collective: { type: 'integer', description: 'Annonces BODACC de procédure collective ou de conciliation visant un propriétaire personne morale de l\'immeuble, sur 24 mois.' } } };
   const parcelle = { type: 'object', description: 'Parcelle cadastrale de l\'immeuble et bilan de tous ses bâtiments.', properties: {
     reference: { type: 'string', description: 'Identifiant cadastral à 14 caractères.' }, section: str, numero: str, code_commune: str, contenance_m2: num, nombre_de_batiments: int, emprise_batie_m2: num,
     part_batie: { type: 'number', description: 'Emprise bâtie rapportée à la contenance (0 à 1).' }, surface_plancher_min_m2: num, surface_plancher_max_m2: num, annee_construction_min: int, annee_construction_max: int,

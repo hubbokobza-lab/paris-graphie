@@ -23,9 +23,23 @@ async function cmpRows(){const X=await parIdx(),out=[];
   if(X.bd[b])r['Identifiant BDNB (groupe de bâtiments)']=X.bd[b];
   out.push(Object.assign({_t:x.t,_b:b},r));}
  return out;}
+/* suivi sans compte : ce qui a changé dans les immeubles de la liste depuis la dernière ouverture du tableau. L'instantané de chaque
+   immeuble (x.v, daté x.d) et le dernier relevé de changements (x.c, affiché 30 jours) restent dans le navigateur. */
+/* un champ présent d'un seul côté n'est un changement que si son absence veut dire « aucun » ; sinon c'est un indicateur ajouté ou retiré du site */
+const CMP_APP=/^(Propriétaire|SIREN|Autres propriétaires|Propriétaires visés|Suspicion de vacance|Sols pollués|Projets de transport|Bruit|Consommation d'énergie)/;
+function cmpSuivi(ROWS){const auj=new Date().toISOString().slice(0,10),out=[];let ecrit=false;
+ ROWS.forEach((r,i)=>{const x=CMP[i];if(!x||r._b<0)return;const now={};for(const k of Object.keys(r))if(k[0]!=='_'&&r[k]!=null&&r[k]!=='')now[k]=String(r[k]);
+  if(x.v){const ch=[];for(const k of new Set([...Object.keys(x.v),...Object.keys(now)]))if((x.v[k]||'')!==(now[k]||'')&&((k in x.v&&k in now)||CMP_APP.test(k)))ch.push([k,x.v[k]||'',now[k]||'']);
+   if(ch.length){x.c={d:auj,de:x.d,ch:ch.slice(0,40)};x.v=now;x.d=auj;ecrit=true;}}
+  else{x.v=now;x.d=auj;ecrit=true;}
+  if(x.c&&(Date.parse(auj)-Date.parse(x.c.d))<=30*864e5)out.push({i,t:x.t,...x.c});});
+ if(ecrit)try{localStorage.setItem(CMP_KEY,JSON.stringify(CMP));}catch(e){}
+ return out;}
+function cmpSuiviHtml(L){if(!L.length)return '<div class="k" style="margin:6px 0">Suivi : aucun changement relevé dans ces immeubles depuis votre dernière visite. Le relevé se fait à chaque ouverture de ce tableau.</div>';
+ return '<div class="cmpsv"><b>Ce qui a changé depuis votre visite précédente</b>'+L.map(x=>'<div><span class="cmpn">'+(x.i+1)+'</span> '+esc(x.t)+' <span class="k">(entre le '+fd10(x.de)+' et le '+fd10(x.d)+')</span><ul>'+x.ch.map(c=>'<li>'+esc(c[0])+' : '+(c[1]?esc(c[1]):'<i>rien</i>')+' → '+(c[2]?esc(c[2]):'<i>rien</i>')+'</li>').join('')+'</ul></div>').join('')+'</div>';}
 {const box=document.createElement('div');box.id='cmpw';box.hidden=true;
  box.innerHTML='<div class="alp"><div class="alh"><b>Comparaison d\'immeubles</b><button id="cmpx" aria-label="Fermer">✕</button></div>'
-  +'<div class="k">Les lignes où les immeubles diffèrent sont en gras. La liste est gardée dans ce navigateur d\'une visite à l\'autre ; elle n\'est envoyée nulle part.</div>'
+  +'<div class="k">Les lignes où les immeubles diffèrent sont en gras. La liste est gardée dans ce navigateur d\'une visite à l\'autre ; elle n\'est envoyée nulle part. À chaque ouverture, le tableau signale ce qui a changé dans ces immeubles (permis, DPE, propriétaire, ventes, procédures…).</div>'
   +'<div class="alb"><button id="cmpv">Voir sur la carte</button><button id="cmpc">Exporter (Excel, CSV)</button><button id="cmpz">Vider la liste</button><span class="k" id="cmps"></span></div><div id="cmpr"></div></div>';
  document.body.appendChild(box);
  const ob=document.createElement('button');ob.id='cmpo';ob.type='button';ob.hidden=true;($('#rco')||$('#alo')||$('#srch')).after(ob);
@@ -36,7 +50,7 @@ async function cmpRows(){const X=await parIdx(),out=[];
   let h='<table><thead><tr><th></th>'+ROWS.map((r,i)=>'<th><span class="cmpn">'+(i+1)+'</span> '+(r._b>=0?'<a href="#" data-go="'+i+'">'+esc(r._t)+'</a>':esc(r._t))+' <button data-rm="'+i+'" title="Retirer de la comparaison" aria-label="Retirer">✕</button></th>').join('')+'</tr></thead><tbody>';
   for(const k of K){const V=ROWS.map(r=>r[k]==null?'':String(r[k])),df=ROWS.length>1&&new Set(V).size>1;
    h+='<tr'+(df?' class="df"':'')+'><th>'+esc(k)+'</th>'+V.map(v=>'<td>'+(/^https?:/.test(v)?'<a href="'+esc(v)+'" target="_blank" rel="noopener">ouvrir</a>':esc(v))+'</td>').join('')+'</tr>';}
-  R.innerHTML=h+'</tbody></table>';$('#cmps').textContent=ROWS.length+' immeuble'+(ROWS.length>1?'s':'')+' ('+CMP_MAX+' au plus)';};
+  R.innerHTML=cmpSuiviHtml(cmpSuivi(ROWS))+h+'</tbody></table>';$('#cmps').textContent=ROWS.length+' immeuble'+(ROWS.length>1?'s':'')+' ('+CMP_MAX+' au plus)';};
  const ouvrir=()=>{box.hidden=false;rendre();};
  const pins=()=>setPins(ROWS.map((r,i)=>{if(r._b<0)return null;const [x,y]=bldPt(r._b);return {x,y,n:i+1,t:r._t};}).filter(Boolean),'c');
  ob.onclick=ouvrir;$('#cmpx').onclick=()=>box.hidden=true;box.addEventListener('click',e=>{if(e.target===box)box.hidden=true;});
