@@ -68,8 +68,13 @@ function ficheStruct(SS){let per=0,emp=0,pl=0,hs=0;
  for(const b of SS){const M=new Map();for(let t=triS[b];t<triS[b+1];t+=3)for(let k=0;k<3;k++){const a=idx[t+k],c=idx[t+(k+1)%3],key=a<c?a+'_'+c:c+'_'+a;M.set(key,M.has(key)?null:[a,c]);}
   for(const e of M.values())if(e)per+=Math.hypot(pos[2*e[1]]-pos[2*e[0]],pos[2*e[1]+1]-pos[2*e[0]+1]);
   emp+=area[b];pl+=area[b]*nivOf(b);hs+=area[b]*HM[b]/10;}
- const lib=facEdges(SS,new Set(SS)).reduce((a,e)=>a+e.L,0);
- return {per:Math.round(per),lib:Math.round(Math.min(lib,per)),emp:Math.round(emp),pl:Math.round(pl),h:emp?Math.round(hs/emp*10)/10:0,hmax:Math.max(...SS.map(b=>HX[b]/10)),ep:per?Math.round(2*emp/per*10)/10:0};}
+ const FE=facEdges(SS,new Set(SS)),lib=FE.reduce((a,e)=>a+e.L,0),ori=[0,0,0,0];
+ for(const e of FE){const az=(Math.atan2(e.nx,e.ny)*180/Math.PI+360)%360;ori[Math.round(az/90)%4]+=e.L;}
+ /* épaisseur du plus grand bâtiment : petit côté du rectangle de même aire et de même périmètre */
+ const big=SS.slice().sort((a,b)=>area[b]-area[a])[0];let pb=0;{const M=new Map();for(let t=triS[big];t<triS[big+1];t+=3)for(let k=0;k<3;k++){const a=idx[t+k],c=idx[t+(k+1)%3],key=a<c?a+'_'+c:c+'_'+a;M.set(key,M.has(key)?null:[a,c]);}
+  for(const e of M.values())if(e)pb+=Math.hypot(pos[2*e[1]]-pos[2*e[0]],pos[2*e[1]+1]-pos[2*e[0]+1]);}
+ const dq=pb*pb/16-area[big],epr=dq>0?pb/4-Math.sqrt(dq):Math.sqrt(area[big]);
+ return {per:Math.round(per),lib:Math.round(Math.min(lib,per)),emp:Math.round(emp),pl:Math.round(pl),h:emp?Math.round(hs/emp*10)/10:0,hmax:Math.max(...SS.map(b=>HX[b]/10)),ep:per?Math.round(2*emp/per*10)/10:0,epr:Math.round(epr*10)/10,lon:Math.round(area[big]/Math.max(1,epr)),ori:ori.map(v=>Math.round(v)),gsm:(typeof GSM!=='undefined'&&GSM&&GSM[big])||0};}
 
 /* toiture mesurée sur le modèle numérique de surface LiDAR HD de l'IGN : rapport surface de toit ÷ emprise, et part de toit plat.
    Maille de 0,5 m ; on ne garde que les mailles à plus d'1 m du bord du bâtiment (les murs faussent la pente) et les pentes de moins de 65°. */
