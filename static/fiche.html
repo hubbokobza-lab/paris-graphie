@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fiche d'immeuble · Paris-graphie</title>
+<!-- Jamais indexée : la fiche montre des ventes DVF, dont les conditions de réutilisation interdisent l'indexation. Son contenu est de plus rempli dans le navigateur. -->
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+/* Charte des PDF de Paris-graphie : bleu nuit, bleu, cuivre. Document en une colonne de feuilles ; à l'impression, A4 portrait. */
+:root{--nuit:#0d1722;--bleu:#1a486a;--bleu2:#52758e;--trait:#dbe3e9;--fond:#eef2f5;--feuille:#fff;--note:#eef3f6;--txt:#33536b;--src:#6f8aa0;--cuivre:#c08b52;--clair:#9fb6c8;
+ --est:#8a5d00;--est-f:#fdf3d7;--vide:#b3303f;--vide-f:#fbe9eb;--moi:#0b6e69;--moi-f:#dff3f1;--hyp:#5b5f97;--hyp-f:#ebecf7;
+ --f:Inter,"Avenir Next",Avenir,"Segoe UI",system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:var(--fond);color:var(--nuit);font:14px/1.5 var(--f);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+a{color:var(--bleu)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--cuivre);outline-offset:2px}
+.barre{position:sticky;top:0;z-index:5;background:var(--nuit);color:#fff;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 16px;font-size:13px}
+.barre a{color:#cfdbe5}.barre b{font-weight:600;flex:1;min-width:120px}
+.barre button{background:transparent;color:#fff;border:1px solid #52758e;border-radius:5px;padding:5px 11px}.barre button:hover{background:#1a486a}
+.barre #copie{font-size:12px;color:var(--clair)}
+.att{max-width:560px;margin:18vh auto;padding:0 20px;text-align:center;color:var(--bleu)}
+.att h1{font-weight:300;font-size:28px;margin:0 0 10px}.att p{color:var(--bleu2);margin:6px 0}
+main{max-width:1080px;margin:0 auto;padding:18px 16px 60px;display:flex;flex-direction:column;gap:18px}
+.pg{background:var(--feuille);border:1px solid var(--trait);padding:34px 40px;display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (max-width:700px){.pg{padding:22px 18px}}
+.kick{font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--bleu2);margin:0}
+h2{margin:0;font-size:25px;line-height:1.2;font-weight:600;color:var(--bleu);text-wrap:balance}
+h2 span{display:block;font-weight:400;color:var(--bleu2)}
+h3{margin:0;font-size:10.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:var(--bleu)}
+p{margin:0}
+.k{color:var(--bleu2);font-size:12px}
+/* couverture */
+.couv{background:var(--nuit);color:#fff;border:0;padding:0;flex-direction:row;min-height:430px}
+.couv .g{flex:0 0 42%;padding:44px 40px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.couv .d{flex:1;min-width:0;background:#0f1a24 center/cover no-repeat;position:relative}
+.couv .d::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,23,34,.96),rgba(13,23,34,.5) 22%,rgba(13,23,34,0) 50%)}
+.couv .mq{font-size:11px;font-weight:600;letter-spacing:.3em;color:#cfdbe5}
+.couv .num{font-weight:300;font-size:92px;line-height:1;margin-top:38px}
+.couv .voie{font-size:30px;line-height:1.15;text-wrap:balance}
+.couv .ss{color:var(--clair);font-size:13px}
+.couv .fil{width:36px;height:2px;background:var(--cuivre);margin:10px 0}
+.couv .bas{margin-top:auto;color:#8ea6b8;font-size:11px}.couv .bas a{color:#8ea6b8}
+@media (max-width:700px){.couv{flex-direction:column}.couv .d{min-height:220px}.couv .num{font-size:64px;margin-top:10px}}
+/* tuiles */
+.tu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 22px}
+@media (max-width:800px){.tu{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tu div{border-top:1px solid var(--trait);padding-top:14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tu b{font-weight:300;font-size:32px;line-height:1.1;color:var(--bleu);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tu b.lg{font-size:20px}
+.tu span{font-size:12px;color:var(--bleu2)}
+.tu a,.tu em{font-size:10.5px;color:var(--src);font-style:normal;text-decoration:none}
+.deux{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:26px;align-items:start}
+@media (max-width:800px){.deux{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.plan{width:100%;height:auto;display:block;border:1px solid var(--trait)}
+.lgd{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:10.5px;color:var(--txt);align-items:center}
+.lgd b{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--bleu2);font-weight:600}
+.lgd i{display:inline-block;width:10px;height:7px;margin-right:4px;border:.5px solid var(--clair);vertical-align:0}
+.lgd i.ln{height:0;border:0;border-top:2px solid;vertical-align:3px}
+.tabw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--trait);vertical-align:top}
+th{font-size:11px;color:var(--bleu2);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+td.neg{color:var(--vide)}
+tr.fin td{font-weight:600;border-bottom:0}
+.rg{display:grid;grid-template-columns:120px minmax(0,1fr);gap:0 10px;font-size:13px}
+.rg dt,.rg dd{margin:0;padding:9px 0;border-bottom:1px solid var(--trait)}
+.rg dt{color:var(--bleu2)}.rg dd{font-weight:600;color:var(--bleu)}
+.enc{background:var(--note);border-left:2px solid var(--cuivre);padding:12px 14px;color:var(--txt);font-size:13px}
+.coupe{border:1px solid var(--trait);background:#fff;padding:8px}
+.coupe svg{width:100%;height:auto;display:block}
+.coupes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media (max-width:800px){.coupes{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+figcaption{font-size:11.5px;color:var(--txt)}
+.frise{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;border-top:1px solid var(--bleu2);padding-top:14px}
+.frise a{text-decoration:none;display:flex;flex-direction:column;gap:3px;min-width:0}
+.frise img{width:100%;aspect-ratio:1;object-fit:cover;border:1px solid var(--trait);display:block}
+.frise b{font-weight:300;font-size:19px;color:var(--bleu);line-height:1.15}.frise b.t{font-size:12.5px}
+.frise span{font-size:10.5px;color:var(--bleu2)}
+.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+@media (max-width:800px){.trois{grid-template-columns:minmax(0,1fr)}}
+.reg div{border-top:1px solid var(--trait);padding:8px 0;font-size:12.5px;color:var(--bleu);overflow-wrap:anywhere}
+.reg a,.reg em,.dos a.s,.dos em.s{display:block;font-style:normal;font-weight:400;font-size:10.5px;color:var(--src);text-decoration:none;margin-top:2px}
+/* dossier détaillé */
+.dos{columns:2;column-gap:40px}
+@media (max-width:800px){.dos{columns:1}}
+.dos h3{margin:16px 0 6px;break-after:avoid}
+.dos h3:first-child{margin-top:0}
+.dos .r{display:grid;grid-template-columns:118px minmax(0,1fr);gap:0 6px;border-top:1px solid var(--trait);padding:6px 0;font-size:12px;break-inside:avoid;overflow-wrap:anywhere}
+.dos .r.nl{grid-template-columns:minmax(0,1fr)}
+.dos .r dt{color:var(--bleu2);margin:0}.dos .r dd{margin:0;font-weight:600;color:var(--bleu)}
+.dos .r.nl dd{font-weight:400}
+.intro{background:var(--nuit);color:#fff;border:0}
+.intro h2{color:#fff;font-weight:300;font-size:38px}.intro p{color:var(--clair);max-width:440px}.intro .kick{color:var(--clair)}
+/* calculateur */
+.calc{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:26px;align-items:start}
+@media (max-width:900px){.calc{grid-template-columns:minmax(0,1fr)}}
+.grp{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--trait)}
+.grp:first-child{border-top:0;padding-top:0}
+.ch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.ch label{font-weight:600;font-size:13px;color:var(--bleu)}
+.sai{display:flex;align-items:center;gap:6px}
+.sai input,.sel select{font:inherit;font-variant-numeric:tabular-nums;color:var(--nuit);background:#f6f8fa;border:1px solid var(--trait);border-radius:5px;padding:5px 8px}
+.sai input{width:112px;text-align:right}.sai input.txt{width:200px;text-align:left}
+.sai .u{font-size:11.5px;color:var(--bleu2);min-width:64px}
+.orig{grid-column:1/-1;font-size:11.5px;line-height:1.4;color:var(--bleu2);display:flex;flex-wrap:wrap;gap:3px 8px;align-items:baseline}
+.pil{display:inline-block;font-size:9.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;border-radius:20px;padding:1px 8px;white-space:nowrap;border:1px solid transparent}
+.pil.src{color:var(--bleu2);border-color:var(--bleu2)}.pil.est{color:var(--est);background:var(--est-f)}.pil.hyp{color:var(--hyp);background:var(--hyp-f)}.pil.vide{color:var(--vide);background:var(--vide-f)}.pil.moi{color:var(--moi);background:var(--moi-f)}
+.ch.moi .sai input{border-color:var(--moi);background:var(--moi-f)}.ch.vide .sai input{border-style:dashed;border-color:var(--vide)}
+.lien{background:none;border:0;padding:0;color:var(--bleu);text-decoration:underline;font-size:11.5px}
+.sel{display:flex;flex-wrap:wrap;gap:6px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.res div{border:1px solid var(--trait);padding:11px 13px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.res b{font-weight:300;font-size:28px;line-height:1.15;color:var(--bleu);font-variant-numeric:tabular-nums}.res b.neg{color:var(--vide)}
+.res span{font-size:11.5px;color:var(--bleu2)}.res em{font-style:normal;font-size:10.5px;color:var(--src)}
+.manque{font-size:12.5px;padding:9px 12px;background:var(--vide-f);color:var(--vide)}
+.graf{width:100%;height:auto;display:block}.graf text{font:11px var(--f);fill:var(--bleu2)}
+.btn{align-self:flex-start;border:1px solid var(--bleu);background:transparent;color:var(--bleu);border-radius:5px;padding:5px 11px;font-size:12.5px}
+.btn:hover{background:var(--bleu);color:#fff}
+.tete{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;justify-content:space-between}
+/* fin */
+.fin{background:var(--nuit);color:#fff;border:0}
+.fin h2{color:#fff;font-weight:400;font-size:30px}.fin p{color:#d8e3eb;max-width:460px}.fin .kick{color:var(--clair)}
+.fin a.cta{align-self:flex-start;border:1px solid #fff;border-radius:30px;color:#fff;text-decoration:none;padding:8px 22px}
+.fin a{color:#c9d6e0}
+.fin p.pied{font-size:10.5px;color:#8ea6b8;max-width:none;margin-top:14px}
+@page{size:A4;margin:11mm}
+@media print{
+ body{background:#fff;font-size:11.5px}.barre,.noimp{display:none!important}
+ main{max-width:none;padding:0;gap:0;display:block}
+ .pg{border:0;padding:0 0 9mm;break-inside:avoid-page}
+ .pg.long{break-inside:auto}
+ .couv,.intro,.fin{padding:12mm;margin-bottom:9mm}
+ .couv{padding:0;flex-direction:column;height:272mm;break-after:page;margin:0}
+ .couv .g{flex:0 0 auto;padding:16mm 14mm 8mm}.couv .d{flex:1}.couv .bas{margin-top:10mm}
+ .couv .d::before{background:linear-gradient(180deg,rgba(13,23,34,.96),rgba(13,23,34,0) 30%)}
+ .saut{break-before:page}
+ .tabw{overflow:visible}
+ /* la feuille A4 est plus étroite que les seuils d'écran : on rétablit ici les colonnes */
+ .tu{grid-template-columns:repeat(4,minmax(0,1fr))}.tu b{font-size:24px}.tu b.lg{font-size:15px}
+ .deux{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.coupes{grid-template-columns:repeat(2,minmax(0,1fr))}.trois{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+ .calc{grid-template-columns:minmax(0,1fr)}.dos{columns:2}
+ .coupe svg{max-height:170mm}.plan{max-height:120mm;object-fit:cover}
+ figure,.ch,.grp,.res,.enc,tr{break-inside:avoid}
+ .sai input{border-color:transparent;background:transparent;padding:0;width:auto;max-width:90px}
+ .sel select{border-color:transparent;background:transparent;padding:0;appearance:none;-webkit-appearance:none}
+ .deux .coupe svg{max-height:115mm}
+ .sai input.txt{max-width:none;width:230px;text-align:right}
+ .ch.moi .sai input{background:transparent}
+ a{text-decoration:none}
+}
+</style></head>
+<body>
+<div class="barre noimp" id="barre" hidden><a id="retour" href="./">← Carte</a><b id="btitre"></b><span id="copie"></span><button type="button" id="lienb">Copier le lien avec mes hypothèses</button><button type="button" id="impb">Imprimer ou enregistrer en PDF</button></div>
+<div class="att" id="att"><h1>Préparation de la fiche</h1><p id="attm">Lecture du dossier…</p></div>
+<main id="doc" hidden></main>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i);};
+var esc=function(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+var web=function(u){return /^https?:\/\//.test(u||'')?u:'';};
+var nf0=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}),nf1=new Intl.NumberFormat('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}),nf2=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
+var eur=function(v){return nf0.format(Math.round(v))+' €';},pct=function(v){return nf1.format(v*100)+' %';};
+var Q=new URLSearchParams(location.search),B=Q.get('b')||'',CA=Q.get('c')||'',NEUF=Q.get('n')==='1',T0=Date.now();
+if(!/^-?\d+\.\d+,-?\d+\.\d+$/.test(B))B='';if(!/^\d{2}$/.test(CA))CA='';
+var KEY=(CA?CA+'_':'')+B,CARTE=(CA?CA+'/':'./')+'?b='+B;
+var att=function(h,p){$('att').innerHTML='<h1>'+esc(h)+'</h1><p>'+p+'</p>';};
+if(!B){att('Aucun immeuble désigné','Ouvrez une fiche depuis <a href="./">la carte</a> : cliquez un immeuble, puis « Fiche complète ».');return;}
+
+/* ---------- lecture du dossier préparé par la carte (IndexedDB, même origine) ---------- */
+function dbGet(k){return new Promise(function(r){try{var q=indexedDB.open('pg-fiche',1);q.onupgradeneeded=function(){q.result.createObjectStore('f');};
+ q.onsuccess=function(){var db=q.result,g;try{g=db.transaction('f').objectStore('f').get(k);}catch(e){db.close();r(null);return;}g.onsuccess=function(){db.close();r(g.result||null);};g.onerror=function(){db.close();r(null);};};
+ q.onerror=function(){r(null);};}catch(e){r(null);}});}
+var P=null,fait=false;
+function essai(){return dbGet(KEY).then(function(p){if(fait||!p)return false;if(NEUF&&!(p.t>=T0-20000))return false;fait=true;P=p;
+ if(NEUF){Q.delete('n');history.replaceState(null,'',location.pathname+'?'+Q.toString().replace(/%2C/g,',')+location.hash);}
+ rendre();return true;});}
+try{var bc=new BroadcastChannel('pg-fiche');bc.onmessage=function(e){var d=e.data||{};if(d.k!==KEY||fait)return;
+ if(d.msg)$('attm').textContent=d.msg;if(d.err)att('La fiche n\'a pas pu être préparée',esc(d.err)+'. <a href="'+CARTE+'">Revenir à la carte</a>');if(d.ready)essai();};}catch(e){}
+if(NEUF){$('attm').textContent='La carte prépare le plan, la frise et les coupes : quelques secondes.';var n=0,iv=setInterval(function(){essai().then(function(ok){if(ok||++n>120)clearInterval(iv);});},1200);}
+else essai().then(function(ok){if(!ok){$('attm').textContent='Ouverture de la carte pour préparer la fiche…';location.replace(CARTE+'&fiche=1'+location.hash);}});
+
+/* ---------- hypothèses de l'utilisateur : stockage local par parcelle, ou fragment #h= d'un lien partagé ---------- */
+var CLE='pg-fiche-h:'+KEY,V={},OPT={};
+function charge(){try{var m=/^#h=([\w-]+)$/.exec(location.hash),j=m?JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))))):JSON.parse(localStorage.getItem(CLE)||'null');
+ if(j&&typeof j==='object'){V=j.V&&typeof j.V==='object'?j.V:{};OPT=j.O&&typeof j.O==='object'?j.O:{};}}catch(e){}}
+function garde(){try{localStorage.setItem(CLE,JSON.stringify({V:V,O:OPT}));}catch(e){}}
+function lienHyp(){var s=btoa(unescape(encodeURIComponent(JSON.stringify({V:V,O:OPT})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ return location.origin+location.pathname+'?b='+B+(CA?'&c='+CA:'')+'#h='+s;}
+
+/* ---------- lecture des rubriques, comme le PDF : « Libellé : valeur » ---------- */
+var items=[];
+function kv(pre){for(var i=0;i<items.length;i++)if(items[i].t.indexOf(pre+' : ')===0)return {v:items[i].t.slice(pre.length+3),u:items[i].u,s:items[i].s};return null;}
+var prod=function(s){if(!s)return '';var m=s.match(/^([^,«(]+)/);return (m?m[1]:s).trim();};
+var dOf=function(s){var m=s&&s.match(/extraites le (\d\d\/\d\d\/\d{4})/);return m?m[1]:'';};
+var srcA=function(s,u,cl){if(!s)return '';var t=esc(prod(s))+(dOf(s)?' · '+dOf(s):'')+' ↗';return web(u)?'<a'+(cl?' class="'+cl+'"':'')+' href="'+esc(u)+'" target="_blank" rel="noopener">'+t+'</a>':'<em'+(cl?' class="'+cl+'"':'')+'>'+t+'</em>';};
+function lgd(G){return (G||[]).filter(function(g){return g[1]&&g[1].length;}).map(function(g){return (g[0]?'<b>'+esc(g[0])+'</b>':'')+g[1].map(function(it){var ln=/^line/.test(it[2]||'');return '<span><i'+(ln?' class="ln" style="border-top-color:'+esc(it[0])+(/:/.test(it[2])?';border-top-style:dashed':'')+'"':' style="background:'+esc(it[0])+'"')+'></i>'+esc(it[1])+'</span>';}).join('');}).join('');}
+function coupeSvg(c,i){return String(c.svg||'').replace(/\bid="([^"]+)"/g,'id="$1-c'+i+'"').replace(/url\(#([^)]+)\)/g,'url(#$1-c'+i+')').replace(/href="#([^"]+)"/g,'href="#$1-c'+i+'"');}
+function coupLeg(cs){var G=[];cs.forEach(function(c){(c.leg||[]).forEach(function(g){var e=G.filter(function(x){return x[0]===g[0];})[0];if(!e)G.push(e=[g[0],[]]);g[1].forEach(function(it){if(!e[1].some(function(x){return x[1]===it[1];}))e[1].push(it);});});});return G;}
+
+/* ---------- calculateur ---------- */
+var ETAT={src:'Source',est:'Estimation',hyp:'Hypothèse',vide:'À saisir',moi:'Saisi par vous'},LOY=null,LOYERR='';
+var EPO=[['Avant 1946','avant 1946'],['1946-1970','de 1946 à 1970'],['1971-1990','de 1971 à 1990'],['Apres 1990','après 1990']];
+var epoDe=function(a){return !a?'':a<1946?'Avant 1946':a<=1970?'1946-1970':a<=1990?'1971-1990':'Apres 1990';};
+var CH;
+function champs(){var c=P.calc;
+ CH=[
+ {id:'annee',z:'f',l:'Année de construction',u:'',d:c.an||null,e:c.an?'src':'vide',o:c.an?'Apur, emprise bâtie. Dates parfois approximatives.':'Inconnue dans les données de l\'Apur.'},
+ {id:'niv',z:'f',l:'Niveaux'+(c.nb>1?' du bâtiment principal':''),u:'',d:c.niv||null,e:c.nivFF?'src':'est',o:c.nivFF?'Fichiers fonciers, via la BDNB.':'Estimé : hauteur médiane ÷ 3 m.'},
+ {id:'usage',z:'f',l:'Usage principal',u:'',t:1,d:c.usage||null,e:c.usage?'src':'vide',o:c.usage?'BDNB (CSTB).':'Non renseigné dans la BDNB.'},
+ {g:'Bien'},
+ {id:'surf',l:'Surface louable',u:'m²',dyn:'surf',e:'est'},
+ {g:'Achat'},
+ {id:'pm2',l:'Prix d\'achat au m²',u:'€/m²',d:c.pm2||null,e:c.pm2?'est':'vide',o:c.pm2?'Médiane au m² des ventes de logements rattachées à l\'immeuble (DVF, DGFiP). Un prix passé, pour des lots : pas la valeur de l\'immeuble entier.':'Aucune vente de logement rattachée à l\'immeuble dans DVF : à saisir.'},
+ {id:'frais',l:'Frais d\'acquisition',u:'%',d:7.5,e:'est',o:'Ordre de grandeur usuel dans l\'ancien : droits de mutation, émoluments du notaire, débours.'},
+ {id:'trav',l:'Travaux',u:'€',d:null,e:'vide',o:'Aucune source ouverte. Comptés pour 0 tant que le champ est vide.'},
+ {g:'Loyer',loyer:1},
+ {id:'loy',l:'Loyer hors charges',u:'€/m²/mois',dyn:'loy',e:'src'},
+ {id:'vac',l:'Vacance',u:'%',d:0,e:'hyp',o:'Hypothèse neutre : aucun mois sans locataire.'},
+ {id:'idx',l:'Indexation du loyer',u:'%/an',d:0,e:'hyp',o:'Hypothèse neutre : loyer constant.'},
+ {g:'Charges du propriétaire'},
+ {id:'chg',l:'Charges non récupérables',u:'€/an',d:null,e:'vide',o:'Aucune source ouverte. Comptées pour 0 tant que le champ est vide.'},
+ {id:'tf',l:'Taxe foncière',u:'€/an',d:null,e:'vide',o:'Aucune source ouverte. Comptée pour 0 tant que le champ est vide.'},
+ {g:'Financement'},
+ {id:'app',l:'Apport',u:'€',d:null,e:'vide',o:'Vide avec un taux et une durée : tout est emprunté.'},
+ {id:'taux',l:'Taux d\'emprunt',u:'%/an',d:null,e:'vide',o:'Vide : achat comptant, sans emprunt.'},
+ {id:'dur',l:'Durée d\'emprunt',u:'ans',d:null,e:'vide',o:'Vide : achat comptant, sans emprunt.'},
+ {g:'Horizon et revente'},
+ {id:'hor',l:'Horizon',u:'ans',d:10,e:'hyp',o:'Réglage de la simulation.'},
+ {id:'rev',l:'Évolution annuelle de la valeur',u:'%/an',d:0,e:'hyp',o:'Hypothèse neutre : revente au prix d\'achat.'}];}
+var ch=function(id){for(var i=0;i<CH.length;i++)if(CH[i].id===id)return CH[i];};
+var aMoi=function(id){return Object.prototype.hasOwnProperty.call(V,id);};
+function resid(){var u=String(val('usage')||'');return u?/r[ée]sid|logement|habitat/i.test(u):P.calc.nlog>0;}
+function origine(c){var k=P.calc;
+ if(c.dyn==='surf'){var nv=aMoi('niv')&&k.nb===1&&k.niv>0&&+V.niv>0?+V.niv:0,d=nv?Math.round(k.sdp*nv/k.niv):k.sdp;
+  return {d:d||null,e:d?'est':'vide',o:d?'Surface de plancher estimée, milieu de la fourchette '+nf0.format(Math.round(k.sdp0/10)*10)+' à '+nf0.format(Math.round(k.sdp1/10)*10)+' m² (emprise × niveaux, moins 20 à 40 %'+(k.nb>1?', somme des '+k.nb+' bâtiments de la parcelle':'')+')'+(nv?', recalculée pour '+nv+' niveaux':'')+'. Elle dépasse la surface louable : à corriger.':'Surface inconnue : à saisir.'};}
+ if(c.dyn==='loy'){
+  if(P.gpx)return {d:null,e:'vide',o:'Hors Paris, aucune source ouverte de loyers n\'est reprise ici : à saisir. À Plaine Commune et Est Ensemble, les loyers d\'habitation sont encadrés par arrêté préfectoral.'};
+  if(!resid())return {d:null,e:'vide',o:'Aucune source ouverte pour les loyers de bureaux, de commerces ou d\'activité : à saisir.'};
+  if(!LOY)return {d:null,e:'vide',o:LOYERR||'Lecture des loyers de référence…'};
+  var ep=OPT.ep||epoDe(+val('annee')),pi=OPT.pi,t=LOY.T[OPT.me||'nm'],r=t&&t[ep]&&t[ep][pi];
+  if(!ep)return {d:null,e:'vide',o:'Choisissez l\'époque de construction : l\'année est inconnue.'};
+  if(!pi)return {d:null,e:'vide',o:'Choisissez le nombre de pièces : le nombre de logements de l\'immeuble est inconnu.'};
+  if(!r)return {d:null,e:'vide',o:'Pas de loyer de référence publié pour ce cas.'};
+  return {d:r[OPT.nv==null?1:OPT.nv],e:'src',o:'Loyer '+['de référence minoré','de référence','de référence majoré'][OPT.nv==null?1:OPT.nv]+' '+LOY.an+', quartier '+LOY.q+', '+pi+(pi==4?' pièces et plus':pi==1?' pièce':' pièces')+', '+((OPT.me||'nm')==='m'?'meublé':'non meublé')+', construit '+EPO.filter(function(x){return x[0]===ep;})[0][1]+' (arrêté préfectoral, Open Data de la Ville de Paris). Plafond légal des logements, appliqué ici à toute la surface : pas un loyer de marché.'};}
+ return {d:c.d,e:c.e,o:c.o};}
+function val(id){var c=ch(id);return aMoi(id)?V[id]:origine(c).d;}
+var num=function(id){var v=val(id);return v==null||v===''||isNaN(+v)?null:+v;};
+function champ(c){var o=origine(c),moi=aMoi(c.id),v=moi?V[c.id]:o.d,et=moi?'moi':o.e;
+ var h='<div class="ch '+et+'" data-id="'+c.id+'"><label for="f-'+c.id+'">'+esc(c.l)+'</label><div class="sai"><input id="f-'+c.id+'" '+(c.t?'type="text" class="txt"':'type="number" step="any" inputmode="decimal"')+' value="'+(v==null?'':esc(v))+'">'+(c.u?'<span class="u">'+esc(c.u)+'</span>':'')+'</div><div class="orig"><span class="pil '+et+'">'+ETAT[et]+'</span>';
+ if(moi)h+='<span>'+(o.d==null?'Pas de valeur d\'origine. ':'Valeur d\'origine : <b>'+esc(c.t?o.d:nf2.format(o.d)+(c.u?' '+c.u:''))+'</b> ('+ETAT[o.e].toLowerCase()+'). ')+esc(o.o)+'</span><button type="button" class="lien noimp" data-raz="'+c.id+'">Rétablir</button>';
+ else h+='<span>'+esc(o.o)+'</span>';
+ return h+'</div></div>';}
+function selLoyer(){if(P.gpx||!resid()||!LOY)return '';
+ var s=function(id,lab,L,cur){return '<select id="'+id+'" aria-label="'+lab+'">'+L.map(function(x){return '<option value="'+x[0]+'"'+(String(x[0])===String(cur==null?'':cur)?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>';};
+ var ep=OPT.ep||epoDe(+val('annee'));
+ return '<div class="sel">'+s('o-pi','Nombre de pièces',[['','Nombre de pièces…'],[1,'1 pièce'],[2,'2 pièces'],[3,'3 pièces'],[4,'4 pièces et plus']],OPT.pi)
+  +s('o-ep','Époque de construction',[['','Époque de construction…']].concat(EPO.map(function(x){return [x[0],'Construit '+x[1]];})),ep)
+  +s('o-me','Meublé ou non',[['nm','Non meublé'],['m','Meublé']],OPT.me||'nm')+s('o-nv','Niveau de loyer',[[0,'Loyer minoré'],[1,'Loyer de référence'],[2,'Loyer majoré']],OPT.nv==null?1:OPT.nv)+'</div>'
+  +(PIAUTO&&OPT.pi===PIAUTO?'<div class="orig"><span>Nombre de pièces déduit de la surface moyenne par logement : '+nf0.format(P.calc.sdp/P.calc.nlog)+' m² pour '+P.calc.nlog+' logements (estimation).</span></div>':'');}
+var PIAUTO=0;
+/* On ne remplace que les champs dont le contenu a changé : le champ où l'on vient de cliquer garde son curseur. */
+function rendSaisie(){if(REND){ENC=true;return;}REND=true;try{rendSaisie0();}finally{REND=false;}if(ENC){ENC=false;rendSaisie();}}
+var REND=false,ENC=false;
+function rendSaisie0(){var neuf=!$('saisie').firstChild,f='',s='',ouv=false,act=document.activeElement&&document.activeElement.id,sl=selLoyer();
+ CH.forEach(function(c){if(c.g){if(neuf){if(ouv)s+='</div>';s+='<div class="grp"><h3>'+esc(c.g)+'</h3>'+(c.loyer?'<div id="selw">'+sl+'</div>':'');ouv=true;}return;}
+  var h=champ(c);if(neuf){if(c.z==='f')f+=h;else s+=h;}else if(c._h!==h){var el=document.querySelector('.ch[data-id="'+c.id+'"]');if(el)el.outerHTML=h;}c._h=h;});
+ if(neuf){if(ouv)s+='</div>';$('corr').innerHTML=f;$('saisie').innerHTML=s;}else if(SELH!==sl)$('selw').innerHTML=sl;SELH=sl;
+ if(act&&document.activeElement&&document.activeElement.id!==act&&$(act))$(act).focus();}
+var SELH='';
+function tri(F){var f=function(r){var s=0;for(var i=0;i<F.length;i++)s+=F[i]/Math.pow(1+r,i);return s;},a=-0.95,b=1;if(!(f(a)>0&&f(b)<0))return null;
+ for(var i=0;i<80;i++){var m=(a+b)/2;if(f(m)>0)a=m;else b=m;}return (a+b)/2;}
+function calcule(){var S=num('surf'),pm2=num('pm2'),L=num('loy'),man=[];
+ if(!S)man.push('la surface louable');if(!pm2)man.push('le prix d\'achat au m²');if(!L)man.push('le loyer');if(man.length)return {man:man};
+ var Pz=S*pm2,F=Pz*(num('frais')||0)/100,T=num('trav')||0,cout=Pz+F+T,C=num('chg')||0,TF=num('tf')||0,v=(num('vac')||0)/100,ix=(num('idx')||0)/100,
+  N=Math.max(1,Math.min(40,Math.round(num('hor')||10))),g=(num('rev')||0)/100,taux=num('taux'),dur=num('dur'),app=num('app'),emprunt=0,mens=0,n=0,rm=0;
+ if(taux!=null&&dur){emprunt=Math.max(0,cout-(app||0));n=Math.round(dur*12);rm=taux/100/12;mens=rm>0?emprunt*rm/(1-Math.pow(1+rm,-n)):emprunt/n;}
+ var fonds=cout-emprunt,loy1=L*S*12,R=[],flux=[-fonds],crd=emprunt;
+ for(var k=1;k<=N;k++){var loy=loy1*Math.pow(1+ix,k-1)*(1-v),ann=0;
+  for(var m=0;m<12;m++){if((k-1)*12+m<n&&crd>0.005){var it=crd*rm,cap=Math.min(crd,mens-it);crd-=cap;ann+=it+cap;}}
+  var fl=loy-C-TF-ann;R.push({k:k,loy:loy,chg:C+TF,ann:ann,fl:fl,crd:Math.max(0,crd),val:Pz*Math.pow(1+g,k)});flux.push(fl);}
+ var revente=Pz*Math.pow(1+g,N),net=revente-R[N-1].crd;flux[N]+=net;
+ return {P:Pz,F:F,T:T,cout:cout,emprunt:emprunt,fonds:fonds,loy1:loy1,brut:loy1/Pz,net:(loy1*(1-v)-C-TF)/cout,R:R,N:N,revente:revente,netRev:net,tri:tri(flux),mens:mens,
+  vides:['trav','chg','tf'].filter(function(i){return num(i)==null;}).map(function(i){return ch(i).l.toLowerCase();})};}
+function rendRes(){var r=calcule(),T=$('res'),A=$('alerte'),G=$('graf'),Bt=$('tabflux');
+ if(r.man){T.innerHTML='';G.innerHTML='';Bt.innerHTML='';A.innerHTML='<p class="manque">Le calcul attend '+r.man.join(', ')+'.</p>';return;}
+ var tu=function(v,l,s,neg){return '<div><b'+(neg?' class="neg"':'')+'>'+v+'</b><span>'+l+'</span><em>'+s+'</em></div>';};
+ T.innerHTML=tu(pct(r.brut),'Rendement brut','loyer annuel ÷ prix d\'achat')+tu(pct(r.net),'Rendement net','loyer net de charges ÷ coût total',r.net<0)
+  +tu(r.tri==null?'n. c.':pct(r.tri),'Taux de rendement interne','sur '+r.N+' ans, revente comprise',r.tri!=null&&r.tri<0)+tu(eur(r.R[0].fl),'Flux de trésorerie, année 1',r.emprunt?'après l\'annuité d\'emprunt':'achat comptant',r.R[0].fl<0);
+ A.innerHTML='<p class="k">Prix d\'achat '+eur(r.P)+', frais '+eur(r.F)+(r.T?', travaux '+eur(r.T):'')+' : coût total '+eur(r.cout)+'. '+(r.emprunt?'Emprunt '+eur(r.emprunt)+', mensualité '+eur(r.mens)+', fonds propres '+eur(r.fonds)+'.':'Fonds propres '+eur(r.fonds)+'.')+' Loyer annuel '+eur(r.loy1)+'.</p>'
+  +(r.vides.length?'<p class="manque" style="margin-top:8px">Non saisi, compté pour 0 : '+r.vides.join(', ')+'. Le rendement net et les flux sont surestimés tant que ces champs sont vides.</p>':'');
+ var W=640,H=170,ml=64,mb=22,mt=10,vals=r.R.map(function(x){return x.fl;}),mx=Math.max(0,Math.max.apply(null,vals)),mn=Math.min(0,Math.min.apply(null,vals)),sp=(mx-mn)||1,
+  y=function(v){return mt+(mx-v)/sp*(H-mt-mb);},bw=(W-ml-8)/r.N,s='<svg class="graf" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Flux de trésorerie par année, hors revente">';
+ var gl=function(v,lab,dash){return '<line x1="'+ml+'" x2="'+(W-4)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(dash?'#dbe3e9':'#52758e')+'"'+(dash?' stroke-dasharray="3 3"':'')+'/><text x="'+(ml-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+lab+'</text>';};
+ s+=gl(0,'0');if(mx>0)s+=gl(mx,nf0.format(Math.round(mx/1000))+' k€',1);if(mn<0)s+=gl(mn,nf0.format(Math.round(mn/1000))+' k€',1);
+ var pas=r.N>20?5:r.N>12?2:1;
+ r.R.forEach(function(x,i){var x0=ml+i*bw+bw*.15,h=Math.abs(y(x.fl)-y(0));s+='<rect x="'+x0.toFixed(1)+'" y="'+Math.min(y(x.fl),y(0)).toFixed(1)+'" width="'+(bw*.7).toFixed(1)+'" height="'+Math.max(1,h).toFixed(1)+'" fill="'+(x.fl<0?'#b3303f':'#1a486a')+'"/>';
+  if(x.k===1||x.k%pas===0)s+='<text x="'+(x0+bw*.35).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle">'+x.k+'</text>';});
+ G.innerHTML=s+'</svg>';
+ var h='<thead><tr><th>Année</th><th class="n">Loyers encaissés</th><th class="n">Charges et taxe</th><th class="n">Annuité</th><th class="n">Flux</th><th class="n">Capital restant dû</th><th class="n">Valeur du bien</th></tr></thead><tbody>';
+ r.R.forEach(function(x){h+='<tr><td>'+x.k+'</td><td class="n">'+eur(x.loy)+'</td><td class="n">'+eur(x.chg)+'</td><td class="n">'+eur(x.ann)+'</td><td class="n'+(x.fl<0?' neg':'')+'">'+eur(x.fl)+'</td><td class="n">'+eur(x.crd)+'</td><td class="n">'+eur(x.val)+'</td></tr>';});
+ Bt.innerHTML=h+'<tr class="fin"><td colspan="4">Revente en année '+r.N+', capital restant dû remboursé</td><td class="n'+(r.netRev<0?' neg':'')+'">'+eur(r.netRev)+'</td><td></td><td class="n">'+eur(r.revente)+'</td></tr></tbody>';}
+function lit(inp){var id=inp.closest('.ch').dataset.id,c=ch(id),o=origine(c),v=inp.value.trim(),nv=c.t?v:(v===''?null:+v.replace(',','.'));
+ var meme=c.t?(nv===(o.d||'')):(nv==null?o.d==null:(o.d!=null&&Math.abs(nv-o.d)<1e-9));if(meme||(nv!=null&&!c.t&&isNaN(nv)))delete V[id];else V[id]=nv;garde();}
+/* loyers de référence : encadrement des loyers de Paris, lu en direct sur l'Open Data de la Ville pour le point de l'immeuble */
+function loyers(){if(P.gpx)return;var A='https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/logement-encadrement-des-loyers/records',k=P.calc,J=function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});};
+ J(A+'?select=annee&order_by=annee%20desc&limit=1').then(function(j){var an=j.results[0].annee;
+  return J(A+'?limit=100&select=nom_quartier,piece,epoque,meuble_txt,ref,max,min&where='+encodeURIComponent('annee="'+an+'" and intersects(geo_shape, geom\'POINT('+k.lon.toFixed(6)+' '+k.lat.toFixed(6)+')\')')).then(function(d){
+   if(!d.results||!d.results.length)throw new Error('aucun quartier');var T={nm:{},m:{}};
+   d.results.forEach(function(r){var m=/non/.test(r.meuble_txt)?'nm':'m';(T[m][r.epoque]=T[m][r.epoque]||{})[r.piece]=[r.min,r.ref,r.max];});LOY={an:an,q:d.results[0].nom_quartier,T:T};});})
+ .catch(function(){LOYERR='Les loyers de référence n\'ont pas pu être lus sur l\'Open Data de la Ville de Paris : à saisir.';}).then(function(){rendSaisie();rendRes();});}
+
+/* ---------- rendu de la fiche ---------- */
+function rendre(){
+ charge();champs();
+ var k=P.calc;if(k.nlog>0&&k.sdp>0){var m=k.sdp/k.nlog;PIAUTO=m<35?1:m<55?2:m<80?3:4;if(OPT.pi==null)OPT.pi=PIAUTO;}
+ items=[];P.sec.forEach(function(S){S.items.forEach(function(i){items.push({sec:S.id,t:i.t,s:i.s,u:i.u});});});
+ document.title=P.title+' · fiche Paris-graphie';$('btitre').textContent=P.title;$('retour').href=CARTE;
+ var G=P.pg,mA=/^(\d+\s?(?:bis|ter|quater|[A-Z])?)\s+(.*)$/i.exec(P.title),NUM=mA?mA[1]:'',VOIE=mA?mA[2]:P.title,QU=kv('Quartier administratif'),img=P.img&&/^data:image\//.test(P.img.url)?P.img.url:'';
+ var o='',pied='<p class="pied">Document généré automatiquement à partir de données ouvertes, non relu par un architecte · Paris-graphie, Bouchaud Architectes</p>';
+ /* 1. couverture */
+ o+='<section class="pg couv"><div class="g"><div class="mq">PARIS·GRAPHIE</div>'+(NUM?'<div class="num">'+esc(NUM)+'</div>':'<div style="margin-top:38px"></div>')+'<div class="voie">'+esc(VOIE.charAt(0).toUpperCase()+VOIE.slice(1))+'</div><div class="ss">'+esc(P.sub)+(QU?' · '+esc(QU.v.replace(/\s*\(.*$/,'')):'')+'</div><div class="fil"></div>'
+  +'<div class="bas">'+(G?'Fiche parcelle':'Fiche immeuble')+' établie le '+esc(P.date)+' à partir des données ouvertes<br><a href="'+esc(web(P.siteUrl))+'">paris-graphie.bouchaudarchitectes.com</a></div></div><div class="d"'+(img?' style="background-image:url('+img+')"':'')+'></div></section>';
+ /* 2. la parcelle en bref */
+ var planFig=function(cap){return img?'<figure><img class="plan" src="'+img+'" alt="Plan de la parcelle"><figcaption>'+cap+'</figcaption>'+(P.img.lg&&P.img.lg.length?'<div class="lgd">'+lgd(P.img.lg)+'</div>':'')+'</figure>':'';};
+ if(G){var T=G.T,h1=function(v){return v.toFixed(1).replace('.',',');};
+  o+='<section class="pg"><p class="kick">La parcelle en bref</p><h2>Parcelle '+esc(G.ref)+'<span>'+(G.ct?nf0.format(G.ct)+' m², ':'')+G.n+' bâtiment'+(G.n>1?'s':'')+(T.an0?', construit'+(G.n>1?'s':'')+' '+(T.an0===T.an1?'vers '+T.an0:'entre '+T.an0+' et '+T.an1):'')+'</span></h2><div class="deux"><div class="tu" style="grid-template-columns:repeat(2,minmax(0,1fr))">'
+   +[[G.ct?nf0.format(G.ct)+' m²':'—','Surface de la parcelle (cadastre)'],[nf0.format(T.emp)+' m²','Emprise bâtie'+(T.ces!=null?', '+Math.round(T.ces*100)+' % de la parcelle':'')],['≈ '+nf0.format(Math.round(T.sdp/10)*10)+' m²','Surface de plancher estimée (somme des bâtiments)'],[h1(T.hx)+' m','Hauteur maximale (Apur)']].map(function(t){return '<div><b>'+t[0]+'</b><span>'+t[1]+'</span></div>';}).join('')
+   +'</div>'+planFig('Parcelle en tirets ; petits numéros : adresses'+(G.n>1?' ; numéros cerclés : bâtiments du tableau':''))+'</div>'
+   +'<div class="tabw"><table><thead><tr><th>N°</th><th>Bâtiment</th><th>Construction</th><th class="n">Niveaux</th><th class="n">Hauteur médiane / max.</th><th class="n">Emprise</th><th class="n">Surface de plancher estimée</th></tr></thead><tbody>'
+   +T.R.map(function(r){return '<tr><td><b>'+r.n+'</b></td><td>'+esc(r.adr||'Sans adresse')+(r.ext&&r.ext.length?' (déborde sur '+esc(r.ext.join(', '))+')':'')+'</td><td>'+(r.an||'—')+'</td><td class="n">'+r.niv+'</td><td class="n">'+h1(r.hm)+' / '+h1(r.hx)+' m</td><td class="n">'+nf0.format(r.emp)+' m²</td><td class="n">≈ '+nf0.format(Math.round(r.sdp/10)*10)+' m²</td></tr>';}).join('')+'</tbody></table></div>'
+   +'<p class="k">Chaque bâtiment (emprise Apur) est rattaché à la parcelle cadastrale qui couvre la plus grande part de son emprise.'+(G.over?' '+G.over+' bâtiment'+(G.over>1?'s':'')+' de parcelles voisines empiète'+(G.over>1?'nt':'')+' sur celle-ci et reste'+(G.over>1?'nt':'')+' rattaché'+(G.over>1?'s':'')+' à '+(G.over>1?'leur':'sa')+' parcelle principale.':'')+' Surfaces de plancher estimées d\'après l\'emprise et le nombre de niveaux (calcul Paris-graphie). La suite détaille le bâtiment principal (n° 1).</p></section>';}
+ /* 3. l'immeuble en bref : tuiles (remplies par tuiles()) et corrections */
+ o+='<section class="pg"><p class="kick">'+(G&&G.n>1?'Le bâtiment principal (n° 1) en bref':'L\'immeuble en bref')+'</p><h2 id="bref"></h2><div class="tu" id="tuiles"></div>'+(G?'':planFig('Plan de l\'immeuble et de ses voisins'))
+  +'<div class="tete"><h3>Corriger une donnée</h3><div class="lgd"><span class="pil src">Source</span><span class="pil est">Estimation</span><span class="pil hyp">Hypothèse</span><span class="pil vide">À saisir</span><span class="pil moi">Saisi par vous</span></div></div>'
+  +'<p class="k">Une donnée fausse ? Corrigez-la ici : la valeur d\'origine et sa source restent affichées. Vos corrections restent dans ce navigateur et ne modifient pas la carte.</p><div class="col" id="corr" style="max-width:520px"></div></section>';
+ /* 4. cadre réglementaire, avec la première coupe */
+ var RG=[['Zone du PLU',kv('Zone du PLU')],['Plafond de hauteur',kv('Plafond de hauteur du PLU')],['Protection',kv('Périmètres')],['Secteur de risque',kv('Secteur de risque')],['Fouilles',kv('Fouille')]].filter(function(r){return r[1];});
+ o+='<section class="pg"><p class="kick">Cadre réglementaire</p><h2>Ce que disent<span>les documents d\'urbanisme</span></h2><div class="deux"><div class="col">'+(RG.length?'<dl class="rg">'+RG.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+esc(r[1].v)+(web(r[1].u)?' <a class="k" href="'+esc(r[1].u)+'" target="_blank" rel="noopener">↗</a>':'')+'</dd>';}).join('')+'</dl>':'')
+  +'<div class="enc">Ces éléments sont donnés à titre indicatif. Ce qu\'un projet peut réellement faire ici ne se lit qu\'avec le règlement complet, l\'immeuble lui-même et les services instructeurs.</div></div>'
+  +(P.coup.length?'<figure><div class="coupe">'+coupeSvg(P.coup[0],'a')+'</div><div class="lgd">'+lgd(coupLeg([P.coup[0]]))+'</div><figcaption>'+esc(P.coup[0].cap)+'</figcaption></figure>':planFig('Plan de la parcelle'))+'</div></section>';
+ /* 5. histoire */
+ if(P.hist.length){var H=P.hist.slice(0,8),ph=H.every(function(h){return h.ign;}),yrs=H.map(function(h){return (h.cap.match(/\d{3,4}/)||[''])[0];}),y0=yrs.filter(Boolean)[0],auj=H.some(function(h){return /^Aujourd/.test(h.cap);}),y1=auj?'aujourd\'hui':yrs.filter(Boolean).pop();
+  o+='<section class="pg"><p class="kick">Histoire de la parcelle</p><h2>'+(ph?'Vu du ciel, de 1950 à aujourd\'hui':y0&&y1&&y0!==y1?'De '+y0+' à '+y1:'Cartes anciennes')+'<span>'+(ph?'au même endroit, à la même échelle':'cartes et photographies du même endroit')+'</span></h2><div class="frise">'
+   +H.map(function(h,i){var im=/^data:image\//.test(h.url)?'<img src="'+h.url+'" alt="'+esc(h.cap)+'">':'',lab=yrs[i]?'<b>'+yrs[i]+'</b>':'<b class="t">'+esc(h.cap)+'</b>',in_=im+lab+'<span>'+(h.ign?'Photo aérienne IGN':'Atlas historique')+'</span>';return web(h.u)?'<a href="'+esc(h.u)+'" target="_blank" rel="noopener">'+in_+'</a>':'<a>'+in_+'</a>';}).join('')
+   +'</div><p style="color:var(--txt);max-width:640px">'+(H.some(function(h){return !h.ign;})?'Extraits de l\'Atlas historique de Paris de Michel Huard, calés automatiquement sur le plan actuel (précision de 5 à 15 m). ':'')+(H.some(function(h){return h.ign;})?'Photographies aériennes de l\'IGN, à une échelle plus petite que les cartes (vue de 900 m de large) : elles sont floues de près. ':'')+'Le cercle rouge marque l\'immeuble ; chaque vignette renvoie à sa source.</p></section>';}
+ /* 6. ce que disent les registres */
+ var colI=function(ids){return items.filter(function(i){return ids.indexOf(i.sec)>=0&&i.s;}).slice(0,5);},CO=[['Occupation',colI(['usage','sir'])],['Urbanisme',colI(['aut'])],['Sol et énergie',colI(['sol','ener'])]].filter(function(c){return c[1].length;});
+ if(CO.length)o+='<section class="pg"><p class="kick">Usages, autorisations, sous-sol</p><h2>Ce que disent les registres</h2><div class="trois">'+CO.map(function(c){return '<div class="reg"><h3 style="margin-bottom:8px">'+c[0]+'</h3>'+c[1].map(function(i){return '<div>'+esc(i.t)+srcA(i.s,i.u)+'</div>';}).join('')+'</div>';}).join('')
+  +'</div><div class="enc">Ces informations sont extraites de registres publics et données à titre indicatif. Elles ne remplacent ni une note de renseignements d\'urbanisme, ni un certificat d\'urbanisme, ni l\'étude d\'un architecte.</div></section>';
+ /* 7. simulation de rendement */
+ o+='<section class="pg long saut"><div class="tete"><div><p class="kick">Simulation</p><h2>Rendement locatif<span>à partir de vos hypothèses</span></h2></div><button class="btn noimp" id="raz" type="button">Rétablir toutes les valeurs d\'origine</button></div>'
+  +'<div class="enc">Simulation à partir de vos hypothèses, avant impôt : ce n\'est pas un conseil d\'investissement. Les valeurs de départ sont des sources ou des estimations, signalées une à une ; les champs vides sont à saisir.</div>'
+  +'<div class="calc"><div class="col" id="saisie"></div><div class="col"><div class="res" id="res"></div><div id="alerte"></div><h3>Flux de trésorerie par année</h3><div id="graf"></div><div class="tabw"><table id="tabflux"></table></div></div></div></section>';
+ /* 8. coupes sur rue */
+ if(P.coup.length){var LG=lgd(coupLeg(P.coup));
+  o+='<section class="pg long saut"><p class="kick">Dossier détaillé · Coupes sur rue</p><h2>Coupes perpendiculaires aux façades</h2><div class="coupes">'+P.coup.map(function(c,i){return '<figure><div class="coupe">'+coupeSvg(c,i)+'</div><figcaption>'+esc(c.cap)+'</figcaption></figure>';}).join('')+'</div>'
+   +(LG?'<div class="lgd"><b>Légende</b>'+LG+'</div>':'')+'<p class="k">'+esc(P.coupNote.replace(/ Estimation sans valeur réglementaire\./,''))+' Gabarits indicatifs, sans valeur réglementaire.</p></section>';}
+ /* 9. dossier détaillé */
+ o+='<section class="pg intro saut"><p class="kick">Paris-graphie</p><h2>Dossier détaillé</h2><p>Toutes les données de la fiche, rubrique par rubrique, avec un lien vers chaque source.</p></section>';
+ var row=function(i,nolab){var p=nolab?-1:i.t.indexOf(' : '),lab=p>0&&p<60?i.t.slice(0,p):'',v=lab?i.t.slice(p+3):i.t,lk=!i.s&&web(i.u);
+  return '<dl class="r'+(lab?'':' nl')+'">'+(lab?'<dt>'+esc(lab)+'</dt>':'')+'<dd>'+(lk?'<a href="'+esc(i.u)+'" target="_blank" rel="noopener">'+esc(v)+' ↗</a>':esc(v))+srcA(i.s,i.u,'s')+'</dd></dl>';};
+ var fam=-1,S0=true,dos='';
+ P.sec.forEach(function(S){if(S.id==='src')return;var f=S.f||0;if(f!==fam){if(fam!==-1)dos+='</div></section>';fam=f;dos+='<section class="pg long"><p class="kick">Dossier détaillé</p><h2>'+esc(f?P.fam[f]:'Situation')+'</h2><div class="dos">';}
+  dos+='<h3>'+esc(S.h)+'</h3>'+S.items.map(function(i){return row(i);}).join('');
+  if(S0&&P.sect){dos+=row({t:'Secteur du marché des bureaux : '+P.sect,s:'',u:''});}S0=false;});
+ if(fam!==-1)dos+='</div></section>';o+=dos;
+ /* 10. sources */
+ var EXP={apur:'Emprise, hauteurs, niveaux, date de construction du bâti',calc:'Surface de plancher et carbone estimés, méthode publiée en ligne',plu:'Zonage, plafonds de hauteur, risques du sous-sol',pat:'Monuments historiques, périmètres et immeubles protégés',bdnb:'Usage, logements, diagnostics de performance énergétique',sir:'Nombre d\'établissements et activité',urb:'Permis de construire et déclarations préalables',cad:'Parcelles cadastrales',atl:'Cartes historiques calées sur le plan actuel',ban:'Adresses',dvf:'Ventes : dates, valeurs, surfaces'};
+ var used=items.map(function(i){return i.s;}).filter(Boolean),SK=P.srcK.filter(function(x){return EXP[x[0]]&&(x[0]==='calc'||used.some(function(s){return s.indexOf(x[1].slice(0,24))===0;}));});
+ o+='<section class="pg long saut"><p class="kick">D\'où viennent ces informations</p><h2>Uniquement des données publiques,<span>citées par leur producteur</span></h2><div class="tabw"><table><thead><tr><th>Producteur</th><th>Ce qu\'on en tire</th><th class="n">Extraction</th></tr></thead><tbody>'
+  +SK.map(function(x){var n=esc(x[1].replace(/\s*\(.*$/,''));return '<tr><td>'+(web(x[2])?'<a href="'+esc(x[2])+'" target="_blank" rel="noopener">'+n+'</a>':n)+'</td><td>'+EXP[x[0]]+'</td><td class="n">'+(x[3]?esc(x[3].slice(8,10)+'/'+x[3].slice(5,7)+'/'+x[3].slice(0,4)):'')+'</td></tr>';}).join('')
+  +'<tr><td><a href="https://opendata.paris.fr/explore/dataset/logement-encadrement-des-loyers/" target="_blank" rel="noopener">Ville de Paris, « Logement, encadrement des loyers »</a></td><td>Loyers de référence de la simulation (Paris seulement)</td><td class="n">lu en direct</td></tr>'
+  +'</tbody></table></div><p class="k">Licence Ouverte ou ODbL selon les jeux. Rattachements par adresse ou localisation, donc approximatifs. Valeurs indicatives, à vérifier avant toute décision.</p>';
+ var SRCS=P.sec.filter(function(S){return S.id==='src';})[0];
+ if(SRCS)o+='<h3 style="margin-top:10px">Toutes les sources, avec leur date d\'extraction</h3><div class="dos">'+SRCS.items.map(function(i){return row(i,true);}).join('')+'</div>';
+ o+='</section>';
+ /* 11. contact */
+ o+='<section class="pg fin"><p class="kick">Bouchaud Architectes</p><h2>Un projet sur cet immeuble ?<br>Parlons-en.</h2><p>Réhabilitation, restructuration, changement d\'usage : nos architectes regardent avec vous ce que cet immeuble peut devenir.</p>'
+  +(web(P.cta)?'<a class="cta" href="'+esc(P.cta)+'" target="_blank" rel="noopener">Demandez-nous une étude →</a>':'')+'<p style="font-size:12px">Retrouver cet immeuble sur la carte : <a href="'+esc(web(P.siteUrl))+'">paris-graphie.bouchaudarchitectes.com</a><br><a href="https://www.bouchaudarchitectes.com/">bouchaudarchitectes.com</a> · Agence d\'architecture fondée en 2007, Paris</p>'+pied+'</section>';
+ $('doc').innerHTML=o;$('att').hidden=true;$('doc').hidden=false;$('barre').hidden=false;
+ rendSaisie();tuiles();rendRes();loyers();}
+/* tuiles « en bref » : les mêmes que le PDF ; l'année et les niveaux suivent les corrections de l'utilisateur */
+function tuiles(){var AN=kv('Année de construction'),NV=kv('Niveaux'),HM=kv('Hauteur médiane / maximale'),EM=kv('Emprise au sol'),ZO=kv('Zone du PLU'),PE=kv('Périmètres'),T=[];
+ var an=val('annee'),nv=val('niv'),usg=String(val('usage')||'').toLowerCase(),typ=!usg?'':/tertiaire|bureau/.test(usg)?'tertiaire':/r[ée]siden|logement/.test(usg)?'de logements':/mixte/.test(usg)?'mixte':'';
+ $('bref').innerHTML='Un immeuble'+(typ?' '+typ:'')+(an?',':'')+(an?'<span>construit vers '+esc(an)+', '+esc(P.sub.split(' · ')[0])+'</span>':'');
+ var tile=function(v,l,o,moi){if(v)T.push({v:String(v),l:l,u:o&&o.u,s:moi?'':o&&o.s,moi:moi});};
+ if(an)tile(an,'Construction (date approchée)',AN,aMoi('annee'));
+ if(nv)tile(nv,'Niveaux',NV,aMoi('niv'));
+ if(HM){var h=HM.v.split('/');tile((h[1]||h[0]).trim(),'Hauteur maximale'+(h[1]?' (médiane '+h[0].trim()+')':''),HM);}
+ if(ZO)tile(ZO.v.split(/\s|,/)[0],'Zone du PLU',ZO);
+ if(EM)tile(EM.v.replace(/\s*\(.*$/,''),'Emprise au sol',EM);
+ if(NV){var m=NV.v.match(/surface de plancher estimée : ([\d\s  ]+ à [\d\s  ]+ m²|[\d\s  ]+ m²)/);if(m)tile(m[1].replace(' à ','–').trim(),'Surface de plancher estimée',{u:'',s:'Calcul Paris-graphie'});}
+ if(P.sne>0)tile(nf0.format(P.sne),'Établissements actifs (Sirene)',{u:'',s:'Insee Sirene'});
+ var pp=PE?PE.v.split(';').map(function(x){return x.trim();}):[],pm=pp.filter(function(x){return /monument/i.test(x);})[0]||pp.filter(function(x){return /site/i.test(x);})[0]||pp[0];
+ tile(PE?'Protégé':'Aucune',PE?pm:'Protection patrimoniale',PE||{});
+ $('tuiles').innerHTML=T.slice(0,8).map(function(t){return '<div><b'+(t.v.length>9?' class="lg"':'')+'>'+esc(t.v)+'</b><span>'+esc(t.l)+'</span>'+(t.moi?'<span class="pil moi" style="align-self:flex-start">Saisi par vous</span>':srcA(t.s,t.u))+'</div>';}).join('');}
+function tout(){rendSaisie();tuiles();rendRes();}
+document.addEventListener('change',function(e){var t=e.target;if(!P)return;
+ if(t.id==='o-pi'){OPT.pi=t.value?+t.value:0;}else if(t.id==='o-ep'){OPT.ep=t.value;}else if(t.id==='o-me'){OPT.me=t.value;}else if(t.id==='o-nv'){OPT.nv=+t.value;}
+ else if(t.closest&&t.closest('.ch')){lit(t);}else return;garde();tout();});
+document.addEventListener('input',function(e){var t=e.target;if(P&&t.closest&&t.closest('#saisie .ch')&&t.type==='number'){lit(t);rendRes();}});
+document.addEventListener('click',function(e){var t=e.target;if(!P)return;
+ if(t.dataset&&t.dataset.raz){delete V[t.dataset.raz];garde();tout();}
+ if(t.id==='raz'){V={};OPT={};if(PIAUTO)OPT.pi=PIAUTO;garde();tout();}
+ if(t.id==='impb')window.print();
+ if(t.id==='lienb'){var u=lienHyp(),c=$('copie');(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){c.textContent='Lien copié';},function(){c.innerHTML='<input value="'+esc(u)+'" readonly style="width:220px" onclick="this.select()">';});}});
+})();
+</script>
+</body></html>

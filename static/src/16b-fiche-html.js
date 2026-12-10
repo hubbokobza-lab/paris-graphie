@@ -1,0 +1,49 @@
+/* ---------- fiche HTML : la carte prépare les mêmes éléments que le PDF (modèle, plan, frise, coupes) et les passe à fiche.html ----------
+   Passage par IndexedDB (même origine, pas de serveur) : la fiche s'ouvre dans un nouvel onglet dès le clic, affiche l'avancement
+   (BroadcastChannel), puis lit le dossier. Un lien de fiche ouvert à froid repasse par la carte (?b=…&fiche=1), qui prépare puis rouvre la fiche. */
+const FICHE_DB=()=>new Promise((r,j)=>{const q=indexedDB.open('pg-fiche',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error);});
+async function fichePut(k,v){const db=await FICHE_DB();
+ await new Promise((r,j)=>{const t=db.transaction('f','readwrite'),o=t.objectStore('f');o.put(v,k);
+  /* douze fiches gardées au plus : les plus anciennes sont effacées */
+  const L=[];o.openCursor().onsuccess=e=>{const c=e.target.result;if(c){L.push([c.key,(c.value&&c.value.t)||0]);c.continue();}else{L.sort((a,b)=>b[1]-a[1]).slice(12).forEach(x=>o.delete(x[0]));}};
+  t.oncomplete=r;t.onerror=()=>j(t.error);});db.close();}
+const ficheKey=s=>{const [lo,la]=bldLonLat(s);return (GPX?CARTE+'_':'')+lo.toFixed(6)+','+la.toFixed(6);};
+const ficheUrl=s=>{const [lo,la]=bldLonLat(s);return RACINE+'fiche.html?b='+lo.toFixed(6)+','+la.toFixed(6)+(GPX?'&c='+CARTE:'');};
+/* dossier passé à la fiche : le modèle du PDF (docModel), les images, et les valeurs de départ du calculateur avec leur origine */
+async function fichePayload(msg){
+ const s=PCTX.s,PG=PCTX.pg,SS=PG?PG.S:[s];
+ if(PF[s]&3)await loadMhd();
+ const {HIST,COUP}=await ficheParts(msg);
+ msg('Assemblage de la fiche…');
+ const M_=docModel(s,PCTX),IMG=ficheImg(),[lo,la]=bldLonLat(s),B=PCTX.D&&PCTX.D.n&&PCTX.D.n[s];
+ let sect='';if(!GPX){const SB=secteurBureaux(lo,la),POLE=ARR[s]?poleMarche(ARR[s]):'';
+  sect=[POLE,SB.tri?'Quartier central des affaires (QCA), dans le triangle d\'or (appellation d\'usage, périmètre indicatif)':SB.qca==='in'?'Quartier central des affaires (QCA)':SB.qca==='bord'?'En limite du quartier central des affaires (QCA) : le périmètre publié est précis à une centaine de mètres':POLE==='Paris Centre Ouest'?'Hors QCA':''].filter(Boolean).join(' · ');}
+ const pmS=SS.find(t=>PM[t]>0);
+ return {v:1,t:Date.now(),date:new Date().toLocaleDateString('fr-FR'),carte:CARTE,gpx:GPX,
+  carteUrl:new URL((GPX?'':'./')+'?b='+lo.toFixed(6)+','+la.toFixed(6),location.href).href,
+  siteUrl:'https://paris-graphie.bouchaudarchitectes.com/'+(GPX?CARTE+'/':'')+'?b='+lo.toFixed(6)+','+la.toFixed(6),
+  title:M_.title,sub:M_.sub,pg:M_.pg||null,sec:M_.sec,fam:FAM,sect,sne:SNE[s]||0,cta:CTA_URL+'&utm_medium=fiche-html',
+  img:IMG?{url:IMG.url,w:IMG.w,h:IMG.h,lg:IMG.lg||[],layer:IMG.layer||''}:null,
+  hist:(HIST||[]).map(h=>({url:h.url,cap:h.cap,u:h.u||'',ign:h.ign?1:0})),
+  coup:COUP.map(c=>({svg:c.svg,cap:c.cap,leg:c.leg||[],st:c.st||''})),coupNote:COUP.note||'',
+  srcK:Object.keys(SRC).map(k=>[k,SRC[k][0],SRC[k][1],SRCD[k]||'']),
+  /* calculateur : valeurs de départ. sdp : surface de plancher estimée (milieu de fourchette, comme le PDF) ; pm2 : médiane DVF au m² du bâtiment */
+  calc:{lon:lo,lat:la,an:AN[s]||0,niv:nivOf(s),nivFF:!!nivFF(s),usage:(B&&B[2])||'',
+   sdp:SS.reduce((a,t)=>a+SDPm(t),0),sdp0:SS.reduce((a,t)=>a+Math.round(SPL(t)*.6),0),sdp1:SS.reduce((a,t)=>a+Math.round(SPL(t)*.8),0),nb:SS.length,
+   nlog:SS.reduce((a,t)=>a+(BLP[t]||0),0),pm2:pmS!=null?PM[pmS]:0,dvfN:SS.reduce((a,t)=>a+(DN[t]||0),0)}};
+}
+let FICHE_RUN=false;
+/* same=false : nouvel onglet ouvert dans le geste du clic ; same=true (lien de fiche ouvert à froid) : la fiche remplace la carte dans l'onglet */
+async function ficheOpen(same){
+ if(!PCTX||FICHE_RUN)return;const s=PCTX.s,k=ficheKey(s),url=ficheUrl(s),m=$('#pdfm');
+ let bc=null;try{bc=new BroadcastChannel('pg-fiche');}catch(e){}
+ const msg=t=>{if(m)m.textContent=t;if(bc)bc.postMessage({k,msg:t});};
+ const w=same?null:window.open(url+'&n=1','_blank');
+ FICHE_RUN=true;
+ try{msg('Préparation de la fiche…');const P=await fichePayload(msg);await fichePut(k,P);
+  if(bc)bc.postMessage({k,ready:1});
+  if(same||!w){location.assign(url+location.hash);return;}   /* fenêtre bloquée par le navigateur : la fiche s'ouvre dans cet onglet */
+  if(m)m.textContent='Fiche ouverte dans un nouvel onglet.';
+ }catch(err){msg('Échec de la préparation de la fiche ('+err.message+').');if(bc)bc.postMessage({k,err:err.message});}
+ finally{FICHE_RUN=false;if(bc)setTimeout(()=>bc.close(),500);}
+}

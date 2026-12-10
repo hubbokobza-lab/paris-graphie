@@ -473,19 +473,14 @@ $('#srcb').onclick=e=>{const o=$('#srct').hidden;$('#srct').hidden=!o;e.currentT
 }
 $('#methb').onclick=e=>{const b=$('#metht'),o=b.hidden;if(o&&!b.innerHTML)b.innerHTML='<div class="k" style="margin-top:6px">Les indicateurs ci-dessous sont calculés par Paris-graphie à partir des données sources. Ce sont des ordres de grandeur, à vérifier.</div>'+METH.map(m=>'<b>'+esc(m.indicateur)+'</b>'+esc(m.methode)).join('');b.hidden=!o;e.currentTarget.setAttribute('aria-expanded',o);ftOpen('#metht',o);};
 let PCTX=null;
-cb.addEventListener('click',async e=>{if(e.target&&e.target.id==='shb'&&PCTX){permalink(PCTX.s);const url=location.href,ad=(PCTX.A&&PCTX.A[PCTX.s]&&PCTX.A[PCTX.s][0])||'Immeuble',m=$('#pdfm');
-  if(navigator.share&&isMob()){try{await navigator.share({title:ad+' · Paris-graphie',url});}catch(_){}}
-  else{try{await navigator.clipboard.writeText(url);if(m)m.textContent='Lien copié';}catch(_){if(m)m.innerHTML='<input value="'+esc(url)+'" style="width:100%" onclick="this.select()" readonly>';}}return;}
- if(e.target&&e.target.id==='pdfb'&&PCTX&&(PF[PCTX.s]&3))await loadMhd();
- if(e.target.id!=='pdfb'||!PCTX)return;
- const m=$('#pdfm');
- try{
+/* éléments communs au PDF et à la fiche HTML : frise historique, coupes sur rue (msg : avancement affiché à l'utilisateur) */
+async function ficheParts(msg){
   const HIST=await histCaptures(PCTX.s,PCTX.atl).catch(()=>[]);const COUP=[];
   /* LiDAR des coupes du PDF : selon la case de la fiche (décochée par défaut) ; le réglage de la fenêtre Coupe est rétabli ensuite */
   const lidC=$('#pdflid'),withLid=!!(lidC&&lidC.checked),lidWas=CUTOFF.has('lidar');withLid?CUTOFF.delete('lidar'):CUTOFF.add('lidar');
   {const PG=PCTX.pg,FC=PG&&PG.S.length>1?await parcelCuts(PG).catch(()=>[]):(await facadeCuts(PCTX.s).catch(()=>[])).map(c=>Object.assign(c,{s:PCTX.s}));
-   for(let i=0;i<FC.length;i++){const c=FC[i];m.textContent='Coupe sur rue '+(i+1)+' / '+FC.length+' (terrain, PLU, arbres'+(CUTOFF.has('lidar')?'':', LiDAR HD')+')…';
-    try{const r=await cutShow(c.A,c.B,{headless:true,s:c.s,pg:PG}),J={elev:r.elev,st:c.st,vec:r.vec,leg:r.leg,vb:r.svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number)};J.cap='Coupe '+(i+1)+' : perpendiculaire à la façade sur '+(c.st||'rue')+' (façade de '+fr(c.L,0)+' m), de l\'immeuble en face (A) jusqu\'au fond de la parcelle (A\')'+(PG?' ; traits verticaux dans le sol : limites de la parcelle':'')+', '+fr(r.L,0)+' m ; voie d\'environ '+(c.w?fr(c.w,1)+' m':'?')+' entre limites de parcelles'+(r.lid?' ; '+r.lid.toLocaleString('fr-FR')+' points LiDAR HD':'')+'. On regarde vers la gauche du trait AA\' (flèches rouges du plan de repérage).';COUP.push(J);}catch(e){}}
+   for(let i=0;i<FC.length;i++){const c=FC[i];msg('Coupe sur rue '+(i+1)+' / '+FC.length+' (terrain, PLU, arbres'+(CUTOFF.has('lidar')?'':', LiDAR HD')+')…');
+    try{const r=await cutShow(c.A,c.B,{headless:true,s:c.s,pg:PG}),J={elev:r.elev,st:c.st,svg:r.svg,vec:r.vec,leg:r.leg,vb:r.svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number)};J.cap='Coupe '+(i+1)+' : perpendiculaire à la façade sur '+(c.st||'rue')+' (façade de '+fr(c.L,0)+' m), de l\'immeuble en face (A) jusqu\'au fond de la parcelle (A\')'+(PG?' ; traits verticaux dans le sol : limites de la parcelle':'')+', '+fr(r.L,0)+' m ; voie d\'environ '+(c.w?fr(c.w,1)+' m':'?')+' entre limites de parcelles'+(r.lid?' ; '+r.lid.toLocaleString('fr-FR')+' points LiDAR HD':'')+'. On regarde vers la gauche du trait AA\' (flèches rouges du plan de repérage).';COUP.push(J);}catch(e){}}
    {/* surélévation, indicatif : faîtage relevé comparé à l'enveloppe du PLU, coupe par coupe ; avertissement si l'immeuble est protégé */
     const f=PF[PCTX.s],prot=f&1?'monument historique':f&2?'immeuble protégé':f&4?'bâtiment protégé par le PLU':f&32?'volumétrie à conserver (PLU)':f&16?'bâtiment moderne signalé (PLU)':f&64?'parcelle signalée (PLU)':f&8?'dans un périmètre de protection de monument historique':'';
     const L_=[];COUP.forEach((c,i)=>{const e=c.elev;if(!e)return;const hs=fr(e.ridge-e.ground,1);
@@ -495,8 +490,21 @@ cb.addEventListener('click',async e=>{if(e.target&&e.target.id==='shb'&&PCTX){pe
     if(L_.length)COUP.elev={lines:L_,prot,note:'Indicatif, sans valeur réglementaire : enveloppe du PLU bioclimatique estimée (gabarit-enveloppe sur voie, plafond des hauteurs, hauteur maximale constructible ; la plus basse s\'applique), comparée au point le plus haut du bâtiment sur la coupe (faîtage, et non hauteur moyenne de la toiture). Ne tient compte ni des prospects sur cour, ni des règles de volumétrie, ni de la structure existante.'};}
    lidWas?CUTOFF.add('lidar'):CUTOFF.delete('lidar');
    COUP.note='Coupes vectorielles tracées automatiquement perpendiculairement à chaque façade sur rue (bords de l\'emprise Apur donnant sur un espace hors parcelle cadastrale), de l\'immeuble d\'en face jusqu\'au fond de la parcelle. Calques et profondeur visible ('+(LDg<1?Math.round(LDg*100)+' cm':fr(LDg,LDg<10?1:0)+' m')+' derrière le plan) repris des réglages de la fenêtre Coupe. Méthodes et sources de chaque élément : voir « Coupe » dans les méthodes de calcul de Paris-graphie. Estimation sans valeur réglementaire.';}
+  return {HIST,COUP};
+}
+/* plan de la parcelle, avec la légende des calques affichés */
+function ficheImg(){const IMG=captureParcel(PCTX.s,PCTX.pg);return IMG&&(IMG.lg=planLegG(),IMG.layer=st.crit.id==='neu'?'':st.crit.name,IMG.leg=(()=>{const L=legendOf(PCTX.s);if(!L)return null;const c=L.c;return {name:c.name,items:c.grad?[[L.col,'Année de construction : '+L.lab,true]]:c.lab.map((lb,i)=>[c.col[i]||'#999',lb,i===L.i])};})(),IMG);}
+cb.addEventListener('click',async e=>{if(e.target&&e.target.id==='fhb'&&PCTX){ficheOpen(false);return;}
+ if(e.target&&e.target.id==='shb'&&PCTX){permalink(PCTX.s);const url=location.href,ad=(PCTX.A&&PCTX.A[PCTX.s]&&PCTX.A[PCTX.s][0])||'Immeuble',m=$('#pdfm');
+  if(navigator.share&&isMob()){try{await navigator.share({title:ad+' · Paris-graphie',url});}catch(_){}}
+  else{try{await navigator.clipboard.writeText(url);if(m)m.textContent='Lien copié';}catch(_){if(m)m.innerHTML='<input value="'+esc(url)+'" style="width:100%" onclick="this.select()" readonly>';}}return;}
+ if(e.target&&e.target.id==='pdfb'&&PCTX&&(PF[PCTX.s]&3))await loadMhd();
+ if(e.target.id!=='pdfb'||!PCTX)return;
+ const m=$('#pdfm');
+ try{
+  const {HIST,COUP}=await ficheParts(t=>{m.textContent=t;});
   m.textContent='Assemblage du PDF…';await pdfAssets();
-  const M_=docModel(PCTX.s,PCTX),IMG=captureParcel(PCTX.s,PCTX.pg),blob=await makePdf(M_,(IMG&&(IMG.lg=planLegG(),IMG.layer=st.crit.id==='neu'?'':st.crit.name,IMG.leg=(()=>{const L=legendOf(PCTX.s);if(!L)return null;const c=L.c;return {name:c.name,items:c.grad?[[L.col,'Année de construction : '+L.lab,true]]:c.lab.map((lb,i)=>[c.col[i]||'#999',lb,i===L.i])};})(),IMG)),HIST,COUP),url=URL.createObjectURL(blob);
+  const M_=docModel(PCTX.s,PCTX),IMG=ficheImg(),blob=await makePdf(M_,IMG,HIST,COUP),url=URL.createObjectURL(blob);
   const nm=(M_.pg?'fiche-parcelle-':'fiche-')+(M_.title.replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'batiment')+'.pdf';
   await savePdf(blob,nm,(h,cb)=>{m.innerHTML=h;if(cb)cb(m);});
  }catch(err){m.textContent='Échec de la génération du PDF ('+err.message+').';}
