@@ -27,12 +27,12 @@ async function facFind(B){const s=B[0],[lo,la]=bldLonLat(s),own=new Set(B),V=fac
  const C=[];for(const f of j.features||[]){const p=f.properties||{},io=p['pers:interior_orientation']||{};if(io.field_of_view!==360||!f.assets||!f.assets.hd)continue;
   const [cx,cy]=llToW(f.geometry.coordinates[0],f.geometry.coordinates[1]);if(pick(cx,cy)>=0)continue;const G=facGeom(cx,cy,V,own);if(!G||!G.vis)continue;
   const an=+(p.datetime||'').slice(0,4)||2000,sp=G.span*180/Math.PI;
-  if(sp<25||sp>105||G.obl>.61||G.L<5)continue;C.push({f,G,cx,cy,sc:-Math.abs(sp-60)/12-G.obl*180/Math.PI/8+(an-2020)*.3+Math.min(G.L,40)/8+Math.min(p['panoramax:horizontal_pixel_density']||(io.sensor_array_dimensions||[0])[0]/360||0,34)/3+(/IMAJING|Ladybug|MOSAIC|Trimble|Leica/i.test((p.exif||{})['Exif.Image.Make']||'')?14:p['pers:roll']!=null?6:0)});}
+  if(sp<25||sp>128||G.obl>.61||G.L<5)continue;C.push({f,G,cx,cy,sc:-Math.abs(sp-60)/12-G.obl*180/Math.PI/8+(an-2020)*.3+Math.min(G.L,40)/8+Math.min(p['panoramax:horizontal_pixel_density']||(io.sensor_array_dimensions||[0])[0]/360||0,34)/3+(/IMAJING|Ladybug|MOSAIC|Trimble|Leica/i.test((p.exif||{})['Exif.Image.Make']||'')?30:p['pers:roll']!=null?6:0)});}
  C.sort((a,b)=>b.sc-a.sc);return {n:(j.features||[]).length,C};}
 const facImg=u=>new Promise((ok,ko)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>ko(new Error('image'));i.src=u;});
 /* rendu : chaque pixel du plan (u le long de la façade, v vers le haut) est lu dans la photo équirectangulaire, avec interpolation */
 async function facRender(c,B){const {G,f}=c,p=f.properties,im=await facImg(isMob()?f.assets.sd.href:f.assets.hd.href),W=im.naturalWidth,Hh=im.naturalHeight;
- const hb=Math.max(...B.map(b=>HX[b]/10)),cam=2.4,mg=.06*(G.u1-G.u0),u0=G.u0-mg,u1=G.u1+mg,v0=-(cam+.6)/G.dn,v1=Math.min((hb-cam)/G.dn*1.07+.03,Math.tan(78*Math.PI/180));
+ const hb=Math.max(...B.map(b=>HX[b]/10)),cam=2.4,mg=.06*(G.u1-G.u0),u0=G.u0-mg,u1=G.u1+mg,v0=-(cam+.6)/G.dn,v1=Math.min((hb-cam)/G.dn*1.12+.04,Math.tan(78*Math.PI/180));
  const ow=Math.min(1600,Math.max(700,Math.round((Math.atan(u1)-Math.atan(u0))*W/(2*Math.PI)))),oh=Math.round(ow*(v1-v0)/(u1-u0));if(ow<200||oh<100)throw new Error('cadre');
  const az0=(p['view:azimuth']||0)*Math.PI/180,azn=Math.atan2(G.nx,G.ny),pi=(p['pers:pitch']||0)*Math.PI/180*(window.FAC_SGN||FAC_SGN)[0],ro=(p['pers:roll']||0)*Math.PI/180*(window.FAC_SGN||FAC_SGN)[1];
  /* repère de l'appareil (droite, avant, haut) dans le repère est-nord-haut : cap, puis tangage, puis roulis */

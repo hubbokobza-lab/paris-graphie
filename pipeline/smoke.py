@@ -31,7 +31,8 @@ def main(d):
             while time.time() - t0 < 60 and not pg.evaluate("!!(window.parisGraphie && document.querySelector('#crit details.lsec'))"): pg.wait_for_timeout(500)
             ok(pg.evaluate("!!document.querySelector('#crit details.lsec')"), '%s : carte et calques chargés' % name)
             ok(pg.evaluate("(window.parisGraphie.sources().methodologie||[]).length>10"), '%s : méthodologie présente' % name)
-            pg.fill('#q', '65 bis rue la fayette'); pg.wait_for_timeout(2500); pg.keyboard.press('Enter'); pg.wait_for_timeout(4000)
+            pg.fill('#q', '65 bis rue la fayette'); pg.wait_for_timeout(2500); pg.keyboard.press('Enter'); t1 = time.time()
+            while time.time() - t1 < 15 and not pg.evaluate("!document.querySelector('#card').hidden && /La Fayette/i.test(document.querySelector('#card').textContent)"): pg.wait_for_timeout(500)   # la fiche attend le géocodeur : jusqu'à 15 s
             ok(pg.evaluate("!document.querySelector('#card').hidden && /La Fayette/i.test(document.querySelector('#card').textContent)"), '%s : recherche d\'adresse et fiche' % name)
             if name == 'ordinateur':      # recherche d'immeubles par critères : des résultats, un masque appliqué, puis effacement
                 r = pg.evaluate("window.parisGraphie.recherche('AN:-1914;NIV:5-')")

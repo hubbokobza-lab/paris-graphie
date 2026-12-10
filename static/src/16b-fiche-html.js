@@ -23,7 +23,7 @@ async function fichePayload(msg,lourd){
  return {v:1,lourd:lourd?1:0,t:Date.now(),date:new Date().toLocaleDateString('fr-FR'),carte:CARTE,gpx:GPX,
   carteUrl:new URL((GPX?'':'./')+'?b='+lo.toFixed(6)+','+la.toFixed(6),location.href).href,
   siteUrl:'https://paris-graphie.bouchaudarchitectes.com/'+(GPX?CARTE+'/':'')+'?b='+lo.toFixed(6)+','+la.toFixed(6),
-  title:M_.title,sub:M_.sub,pg:M_.pg||null,sec:M_.sec,fam:FAM,sect,sne:SNE[s]||0,cta:CTA_URL+'&utm_medium=fiche-html',
+  title:M_.title,sub:M_.sub,pg:M_.pg||null,sec:M_.sec,fam:FAM,sect,sne:SNE[s]||0,fac:(()=>{const R=FAC.get(facKey(covB(s)));return R&&R.url?{url:R.url}:null;})(),cta:CTA_URL+'&utm_medium=fiche-html',
   img:IMG?{url:IMG.url,w:IMG.w,h:IMG.h,lg:IMG.lg||[],layer:IMG.layer||''}:null,
   hist:(HIST||[]).map(h=>({url:h.url,cap:h.cap,u:h.u||'',ign:h.ign?1:0})),
   coup:COUP.map(c=>({svg:c.svg,cap:c.cap,leg:c.leg||[],st:c.st||''})),coupNote:COUP.note||'',

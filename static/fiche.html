@@ -447,6 +447,7 @@ function rendre(){
  var fam=-1,S0=true,dos='';
  P.sec.forEach(function(S){if(S.id==='src')return;var f=S.f||0;if(f!==fam){if(fam!==-1)dos+='</div></section>';fam=f;dos+='<section class="pg long" data-s="dos"><p class="kick">Dossier détaillé</p><h2>'+esc(f?P.fam[f]:'Situation')+'</h2><div class="dos">';}
   dos+='<h3>'+esc(S.h)+'</h3>'+S.items.map(function(i){return row(i);}).join('');
+  if(S.id==='rue'&&P.fac&&/^data:image\/jpeg/.test(P.fac.url))dos+='<figure style="max-width:520px;margin:8px 0"><img class="plan" src="'+P.fac.url+'" alt="Façade sur rue, vue redressée"></figure>';
   if(S0&&P.sect){dos+=row({t:'Secteur du marché des bureaux : '+P.sect,s:'',u:''});}S0=false;});
  if(fam!==-1)dos+='</div></section>';o+=dos;
  /* 10. sources */
