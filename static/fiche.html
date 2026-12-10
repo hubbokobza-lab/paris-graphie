@@ -127,37 +127,53 @@ figcaption{font-size:11.5px;color:var(--txt)}
 .fin a.cta{align-self:flex-start;border:1px solid #fff;border-radius:30px;color:#fff;text-decoration:none;padding:8px 22px}
 .fin a{color:#c9d6e0}
 .fin p.pied{font-size:10.5px;color:#8ea6b8;max-width:none;margin-top:14px}
-/* Impression : format horizontal 16:9, une rubrique par page, comme l'ancien PDF. */
-@page{size:297mm 167mm;margin:9mm 11mm}
+/* Impression : A4 paysage, une rubrique par page. Si le navigateur reste en portrait (il ignore alors la taille demandée),
+   la mise en page suit la largeur réelle de la feuille : colonnes resserrées, rubriques à la suite. */
+@page{size:A4 landscape;margin:10mm 11mm}
 @media print{
  body{background:#fff;font-size:11px}.barre,.noimp{display:none!important}
+ body{container:fiche/inline-size}
  main{max-width:none;padding:0;gap:0;display:block}
- .pg{border:0;padding:0;gap:7px;break-before:page;break-inside:avoid-page}
- h3{break-after:avoid}th,td{padding:3px 8px}.enc{padding:7px 12px;font-size:10.5px}.rg dt,.rg dd{padding:6px 0}.k{font-size:10.5px}
+ .pg{border:0;padding:0;break-inside:avoid-page}
  .pg.long{break-inside:auto}
- .pg:first-child{break-before:auto}
- h2{font-size:19px}
- .couv,.intro,.fin{padding:14mm;height:149mm;justify-content:center}
- .couv{padding:0;flex-direction:row;min-height:0}
- .couv .g{flex:0 0 40%;padding:14mm 12mm}.couv .num{font-size:80px;margin-top:14mm}
+ h3{break-after:avoid}
  .tabw{overflow:visible}
- /* la feuille est plus étroite que les seuils d'écran : on rétablit ici les colonnes */
- .tu{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px}.tu div{padding-top:8px}.tu b{font-size:24px}.tu b.lg{font-size:15px}
- .deux{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.coupes{grid-template-columns:repeat(2,minmax(0,1fr))}.trois{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
- .frise{grid-template-columns:repeat(8,minmax(0,1fr))}
- .calc{grid-template-columns:minmax(0,1fr)}#saisie{display:block;columns:2;column-gap:14mm}.grp{margin-bottom:8px}
- .dos{columns:3;column-gap:9mm}.dos .r{grid-template-columns:86px minmax(0,1fr);font-size:10.5px;padding:4px 0}
- .reg div{font-size:10.5px;padding:5px 0}
- .coupe svg{max-height:80mm}.coupe{padding:3px}.deux .coupe svg{max-height:74mm}.plan{max-height:50mm;object-fit:cover}
- .reg div:nth-child(n+6){display:none}
- .graf{max-height:42mm}
+ .calc{grid-template-columns:minmax(0,1fr)}
  figure,.ch,.grp,.res,.enc,tr{break-inside:avoid}
  .sai input{border-color:transparent;background:transparent;padding:0;width:auto;max-width:90px}
  .sel select{border-color:transparent;background:transparent;padding:0;appearance:none;-webkit-appearance:none}
  .sai input.txt{max-width:none;width:230px;text-align:right}
  .ch.moi .sai input{background:transparent}
  a{text-decoration:none}
+ .tu{grid-template-columns:repeat(4,minmax(0,1fr))}.tu b{font-size:24px}.tu b.lg{font-size:15px}
+ .deux{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.coupes{grid-template-columns:repeat(2,minmax(0,1fr))}.trois{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 }
+/* feuille large : paysage. La largeur est mesurée sur la page réellement mise en page (requête de conteneur) :
+   une requête @media classique ne voit pas la taille demandée par @page. */
+@media print{@container fiche (min-width:230mm){
+ .pg{gap:8px;break-before:page}.pg:first-child{break-before:auto}
+ h2{font-size:20px}th,td{padding:4px 8px}.enc{padding:8px 12px;font-size:10.5px}.rg dt,.rg dd{padding:7px 0}.k{font-size:10.5px}
+ .couv,.intro,.fin{padding:14mm;height:188mm;justify-content:center}
+ .couv{padding:0;flex-direction:row;min-height:0}
+ .couv .g{flex:0 0 40%;padding:16mm 12mm}.couv .num{font-size:88px;margin-top:22mm}
+ .tu{gap:14px 18px}.tu div{padding-top:9px}
+ .frise{grid-template-columns:repeat(8,minmax(0,1fr))}
+ #saisie{display:block;columns:2;column-gap:14mm}.grp{margin-bottom:8px}
+ .dos{columns:3;column-gap:9mm}.dos .r{grid-template-columns:86px minmax(0,1fr);font-size:10.5px;padding:4px 0}
+ .reg div{font-size:10.5px;padding:5px 0}
+ .coupe{padding:3px}.coupe svg{max-height:118mm}.deux .coupe svg{max-height:108mm}.plan{max-height:80mm;object-fit:cover}
+ .graf{max-height:52mm}
+}}
+/* feuille étroite : portrait */
+@media print{@container fiche (max-width:229.9mm){
+ .pg{padding:0 0 9mm}.saut{break-before:page}
+ .couv,.intro,.fin{padding:12mm;margin-bottom:9mm}
+ .couv{padding:0;flex-direction:column;height:272mm;break-after:page;margin:0}
+ .couv .g{flex:0 0 auto;padding:16mm 14mm 8mm}.couv .d{flex:1}.couv .bas{margin-top:10mm}
+ .couv .d::before{background:linear-gradient(180deg,rgba(13,23,34,.96),rgba(13,23,34,0) 30%)}
+ .dos{columns:2}
+ .coupe svg{max-height:170mm}.deux .coupe svg{max-height:115mm}.plan{max-height:120mm;object-fit:cover}
+}}
 </style></head>
 <body>
 <div class="barre noimp" id="barre" hidden><a id="retour" href="./">← Carte</a><b id="btitre"></b><span id="copie"></span><button type="button" id="lienb">Copier le lien avec mes hypothèses</button><button type="button" id="impb">Imprimer ou enregistrer en PDF</button></div>
