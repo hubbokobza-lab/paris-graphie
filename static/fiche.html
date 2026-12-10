@@ -64,7 +64,7 @@ th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--trait);verti
 th{font-size:11px;color:var(--bleu2);font-weight:600}
 td.n,th.n{text-align:right;white-space:nowrap}
 td.neg{color:var(--vide)}
-tr.fin td{font-weight:600;border-bottom:0}
+tr.tot td{font-weight:600;border-bottom:0;border-top:1px solid var(--bleu2)}
 .rg{display:grid;grid-template-columns:120px minmax(0,1fr);gap:0 10px;font-size:13px}
 .rg dt,.rg dd{margin:0;padding:9px 0;border-bottom:1px solid var(--trait)}
 .rg dt{color:var(--bleu2)}.rg dd{font-weight:600;color:var(--bleu)}
@@ -127,27 +127,33 @@ figcaption{font-size:11.5px;color:var(--txt)}
 .fin a.cta{align-self:flex-start;border:1px solid #fff;border-radius:30px;color:#fff;text-decoration:none;padding:8px 22px}
 .fin a{color:#c9d6e0}
 .fin p.pied{font-size:10.5px;color:#8ea6b8;max-width:none;margin-top:14px}
-@page{size:A4;margin:11mm}
+/* Impression : format horizontal 16:9, une rubrique par page, comme l'ancien PDF. */
+@page{size:297mm 167mm;margin:9mm 11mm}
 @media print{
- body{background:#fff;font-size:11.5px}.barre,.noimp{display:none!important}
+ body{background:#fff;font-size:11px}.barre,.noimp{display:none!important}
  main{max-width:none;padding:0;gap:0;display:block}
- .pg{border:0;padding:0 0 9mm;break-inside:avoid-page}
+ .pg{border:0;padding:0;gap:7px;break-before:page;break-inside:avoid-page}
+ h3{break-after:avoid}th,td{padding:3px 8px}.enc{padding:7px 12px;font-size:10.5px}.rg dt,.rg dd{padding:6px 0}.k{font-size:10.5px}
  .pg.long{break-inside:auto}
- .couv,.intro,.fin{padding:12mm;margin-bottom:9mm}
- .couv{padding:0;flex-direction:column;height:272mm;break-after:page;margin:0}
- .couv .g{flex:0 0 auto;padding:16mm 14mm 8mm}.couv .d{flex:1}.couv .bas{margin-top:10mm}
- .couv .d::before{background:linear-gradient(180deg,rgba(13,23,34,.96),rgba(13,23,34,0) 30%)}
- .saut{break-before:page}
+ .pg:first-child{break-before:auto}
+ h2{font-size:19px}
+ .couv,.intro,.fin{padding:14mm;height:149mm;justify-content:center}
+ .couv{padding:0;flex-direction:row;min-height:0}
+ .couv .g{flex:0 0 40%;padding:14mm 12mm}.couv .num{font-size:80px;margin-top:14mm}
  .tabw{overflow:visible}
- /* la feuille A4 est plus étroite que les seuils d'écran : on rétablit ici les colonnes */
- .tu{grid-template-columns:repeat(4,minmax(0,1fr))}.tu b{font-size:24px}.tu b.lg{font-size:15px}
+ /* la feuille est plus étroite que les seuils d'écran : on rétablit ici les colonnes */
+ .tu{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px}.tu div{padding-top:8px}.tu b{font-size:24px}.tu b.lg{font-size:15px}
  .deux{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.coupes{grid-template-columns:repeat(2,minmax(0,1fr))}.trois{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
- .calc{grid-template-columns:minmax(0,1fr)}.dos{columns:2}
- .coupe svg{max-height:170mm}.plan{max-height:120mm;object-fit:cover}
+ .frise{grid-template-columns:repeat(8,minmax(0,1fr))}
+ .calc{grid-template-columns:minmax(0,1fr)}#saisie{display:block;columns:2;column-gap:14mm}.grp{margin-bottom:8px}
+ .dos{columns:3;column-gap:9mm}.dos .r{grid-template-columns:86px minmax(0,1fr);font-size:10.5px;padding:4px 0}
+ .reg div{font-size:10.5px;padding:5px 0}
+ .coupe svg{max-height:80mm}.coupe{padding:3px}.deux .coupe svg{max-height:74mm}.plan{max-height:50mm;object-fit:cover}
+ .reg div:nth-child(n+6){display:none}
+ .graf{max-height:42mm}
  figure,.ch,.grp,.res,.enc,tr{break-inside:avoid}
  .sai input{border-color:transparent;background:transparent;padding:0;width:auto;max-width:90px}
  .sel select{border-color:transparent;background:transparent;padding:0;appearance:none;-webkit-appearance:none}
- .deux .coupe svg{max-height:115mm}
  .sai input.txt{max-width:none;width:230px;text-align:right}
  .ch.moi .sai input{background:transparent}
  a{text-decoration:none}
@@ -286,7 +292,7 @@ function calcule(){var S=num('surf'),pm2=num('pm2'),L=num('loy'),man=[];
  var revente=Pz*Math.pow(1+g,N),net=revente-R[N-1].crd;flux[N]+=net;
  return {P:Pz,F:F,T:T,cout:cout,emprunt:emprunt,fonds:fonds,loy1:loy1,brut:loy1/Pz,net:(loy1*(1-v)-C-TF)/cout,R:R,N:N,revente:revente,netRev:net,tri:tri(flux),mens:mens,
   vides:['trav','chg','tf'].filter(function(i){return num(i)==null;}).map(function(i){return ch(i).l.toLowerCase();})};}
-function rendRes(){var r=calcule(),T=$('res'),A=$('alerte'),G=$('graf'),Bt=$('tabflux');
+function rendRes(){var r=calcule(),T=$('res'),A=$('alerte'),G=$('graf'),Bt=$('tabflux');$('fluxh').hidden=!!r.man;
  if(r.man){T.innerHTML='';G.innerHTML='';Bt.innerHTML='';A.innerHTML='<p class="manque">Le calcul attend '+r.man.join(', ')+'.</p>';return;}
  var tu=function(v,l,s,neg){return '<div><b'+(neg?' class="neg"':'')+'>'+v+'</b><span>'+l+'</span><em>'+s+'</em></div>';};
  T.innerHTML=tu(pct(r.brut),'Rendement brut','loyer annuel ÷ prix d\'achat')+tu(pct(r.net),'Rendement net','loyer net de charges ÷ coût total',r.net<0)
@@ -303,7 +309,7 @@ function rendRes(){var r=calcule(),T=$('res'),A=$('alerte'),G=$('graf'),Bt=$('ta
  G.innerHTML=s+'</svg>';
  var h='<thead><tr><th>Année</th><th class="n">Loyers encaissés</th><th class="n">Charges et taxe</th><th class="n">Annuité</th><th class="n">Flux</th><th class="n">Capital restant dû</th><th class="n">Valeur du bien</th></tr></thead><tbody>';
  r.R.forEach(function(x){h+='<tr><td>'+x.k+'</td><td class="n">'+eur(x.loy)+'</td><td class="n">'+eur(x.chg)+'</td><td class="n">'+eur(x.ann)+'</td><td class="n'+(x.fl<0?' neg':'')+'">'+eur(x.fl)+'</td><td class="n">'+eur(x.crd)+'</td><td class="n">'+eur(x.val)+'</td></tr>';});
- Bt.innerHTML=h+'<tr class="fin"><td colspan="4">Revente en année '+r.N+', capital restant dû remboursé</td><td class="n'+(r.netRev<0?' neg':'')+'">'+eur(r.netRev)+'</td><td></td><td class="n">'+eur(r.revente)+'</td></tr></tbody>';}
+ Bt.innerHTML=h+'<tr class="tot"><td colspan="4">Revente en année '+r.N+', capital restant dû remboursé</td><td class="n'+(r.netRev<0?' neg':'')+'">'+eur(r.netRev)+'</td><td></td><td class="n">'+eur(r.revente)+'</td></tr></tbody>';}
 function lit(inp){var id=inp.closest('.ch').dataset.id,c=ch(id),o=origine(c),v=inp.value.trim(),nv=c.t?v:(v===''?null:+v.replace(',','.'));
  var meme=c.t?(nv===(o.d||'')):(nv==null?o.d==null:(o.d!=null&&Math.abs(nv-o.d)<1e-9));if(meme||(nv!=null&&!c.t&&isNaN(nv)))delete V[id];else V[id]=nv;garde();}
 /* loyers de référence : encadrement des loyers de Paris, lu en direct sur l'Open Data de la Ville pour le point de l'immeuble */
@@ -355,7 +361,7 @@ function rendre(){
  /* 7. simulation de rendement */
  o+='<section class="pg long saut"><div class="tete"><div><p class="kick">Simulation</p><h2>Rendement locatif<span>à partir de vos hypothèses</span></h2></div><button class="btn noimp" id="raz" type="button">Rétablir toutes les valeurs d\'origine</button></div>'
   +'<div class="enc">Simulation à partir de vos hypothèses, avant impôt : ce n\'est pas un conseil d\'investissement. Les valeurs de départ sont des sources ou des estimations, signalées une à une ; les champs vides sont à saisir.</div>'
-  +'<div class="calc"><div class="col" id="saisie"></div><div class="col"><div class="res" id="res"></div><div id="alerte"></div><h3>Flux de trésorerie par année</h3><div id="graf"></div><div class="tabw"><table id="tabflux"></table></div></div></div></section>';
+  +'<div class="calc"><div class="col" id="saisie"></div><div class="col"><div class="res" id="res"></div><div id="alerte"></div><h3 id="fluxh">Flux de trésorerie par année</h3><div id="graf"></div><div class="tabw"><table id="tabflux"></table></div></div></div></section>';
  /* 8. coupes sur rue */
  if(P.coup.length){var LG=lgd(coupLeg(P.coup));
   o+='<section class="pg long saut"><p class="kick">Dossier détaillé · Coupes sur rue</p><h2>Coupes perpendiculaires aux façades</h2><div class="coupes">'+P.coup.map(function(c,i){return '<figure><div class="coupe">'+coupeSvg(c,i)+'</div><figcaption>'+esc(c.cap)+'</figcaption></figure>';}).join('')+'</div>'
