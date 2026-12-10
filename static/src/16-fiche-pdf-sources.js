@@ -47,7 +47,19 @@ const SRC={
  mobu:['Ville de Paris, Plan de voirie (Direction de la voirie et des déplacements) : abris voyageurs et points d\'arrêt, jardinières, bancs et corbeilles, kiosques, toilettes et panneaux publicitaires ; emplacements des panneaux d\'affichage (Direction de la démocratie, des citoyens et des territoires), Open Data (licence ODbL)','https://opendata.paris.fr/explore/?q=plan+de+voirie+mobiliers+urbains'],
  fcu:['France Chaleur Urbaine, « Tracés des réseaux de chaleur et de froid », data.gouv.fr (Licence Ouverte) ; tracés transmis par les exploitants (CPCU, Fraîcheur de Paris…), indicatifs : ils ne dispensent pas d\'une DT-DICT avant travaux','https://www.data.gouv.fr/datasets/traces-des-reseaux-de-chaleur-et-de-froid'],
  own:['DGFiP, fichiers des locaux et des parcelles des personnes morales (situation au 1er janvier), open data','https://data.economie.gouv.fr/explore/dataset/fichiers-des-locaux-et-des-parcelles-des-personnes-morales/'],
- sir:['Insee, base Sirene (stock du 01/11/2026)','https://www.data.gouv.fr/fr/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret/']
+ sir:['Insee, base Sirene (stock du 01/11/2026)','https://www.data.gouv.fr/fr/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret/'],
+ loy:['Encadrement des loyers : arrêtés préfectoraux, mis en base par Loyer Conforme (ODbL) et recoupés à Paris avec le jeu de la Ville','https://loyerconforme.com/open-data/'],
+ cl:['Ministère chargé du logement et ANIL, « Carte des loyers » : indicateurs de loyers d\'annonce par commune (Licence Ouverte)','https://www.data.gouv.fr/fr/datasets/carte-des-loyers-indicateurs-de-loyers-dannonce-par-commune-en-2025/'],
+ fisc:['DGFiP, « Fiscalité locale des particuliers » : taux de taxe foncière votés par commune (Licence Ouverte)','https://data.economie.gouv.fr/explore/dataset/fiscalite-locale-des-particuliers/'],
+ tsb:['Taxe annuelle sur les bureaux en Île-de-France : tarifs et circonscriptions, BOFiP BOI-IF-AUT-50-20','https://bofip.impots.gouv.fr/bofip/593-PGP.html/identifiant=BOI-IF-AUT-50-20-20260506'],
+ ener:['SDES, « Données locales de consommation d\'énergie » à l\'adresse : électricité, gaz, chaleur et froid (Licence Ouverte)','https://www.statistiques.developpement-durable.gouv.fr/donnees-locales-de-consommation-denergie'],
+ gsol:['Apur, « Potentiel du gisement solaire brut du bâti », Open Data','https://opendata.apur.org/'],
+ geor:['Géorisques (ministère chargé de l\'environnement, BRGM) : CASIAS, secteurs d\'information sur les sols, sites pollués, installations classées, argiles (Licence Ouverte)','https://www.georisques.gouv.fr/'],
+ bruit:['État (DRIEAT Île-de-France), cartes de bruit stratégiques des grandes infrastructures routières et ferroviaires, 2022 (Licence Ouverte)','https://www.drieat.ile-de-france.developpement-durable.gouv.fr/'],
+ filo:['Insee, Filosofi 2021, « Revenus, pauvreté et niveau de vie », données carroyées à 200 m','https://www.insee.fr/fr/statistiques/8735162'],
+ proj:['Île-de-France Mobilités, « Projets de lignes » et « Projets d\'arrêts » (Licence Ouverte)','https://data.iledefrance-mobilites.fr/explore/dataset/projets_lignes_idf/'],
+ ops:['Apur, base des projets : secteurs d\'opérations d\'aménagement à l\'étude ou en cours','https://www.apur.org/fr/geo-data'],
+ bodacc:['DILA, Bulletin officiel des annonces civiles et commerciales (BODACC), procédures collectives et conciliations (Licence Ouverte)','https://www.bodacc.fr/'],
 };
 
 /* cartes du Grand Paris : sources équivalentes hors Paris ; les sources propres à Paris (sans lien) sortent de la liste */

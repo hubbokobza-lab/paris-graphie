@@ -281,6 +281,7 @@ function cardModel(s,c){
     items.push(it('Propriétaire : '+t+(o[2]?' (SIREN '+o[2]+')':''),'own',u));}
    h+='<div class="k" style="margin-top:4px">Personnes morales propriétaires au 1er janvier '+(D.oan||'')+' (DGFiP). Les particuliers n\'y figurent pas. Aucune adresse électronique ni téléphone n\'est publié : la fiche entreprise donne le siège et les dirigeants.</div>';
    sec('own','Propriétaires',h,items,O.filter(o=>o[4]).length);}}
+ ctxSections(s,D,{row,it,sub,sec});   /* marché locatif, énergie réelle, sols et bruit, voisinage, projets, signaux (02b-contexte.js) */
  S.forEach(x=>{x.f=SEC_FAM[x.id]||0;});S.sort((a,b)=>SEC_ORD.indexOf(a.id)-SEC_ORD.indexOf(b.id));
  return S;
 }

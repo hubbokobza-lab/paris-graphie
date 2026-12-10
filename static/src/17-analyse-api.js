@@ -47,9 +47,10 @@ const strip=x=>String(x).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 function bldRow(b){
  const [lo,la]=bldLonLat(b),r={'Carte':H.nom_carte||'Paris','Commune':GPX?unitName(ARR[b]):'Paris','Arrondissement':GPX?'':ARR[b]?ARR[b]+(ARR[b]===1?'er':'e'):'','Année de construction':AN[b]||'','Hauteur médiane (m)':HM[b]?(HM[b]/10).toFixed(1).replace('.',','):'','Hauteur maximale (m)':HX[b]?(HX[b]/10).toFixed(1).replace('.',','):'','Niveaux':nivOf(b),'Emprise au sol (m²)':Math.round(area[b]),'Surface de plancher estimée (m²)':nf.format(Math.round(SPL(b)*.6/10)*10)+' à '+nf.format(Math.round(SPL(b)*.8/10)*10)};
  if(GPX)delete r['Arrondissement'];
- for(const c of CRIT){if(['neu','yr','arr','per','hm','hx','niv'].includes(c.id))continue;let i;try{i=c.cls(b);}catch(e){continue;}if(i==null||c.lab[i]==null)continue;r[strip(c.name)]=strip(c.lab[i]);}
+ for(const c of CRIT){if(c.cx||['neu','yr','arr','per','hm','hx','niv'].includes(c.id))continue;let i;try{i=c.cls(b);}catch(e){continue;}if(i==null||c.lab[i]==null)continue;r[strip(c.name)]=strip(c.lab[i]);}
  {const v=vacOf(b);if(v.c){r['Suspicion de vacance (sur 5)']=v.c===6?'transformation':(v.sc??v.c);r['Fiabilité de l\'indice (sur 5)']=v.f;r['Motif']=v.why;const o=occOf(b);if(o&&o.ok&&v.c<6)r['Occupation apparente (%)']=Math.round(o.r*100);}}
  const d=r['DPE, étiquette énergie'];if(d&&LOC_BAN[d])r['Location (loi Climat)']=LOC_BAN[d];
+ ctxRow(r,b);
  r['Lien']=location.origin+location.pathname+'?b='+lo.toFixed(6)+','+la.toFixed(6);r['lon']=+lo.toFixed(6);r['lat']=+la.toFixed(6);
  return r;
 }
@@ -127,7 +128,7 @@ function parIdx(){if(!PIDX)PIDX=(async()=>{const de={},M=new Map(),ad={},bd={};
   for(const L of M.values())L.sort((p,q)=>area[q]-area[p]);
   return {de,M,ad,bd};})();return PIDX;}
 async function dumpStreets(i0,i1){   // utilisé par le robot pour publier l'accès statique api/ (lisible par les IA)
- const A=await loadAddr(),out=[],X=await parIdx();
+ await MKTP; const A=await loadAddr(),out=[],X=await parIdx();
  const ligne=async b=>{const r=bldRow(b);delete r['Lien'];await ownInto(r,b);const p=X.de[b],ad=X.ad[b];
   if(ad&&ad.length)r['Adresses du bâtiment']=ad.slice(0,6).join(' ; ');
   if(X.bd[b])r['Identifiant BDNB (groupe de bâtiments)']=X.bd[b];
@@ -146,7 +147,7 @@ function licOf(t,u){const z=(t||'')+' '+(u||'');if(/ODbL|OpenStreetMap/i.test(z)
  if(/opendata\.paris\.fr|apur|Ville de Paris/i.test(z))return 'ODbL 1.0';
  if(/data\.gouv\.fr|ign\.fr|geoportail|insee|DGFiP|IGN|Sirene|Base Adresse|ADEME|CSTB|IDFM|Mobilités|SDES|Ministère|Cerema|État|Loi Climat/i.test(z))return 'Licence Ouverte 2.0 (Etalab)';
  return 'voir la page de la source';}
-function srcAll(){const P=Object.fromEntries(CRIT.filter(c=>!['neu','yr','arr','per'].includes(c.id)).map(c=>[strip(c.name),orgOf(c.id)]).concat([['Année de construction','Apur'],['Hauteur médiane (m)','Apur'],['Hauteur maximale (m)','Apur'],['Emprise au sol (m²)','Apur (calcul)'],['Niveaux','CSTB (BDNB), sinon estimé par la hauteur (Apur)'],['Surface de plancher estimée (m²)','Calcul : emprise × niveaux, moins 20 à 40 %'],['Suspicion de vacance (sur 5)','Déduction (Insee Sirene, permis, Apur)'],['Propriétaire principal','DGFiP (locaux des personnes morales)'],['SIREN du propriétaire','DGFiP (locaux des personnes morales)'],['Location (loi Climat)','Loi Climat et résilience, d\'après l\'étiquette DPE (ADEME)'],['Identifiant BDNB (groupe de bâtiments)','CSTB (BDNB)'],['Parcelle cadastrale','DGFiP (plan cadastral)'],['Contenance de la parcelle (m²)','DGFiP (plan cadastral)'],['Adresses du bâtiment','Base Adresse Nationale']]));
+function srcAll(){const P=Object.fromEntries(Object.entries(CTX_ORG).concat(CRIT.filter(c=>!c.cx&&!['neu','yr','arr','per'].includes(c.id)).map(c=>[strip(c.name),orgOf(c.id)])).concat([['Année de construction','Apur'],['Hauteur médiane (m)','Apur'],['Hauteur maximale (m)','Apur'],['Emprise au sol (m²)','Apur (calcul)'],['Niveaux','CSTB (BDNB), sinon estimé par la hauteur (Apur)'],['Surface de plancher estimée (m²)','Calcul : emprise × niveaux, moins 20 à 40 %'],['Suspicion de vacance (sur 5)','Déduction (Insee Sirene, permis, Apur)'],['Propriétaire principal','DGFiP (locaux des personnes morales)'],['SIREN du propriétaire','DGFiP (locaux des personnes morales)'],['Location (loi Climat)','Loi Climat et résilience, d\'après l\'étiquette DPE (ADEME)'],['Identifiant BDNB (groupe de bâtiments)','CSTB (BDNB)'],['Parcelle cadastrale','DGFiP (plan cadastral)'],['Contenance de la parcelle (m²)','DGFiP (plan cadastral)'],['Adresses du bâtiment','Base Adresse Nationale']]));
  return {methodologie:METH,licences:'Chaque source garde sa licence : ODbL 1.0 (mention de la source et partage à l\'identique de la base dérivée) ou Licence Ouverte 2.0 (mention de la source). La licence indiquée est lue dans le libellé de la source ou déduite du producteur ; elle se vérifie sur la page du jeu de données.',
   sources:Object.keys(SRC).filter(k=>SRC[k][1]).map(k=>({id:k,source:SRC[k][0],url:SRC[k][1],licence:licOf(SRC[k][0],SRC[k][1]),extrait_le:SRCD[k]||null})),
   producteur_par_champ:P,licence_par_champ:Object.fromEntries(Object.entries(P).map(([k,v])=>[k,licOf(v,'')]))};}
@@ -195,7 +196,7 @@ new ResizeObserver(()=>{const first=W===1;resize();if(first)fit();draw();}).obse
 resize();fit();
 setCrit(CRIT[0]);ready=true;
 /* mode avancé : critères et calques spécialisés masqués par défaut (toujours trouvables par la recherche de calques) */
-{const AC=new Set(['occ','vac','reh','sur','ncm','soc','bur','ges','mur','toit','co2','pd','sf','rc','pm','dv','sa','ne','se','cl','arr','rs','ar','dh']);
+{const AC=new Set(['ter','fpv','bo','vest','occ','vac','reh','sur','ncm','soc','bur','ges','mur','toit','co2','pd','sf','rc','pm','dv','sa','ne','se','cl','arr','rs','ar','dh']);
  const AG=new Set(['Hébergement touristique','Culture et cultes','Commerces','Cadastre','Voirie','Archéologie','Îlots de chaleur','PLU : secteurs et réserves','Sous-sol et risques','Mobilité']);
  const AS=new Set(['Ensoleillement','Filtres','Marché (DVF)','Occupants (Sirene)','Sous-sol et fouilles']);
  const cb_=$('#adv');let on=false;try{on=localStorage.getItem('pg_adv')==='1';}catch(e){}

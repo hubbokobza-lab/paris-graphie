@@ -12,6 +12,7 @@ if(GPX){
  /* critères : les sources propres à Paris (CVP, PLU bioclimatique, registre des autorisations, BDCOM, risques et fouilles) sont absentes.
     Un critère dont tous les bâtiments tombent dans la même classe n'a rien à montrer : il est retiré du menu. */
  const SANS=new Set(['cvp','hp','dh','rs','ar','ncm','rc']);
+ await MKTP;   /* loyers et fiscalité (marche.json) : nécessaires pour juger si leurs critères ont quelque chose à montrer */
  const ech=[];for(let i=0;i<4000;i++)ech.push(Math.floor(i*N/4000));
  for(let i=CRIT.length-1;i>=0;i--){const c=CRIT[i];if(c.id==='neu'||c.id==='arr')continue;
   let vide=SANS.has(c.id);if(!vide){try{const k0=c.cls(ech[0]);vide=ech.every(s=>c.cls(s)===k0);}catch(e){vide=true;}}

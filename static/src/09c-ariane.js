@@ -31,13 +31,17 @@ const ZTY=['Non renseigné','Logement collectif','Mixte (logement et activité)'
 const ZUSG=[1,4,2,3,5,0];   /* ordre d'affichage des typologies Apur, « non déterminé » et « non renseigné » en dernier */
 const ZPER=[[0,1850,'avant 1850'],[1850,1915,'1850 à 1914'],[1915,1946,'1915 à 1945'],[1946,1976,'1946 à 1975'],[1976,2001,'1976 à 2000'],[2001,9999,'depuis 2001']];
 /* total de logements : seulement quand la carte donne la part de chaque bâtiment (sinon le total du groupe BDNB, répété, est surestimé) */
-const ZORD=[...(PARTS?['log']:[]),'soc','per','hm','dpe','pro','own','pc','ne'];   /* vacance et occupation des bureaux : trop fragiles à cette échelle */
+const ZORD=[...(PARTS?['log']:[]),'soc','per','hm','dpe','pro','own','pc','ne','nvie','fpv','lref','vest','conso','gsol','bru','rq','pj','bo'];   /* vacance et occupation des bureaux : trop fragiles à cette échelle */
 function zoneStats(S){const R=[],fr1=v=>(Math.round(v*10)/10).toString().replace('.',',');
  let emp=0,sdp=0;for(const s of S){emp+=area[s];sdp+=SDPm(s);}
  R.push(['Bâtiments',nf.format(S.length)],['Emprise bâtie',nf.format(Math.round(emp))+' m²'],['Surface de plancher estimée','≈ '+nf.format(Math.round(sdp/100)*100)+' m²']);
  for(const k of ZORD){const Q=QSTAT[k];if(!Q)continue;let v=null;try{const A=Q.init();for(const s of S)Q.add(A,s);v=Q.val(A);}catch(e){v=null;}
   if(v==null||(!v&&k!=='pc'))continue;
-  R.push([Q.t,Q.yr?String(Math.round(v)):Q.u==='%'?fr1(v)+' %':Q.u===' m'?fr1(v)+' m':nf.format(Math.round(v))]);}
+  R.push([Q.t,Q.yr?String(Math.round(v)):Q.u==='%'?fr1(v)+' %':Q.u===' m'?fr1(v)+' m':Q.d?fr1(v)+Q.u:nf.format(Math.round(v))+(Q.u||'')]);}
+ /* repères de la commune ou de l'arrondissement, quand le périmètre tient dans un seul : loyers d'annonce estimés, taxe foncière */
+ {const a0=S.length?ARR[S[0]]:0,c=a0&&S.every(s=>ARR[s]===a0)?mktCom(S[0]):null,ou=GPX?'commune':'arrondissement';
+  if(c&&c.l&&c.l.a)R.push(['Loyer d\'annonce estimé des appartements ('+ou+')',fr2(c.l.a[0])+' €/m² charges comprises']);
+  if(c&&c.tf)R.push(['Taxe foncière, taux global ('+(GPX?'commune':'Paris')+')',fr2(c.tf[0])+' %']);}
  const per=ZPER.map(()=>0);let nd=0;for(const s of S){const a=AN[s];if(a>1000){nd++;per[ZPER.findIndex(p=>a>=p[0]&&a<p[1])]++;}}
  const dpe=[0,0,0,0,0,0,0];let ne=0;for(const s of S){const d=BD[s];if(d>=1&&d<=7){dpe[d-1]++;ne++;}}
  /* usages : surface de plancher estimée, rangée selon la typologie du bâti de l'Apur */

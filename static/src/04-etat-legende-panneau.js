@@ -70,7 +70,18 @@ const QSTAT={
  own:{t:'Part des immeubles détenus par une société (civile ou commerciale)',u:'%',init:()=>[0,0],add:(A,s)=>{A[1]++;if(OWN[s]===4||OWN[s]===5)A[0]++;},val:A=>A[1]>=20?100*A[0]/A[1]:null},
  pro:{t:'Part des immeubles protégés (PLU ou monument historique)',u:'%',init:()=>[0,0],add:(A,s)=>{A[1]++;if(PF[s]&119)A[0]++;},val:A=>A[1]>=20?100*A[0]/A[1]:null},
  pc:{t:'Permis de construire accordés depuis 5 ans (immeubles concernés)',u:'',init:()=>[0],add:(A,s)=>{if(LPC[s]>=YNOW-5)A[0]++;},val:A=>A[0]},
- ne:{t:'Établissements actifs (Sirene)',u:'',init:()=>[0],add:(A,s)=>{if(SNE[s]<=100)A[0]+=SNE[s];},val:A=>A[0]}
+ ne:{t:'Établissements actifs (Sirene)',u:'',init:()=>[0],add:(A,s)=>{if(SNE[s]<=100)A[0]+=SNE[s];},val:A=>A[0]},
+ /* contexte (02b-contexte.js) : une statistique reste muette tant que la carte ne porte pas le flux */
+ nvie:{t:'Niveau de vie moyen du voisinage (carreaux Insee de 200 m), médiane des immeubles',u:' € par an',init:()=>[],add:(A,s)=>{const v=nvie(s);if(v)A.push(v);},val:A=>A.length>=20?Math.round(med(A)/100)*100:null},
+ fpv:{t:'Ménages pauvres du voisinage (carreaux Insee), médiane des immeubles',u:'%',init:()=>[],add:(A,s)=>{if(FPV&&FPV[s])A.push(FPV[s]-1);},val:A=>A.length>=20?med(A):null},
+ lref:{t:'Loyer de référence médian de l\'encadrement (2 pièces non meublé)',u:' €/m²',d:1,init:()=>[],add:(A,s)=>{const r=loyRef(s);if(r&&r.e&&r.e[2][1])A.push(r.e[2][1][0]);},val:A=>A.length>=20?med(A):null},
+ vest:{t:'Rendement locatif brut indicatif médian des immeubles d\'habitation',u:'%',init:()=>[],add:(A,s)=>{const d=rdtBrut(s);if(d)A.push(d);},val:A=>A.length>=20?med(A):null},
+ conso:{t:'Énergie consommée aux adresses publiées (électricité, gaz, chaleur)',u:' MWh par an',init:()=>[0],add:(A,s)=>{if(EMW)A[0]+=EMW[s];},val:A=>A[0]||null},
+ gsol:{t:'Toitures recevant plus de 900 kWh/m² par an',u:' m²',init:()=>[0],add:(A,s)=>{if(GSB)A[0]+=GSB[s];},val:A=>A[0]||null},
+ bru:{t:'Part des immeubles exposés à 65 dB(A) ou plus (grandes routes et voies ferrées)',u:'%',init:()=>[0,0],add:(A,s)=>{if(!BRR)return;A[1]++;if(Math.max(BRR[s],BRF?BRF[s]:0)>=65)A[0]++;},val:A=>A[1]>=20?100*A[0]/A[1]:null},
+ rq:{t:'Part des immeubles proches d\'un sol pollué, d\'un ancien site industriel ou d\'une installation classée',u:'%',init:()=>[0,0],add:(A,s)=>{if(!RQN)return;A[1]++;if(RQN[s])A[0]++;},val:A=>A[1]>=20?100*A[0]/A[1]:null},
+ pj:{t:'Part des immeubles proches d\'un projet de transport ou d\'aménagement',u:'%',init:()=>[0,0],add:(A,s)=>{if(!PJN)return;A[1]++;if(PJN[s])A[0]++;},val:A=>A[1]>=20?100*A[0]/A[1]:null},
+ bo:{t:'Immeubles dont un propriétaire est visé par une procédure collective (BODACC, 24 mois)',u:'',init:()=>[0],add:(A,s)=>{if(BON&&BON[s])A[0]++;},val:A=>A[0]||null}
 };
 // repères de marché publiés (Immostat via les conseils), saisis à la main avec leur source : à mettre à jour chaque trimestre
 const MARCHE=[
@@ -98,7 +109,7 @@ function miniMap(c,L){const Q=QSTAT[c.id],ZL=zonages();if(!Q||!ZL.length)return;
  const CR=(c.grad?SPEC:(c.col||[]).filter(h=>h&&h!==GRAY)),RAMP=CR.length>=3?CR:['#f7fbff','#c6dbef','#6baed6','#2171b5','#08306b'],colOf=v=>{if(v==null)return '#3a4652';const t=hi>lo?Math.max(0,Math.min(.999,(v-lo)/(hi-lo))):.5;return RAMP[Math.floor(t*RAMP.length)];};
  const g=cv.getContext('2d');g.scale(dpr,dpr);g.lineWidth=.5;g.strokeStyle='rgba(0,0,0,.35)';
  ZZ.forEach((q,i)=>{g.fillStyle=colOf(V[i]);for(const r of q.rings){g.beginPath();r.forEach((p,j)=>j?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.closePath();g.fill();g.stroke();}});
- const fm=v=>v==null?'données insuffisantes':Q.yr?String(Math.round(v)):(Q.u==='%'?(Math.round(v*10)/10).toString().replace('.',','):nf.format(Math.round(Q.u===' m'?v*10:v)/(Q.u===' m'?10:1)))+Q.u;
+ const fm=v=>v==null?'données insuffisantes':Q.yr?String(Math.round(v)):(Q.u==='%'||Q.d?(Math.round(v*10)/10).toString().replace('.',','):nf.format(Math.round(Q.u===' m'?v*10:v)/(Q.u===' m'?10:1)))+Q.u;
  const lg=document.createElement('div');lg.className='k qleg';lg.innerHTML='<span>'+fm(lo)+'</span><i style="background:linear-gradient(90deg,'+RAMP.join(',')+')"></i><span>'+fm(hi)+'</span>';box.appendChild(lg);
  const tp=document.createElement('div');tp.className='k';tp.style.minHeight='1.3em';tp.textContent=ok.length?'Survolez '+Z.un+'.':'Données insuffisantes à cette échelle.';box.appendChild(tp);
  cv.addEventListener('mousemove',e=>{const R=cv.getBoundingClientRect(),x=a+(e.clientX-R.left-ox)/k,y=b+(Hh-(e.clientY-R.top)-oy)/k;

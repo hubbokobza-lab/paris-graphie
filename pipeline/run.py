@@ -10,7 +10,7 @@ from core import *
 from engine import Step, Engine
 import territoire as T
 import step_gp
-import step_base, step_ban, step_urba, step_misc, step_plu, step_usage, step_bdnb, step_cad, step_climat, step_tour, step_transport, step_osm_metro, step_culture, step_bouchaud, step_reseaux, step_stationnement, step_mobilier, step_dvf, step_sirene, step_proprio, step_site, step_sup, step_iris
+import step_base, step_ban, step_urba, step_misc, step_plu, step_usage, step_bdnb, step_cad, step_climat, step_tour, step_transport, step_osm_metro, step_culture, step_bouchaud, step_reseaux, step_stationnement, step_mobilier, step_dvf, step_sirene, step_proprio, step_site, step_sup, step_iris, step_marche, step_contexte
 
 def check(st, prev=None):
     """Garde-fous : on refuse de publier un résultat manifestement incomplet."""
@@ -58,6 +58,19 @@ STEPS = [
     Step('sirene', lambda st, c: step_sirene.run(st, c['ban']), 25, dates=['sir'], streams=SIR, force=_sirene_absente, label='Sirene (comptages)'),
     Step('proprio', lambda st, c: step_proprio.run(st), 90, version=2, dates=['own'], streams={'own': 'B', 'own_n': 'H'}, arr={'o': 'b', 'oan': 'g'},
          force=lambda st: 'own' not in st.S, label='Propriétaires personnes morales'),
+    # contexte de l'immeuble : marché, fiscalité, énergie, risques, bruit, revenus, projets, solaire, signaux (mêmes étapes sur les quatre cartes)
+    Step('marche', lambda st, c: step_marche.run(st), 30, dates=['loy', 'fisc', 'cl'], streams={'lz': 'B'},
+         files=['marche.json', 'ov_loyc.json'] + (['ov_enc.json'] if T.CODE in step_marche.TERR else []) + ([] if T.PARIS else ['ov_txf.json']), label='Loyers de référence et fiscalité locale'),
+    Step('energie', lambda st, c: step_contexte.energie(st), 90, dates=['ener'], streams={'e_mwh': 'I'}, arr={'e': 'b'}, label='Consommations d\'énergie à l\'adresse (SDES)'),
+    Step('risques', lambda st, c: step_contexte.risques(st), 30, dates=['geor'], streams={'rq': 'B', 'rga': 'B'}, arr={'r': 'b'},
+         files=['ov_casias.json', 'ov_ssp.json', 'ov_icpe.json'] + ([] if T.PARIS else ['ov_arg.json']), label='Sols pollués, installations classées, argiles (Géorisques)'),
+    Step('bruit', lambda st, c: step_contexte.bruit(st), 180, dates=['bruit'], streams={'br_r': 'B', 'br_f': 'B'}, files=['ov_brr.json', 'ov_brf.json'], label='Cartes de bruit des grandes infrastructures (État)'),
+    Step('insee', lambda st, c: step_contexte.insee(st), 365, dates=['filo'], streams={'f_nv': 'H', 'f_ind': 'H', 'f_pv': 'B', 'f_ls': 'B', 'f_pr': 'B', 'f_est': 'B'}, files=['ov_filo.json'],
+         label='Revenus et population au carreau de 200 m (Insee)'),
+    Step('projets', lambda st, c: step_contexte.projets(st), 30, dates=['proj', 'ops'], streams={'pj': 'B'}, arr={'pj': 'b'}, files=['ov_pjl.json', 'ov_pja.json', 'ov_ops.json'],
+         label='Projets de transport et opérations d\'aménagement'),
+    Step('solaire', lambda st, c: step_contexte.solaire(st), 365, dates=['gsol'], streams={'gs_m': 'H', 'gs_b': 'H', 'gs_t': 'H'}, label='Gisement solaire des toitures (Apur)'),
+    Step('signaux', lambda st, c: step_contexte.signaux(st), 7, dates=['bodacc'], streams={'bo_n': 'B'}, arr={'bo': 'b'}, label='Procédures collectives des propriétaires (BODACC)'),
     Step('osm', lambda st, c: step_osm_metro.run(st), 'full', dates=['osmm'], files=['ov_osmm.json', 'ov_osms.json'], label='Métro (OpenStreetMap)'),
     Step('culture', lambda st, c: step_culture.run(st, c['done']), 'full', files=['ov_cult.json', 'ov_culte.json', 'cult.json', 'culte.json'], label='Lieux culturels et de culte'),
     Step('sup', lambda st, c: step_sup.run(st), 30, dates=['sup'], files=['ov_sup.json'], label='Servitudes d\'utilité publique (Géoportail de l\'urbanisme)'),
