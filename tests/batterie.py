@@ -87,6 +87,10 @@ with sync_playwright() as p:
  ok(fp.evaluate("!!document.querySelector('#lourdb')&&!document.querySelector('.coupe svg')"),'fiche HTML : ouverte sans la frise ni les coupes')
  fp.click('#lourdb');fp.wait_for_selector('.coupe svg',timeout=300000);ok(fp.evaluate("document.querySelectorAll('.frise img').length")>0,'fiche HTML : frise et coupes calculées à la demande')
  fp.fill('#f-pm2','10000');fp.fill('#f-loy','25');fp.dispatch_event('#f-loy','change');ok(fp.evaluate("document.querySelectorAll('#res div').length")==4,'fiche HTML : simulation de rendement')
+ ok(fp.evaluate("(()=>{const r=[...document.querySelectorAll('#obl tbody tr:not(.og)')];return r.length>0&&r.every(x=>x.querySelector('a[href^=\"https://\"]'));})()"),'fiche HTML : obligations et taxes, une source par ligne')
+ fp.fill('#f-usage','Tertiaire');fp.dispatch_event('#f-usage','change');fp.fill('#f-surf','2000');fp.dispatch_event('#f-surf','change')
+ ok(fp.evaluate("!document.querySelector('#ener').hidden&&!document.querySelector('.ch[data-id=tsb]').hidden"),'fiche HTML : taxe sur les bureaux et énergie affichées pour un immeuble tertiaire')
+ fp.fill('#f-eref','400000');fp.dispatch_event('#f-eref','change');fp.fill('#f-eel','300000');fp.dispatch_event('#f-eel','change');ok(fp.evaluate("document.querySelectorAll('#etab tbody tr').length")==3,'fiche HTML : trajectoire énergie 2030, 2040, 2050')
  fp.close()
  pg.click('#cx') if pg.is_visible('#cx') else None
  # plan : DXF puis PDF
