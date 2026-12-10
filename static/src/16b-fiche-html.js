@@ -39,7 +39,7 @@ async function fichePayload(msg,lourd){
   calc:{lon:lo,lat:la,com:unitName(ARR[s])||'',an:AN[s]||0,niv:nivOf(s),nivFF:!!nivFF(s),usage:(B&&B[2])||'',
    sdp:SS.reduce((a,t)=>a+SDPm(t),0),sdp0:SS.reduce((a,t)=>a+Math.round(SPL(t)*.6),0),sdp1:SS.reduce((a,t)=>a+Math.round(SPL(t)*.8),0),nb:SS.length,
    nlog:SS.reduce((a,t)=>a+(BLP[t]||0),0),pm2:pmS!=null?PM[pmS]:0,dvfN:SS.reduce((a,t)=>a+(DN[t]||0),0),
-   struct:Object.assign(ficheStruct(SS),{toit:TOIT})}};
+   struct:Object.assign(ficheStruct(SS),{toit:TOIT,sol:(()=>{try{const t=performance.now(),r=ficheSoleil(SS);r.ms=Math.round(performance.now()-t);return r;}catch(e){console.warn(e);return null;}})()})}};
 }
 let FICHE_RUN=false;
 /* same=false : nouvel onglet ouvert dans le geste du clic ; same=true (lien de fiche ouvert à froid) : la fiche remplace la carte dans l'onglet */
@@ -91,3 +91,21 @@ async function ficheToit(SS){const own=new Set(SS);let x0=1e9,y0=1e9,x1=-1e9,y1=
   const z=Z[k],gx=(Z[k+1]-Z[k-1])/(2*pas),gy=(Z[k+W]-Z[k-W])/(2*pas),g=Math.hypot(gx,gy);if(!(z>-500)||!(g<2.15))continue;
   n++;sf+=Math.sqrt(1+g*g);if(g<.09)plat++;}
  return n>=40?{k:Math.round(sf/n*100)/100,plat:Math.round(plat/n*100),n,part:Math.round(n/Math.max(1,tot)*100)}:null;}
+
+/* soleil direct sur les façades libres pendant la saison de chauffe (octobre à avril), avec et sans les masques des bâtiments voisins.
+   Pour chaque façade : trois points (bas, milieu, haut), horizon relevé tous les 5° jusqu'à 300 m d'après les hauteurs maximales des bâtiments ;
+   soleil calculé le 21 de chaque mois, toutes les demi-heures ; éclairement direct par ciel clair (1353 × 0,7^(masse d'air^0,678)) projeté sur la façade.
+   Le bâtiment lui-même, les arbres et le relief ne font pas masque. Résultat par orientation : surface, heures de soleil et kWh/m² par ciel clair. */
+function ficheSoleil(SS){const own=new Set(SS),E=facEdges(SS,own).filter(e=>e.L>=2),R=Math.PI/180,phi=H.lat0*R,FR=[1/6,.5,5/6];
+ const O=[0,1,2,3].map(()=>({a:0,h0:0,h1:0,e0:0,e1:0})),NIV=[0,0,0],NIV0=[0,0,0],MO=[[10,-10.5,31],[11,-19.8,30],[12,-23.4,31],[1,-20,31],[2,-10.8,28],[3,0,31],[4,11.6,30]];
+ const SUN=[];for(const m of MO){const d=m[1]*R;for(let t=5;t<=19;t+=.5){const ha=(t-12)*15*R,sa=Math.sin(phi)*Math.sin(d)+Math.cos(phi)*Math.cos(d)*Math.cos(ha),al=Math.asin(sa);if(al<2*R)continue;
+   const az=(Math.atan2(Math.sin(ha),Math.cos(ha)*Math.sin(phi)-Math.tan(d)*Math.cos(phi))/R+180+360)%360;SUN.push({al,az,w:m[2]*.5,I:1.353*Math.pow(.7,Math.pow(1/sa,.678))});}}
+ for(const e of E){const b=pick(e.mx-e.nx*.6,e.my-e.ny*.6);if(b<0||!own.has(b))continue;const hb=HX[b]/10,z0=ZG[b]/10,azn=(Math.atan2(e.nx,e.ny)/R+360)%360,q=Math.round(azn/90)%4,ar=e.L*hb;
+  const HOR=new Map();for(let k=0;k<72;k++){const az=k*5;let da=Math.abs(az-azn)%360;if(da>180)da=360-da;if(da>=88)continue;const dx=Math.sin(az*R),dy=Math.cos(az*R),mx=[0,0,0];
+   for(let d=2;d<=300;d+=d<60?2:4){const o=pick(e.mx+e.nx*.4+dx*d,e.my+e.ny*.4+dy*d);if(o<0||own.has(o))continue;const top=(ZG[o]+HX[o])/10;for(let i=0;i<3;i++){const t=(top-(z0+hb*FR[i]))/d;if(t>mx[i])mx[i]=t;}}
+   HOR.set(k,mx);}
+  let h0=0,e0=0;const h1=[0,0,0],e1=[0,0,0];
+  for(const u of SUN){let da=Math.abs(u.az-azn)%360;if(da>180)da=360-da;if(da>=88)continue;const ci=Math.cos(u.al)*Math.cos(da*R);if(ci<=0)continue;
+   const mx=HOR.get(Math.round(u.az/5)%72);h0+=u.w;e0+=u.w*u.I*ci;if(!mx)continue;const ta=Math.tan(u.al);for(let i=0;i<3;i++)if(ta>mx[i]){h1[i]+=u.w;e1[i]+=u.w*u.I*ci;}}
+  const o=O[q];o.a+=ar;o.h0+=ar*h0;o.e0+=ar*e0;o.h1+=ar*(h1[0]+h1[1]+h1[2])/3;o.e1+=ar*(e1[0]+e1[1]+e1[2])/3;for(let i=0;i<3;i++){NIV[i]+=ar*e1[i];NIV0[i]+=ar*e0;}}
+ return {o:O.map(x=>x.a?{a:Math.round(x.a),h0:Math.round(x.h0/x.a),h1:Math.round(x.h1/x.a),e0:Math.round(x.e0/x.a),e1:Math.round(x.e1/x.a)}:null),niv:NIV.map((v,i)=>NIV0[i]?Math.round(v/NIV0[i]*100):null)};}
