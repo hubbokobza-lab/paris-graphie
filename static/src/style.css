@@ -410,3 +410,4 @@ footer #ftb button[hidden]{display:none}
 #card table.tctx{border-collapse:collapse;width:100%;font-size:var(--fs-xs);margin:2px 0 6px}#card .tctx th,#card .tctx td{text-align:left;padding:2px 6px 2px 0;font-weight:400;vertical-align:top}#card .tctx th{color:var(--ink2)}#card .tctx td b{font-weight:600}#card .tctx td span{display:block}
 #cmpw .cmpsv{margin:8px 0;padding:8px 10px;border:1px solid var(--line,#d8d2c4);border-radius:6px;font-size:var(--fs-s,13px)}#cmpw .cmpsv ul{margin:3px 0 6px 18px;padding:0}#cmpw .cmpsv li{margin:1px 0}
 #card .covl{display:flex;gap:6px;align-items:flex-start;margin:2px 0 6px;cursor:pointer}#card .covl input{margin-top:2px}
+#card .facf{margin:4px 0 6px}#card .facf img{display:block;width:100%;height:auto;border-radius:4px;background:var(--soft)}#card .facf figcaption{margin-top:5px}

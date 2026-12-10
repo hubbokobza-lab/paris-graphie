@@ -109,7 +109,7 @@ mh:'Apur',pp:'Apur',sup:'Géoportail de l\'urbanisme',courbe:'IGN',lcz:'Cerema',
 const orgOf=id=>ORG[id]||(/^at[m0-9]/.test(id)?'Michel Huard, Atlas historique de Paris':'Ville de Paris'),orgHtml=id=>'<small class="org">'+orgOf(id)+'</small>';
 /* deux familles : l'ouvrage (ce qui est construit, dure et se mesure) puis l'usage et le droit (ce qui relève du papier) */
 const FAM=['',"L'ouvrage","L'usage et le droit"];
-const SEC_ORD=['id','bati','ener','conso','hist','sol','env','usage','own','sig','aut','pat','vue','plu','prj','ctx','sir','mar','dvf'];
+const SEC_ORD=['id','rue','bati','ener','conso','hist','sol','env','usage','own','sig','aut','pat','vue','plu','prj','ctx','sir','mar','dvf'];
 const SEC_FAM={vue:2,conso:1,env:1,sig:2,prj:2,ctx:2,mar:2,bati:1,ener:1,hist:1,sol:1,usage:2,own:2,aut:2,pat:2,plu:2,sir:2,dvf:2};
 /* PUB : version publique (true sur le site publié, fixé par step_site) ; sans noms Sirene */
 const PUB=false;

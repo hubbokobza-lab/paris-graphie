@@ -281,7 +281,7 @@ function cardModel(s,c){
     items.push(it('Propriétaire : '+t+(o[2]?' (SIREN '+o[2]+')':''),'own',u));}
    h+='<div class="k" style="margin-top:4px">Personnes morales propriétaires au 1er janvier '+(D.oan||'')+' (DGFiP). Les particuliers n\'y figurent pas. Aucune adresse électronique ni téléphone n\'est publié : la fiche entreprise donne le siège et les dirigeants.</div>';
    sec('own','Propriétaires',h,items,O.filter(o=>o[4]).length);}}
- covSection(s,sec);   /* vues sur les repères de la ville (09d-covisibilite.js) */
+ facSection(s,sec); covSection(s,sec);   /* vues sur les repères de la ville (09d-covisibilite.js) */
  ctxSections(s,D,{row,it,sub,sec});   /* marché locatif, énergie réelle, sols et bruit, voisinage, projets, signaux (02b-contexte.js) */
  S.forEach(x=>{x.f=SEC_FAM[x.id]||0;});S.sort((a,b)=>SEC_ORD.indexOf(a.id)-SEC_ORD.indexOf(b.id));
  return S;
@@ -327,5 +327,5 @@ async function showCardB(s,pin,o={}){const ct=++CTOK;
  out+=M.map((x,i)=>(x.f&&x.f!==(M[i-1]||{}).f?'<div class="ffam">'+FAM[x.f]+'</div>':'')+'<details class="fsec" data-id="'+x.id+'"'+(SEC_OPEN.has(x.id)?' open':'')+'><summary><span class="chev"></span>'+esc(x.h)+(x.n?'<span class="gn">'+nf.format(x.n)+'</span>':'')+'</summary><div class="fbody">'+x.html+'</div></details>').join('');
  body(out);
  cb.querySelectorAll('details.fsec').forEach(d=>d.addEventListener('toggle',()=>{d.open?SEC_OPEN.add(d.dataset.id):SEC_OPEN.delete(d.dataset.id);}));
- covBind(cb,s);
+ covBind(cb,s);facBind(cb,s);
 }
