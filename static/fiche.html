@@ -225,7 +225,7 @@ else essai().then(function(ok){if(!ok){$('attm').textContent='Ouverture de la ca
 var CLE='pg-fiche-h:'+KEY,V={},OPT={},CHG=false;
 /* sections masquées par l'utilisateur : préférence gardée pour toutes les fiches de ce navigateur, et reprise dans le lien partagé */
 var SOFF=[];try{var so=JSON.parse(localStorage.getItem('pg-fiche-sections')||'[]');if(Array.isArray(so))SOFF=so;}catch(e){}
-var SECS=[['parc','La parcelle en bref'],['imm','L\'immeuble en bref'],['regl','Cadre réglementaire'],['hist','Histoire de la parcelle'],['reg','Registres'],['obl','Obligations et taxes'],['rend','Rendement locatif'],['ener','Énergie et carbone'],['coup','Coupes sur rue'],['dos','Dossier détaillé'],['src','Sources'],['fin','Contact']];
+var SECS=[['parc','La parcelle en bref'],['imm','L\'immeuble en bref'],['regl','Cadre réglementaire'],['hist','Histoire de la parcelle'],['reg','Registres'],['obl','Obligations et taxes'],['rend','Rendement locatif'],['trav','Travaux : trois hypothèses'],['ener','Énergie et carbone'],['coup','Coupes sur rue'],['dos','Dossier détaillé'],['src','Sources'],['fin','Contact']];
 function rendSec(){var D=$('doc'),h='';SECS.forEach(function(s){var L=D.querySelectorAll('.pg[data-s="'+s[0]+'"]'),off=SOFF.indexOf(s[0])>=0;if(!L.length||(s[0]==='ener'&&L[0].hidden))return;
   for(var i=0;i<L.length;i++)L[i].classList.toggle('off',off);h+='<label><input type="checkbox" data-sec="'+s[0]+'"'+(off?'':' checked')+'>'+esc(s[1])+'</label>';});
  if(SECH!==h){$('secl').innerHTML=h+'<p>Les sections décochées disparaissent de la fiche et de son PDF. Le choix est gardé pour les prochaines fiches.</p>';SECH=h;}
@@ -433,6 +433,7 @@ function rendre(){
   +'<div class="enc">Simulation à partir de vos hypothèses, avant impôt : ce n\'est pas un conseil d\'investissement. Les valeurs de départ sont des sources ou des estimations, signalées une à une ; les champs vides sont à saisir.</div>'
   +'<div class="calc"><div class="col" id="saisie"></div><div class="col"><div class="res" id="res"></div><div id="alerte"></div><h3 id="fluxh">Flux de trésorerie par année</h3><div id="graf"></div><div class="tabw"><table id="tabflux"></table></div></div></div></section>';
  /* 7 bis. énergie et carbone : affichée seulement pour un immeuble tertiaire probablement assujetti (rendEner) */
+ o+='<section class="pg long saut" id="trav" data-s="trav" hidden><p class="kick">Simulation · travaux</p><h2>Rénover, réhabiliter ou reconstruire<span>quantités de structure estimées et seuils de l\'immeuble neuf au sens de la TVA</span></h2><div id="tvq"></div><div id="tvs"></div><div class="res" id="tvr" style="margin-top:14px"></div><div id="tvn"></div></section>';
  o+='<section class="pg long saut" id="ener" data-s="ener" hidden><p class="kick">Simulation · immeuble tertiaire</p><h2>Énergie et carbone<span>où en est l\'immeuble face au dispositif Éco Énergie Tertiaire</span></h2>'
   +'<div class="enc" id="enerpq"></div><div class="calc"><div class="col" id="esaisie"></div><div class="col"><div class="res" id="eres"></div><div id="ealerte"></div><div id="egraf"></div><div class="tabw"><table id="etab"></table></div></div></div>'
   +'<p class="k">Objectifs en valeur relative : −40 % en 2030, −50 % en 2040, −60 % en 2050 par rapport à l\'année de référence (<a href="'+EET_URL+'" target="_blank" rel="noopener">service-public.gouv.fr ↗</a>). L\'objectif peut aussi être atteint en valeur absolue : les seuils par catégorie d\'activité figurent en annexe de l\'<a href="'+A2020_URL+'" target="_blank" rel="noopener">arrêté du 10 avril 2020 modifié ↗</a> et ne sont pas repris ici. Carbone : consommations × facteurs d\'émission de ce même arrêté (annexe VII) : électricité 0,064, gaz de réseau 0,227, fioul domestique 0,324 kg CO₂ par kWh ; valeurs à vérifier dans le texte en vigueur. Simulation à partir de vos saisies : elle ne remplace pas la déclaration sur OPERAT.</p></section>';
@@ -466,7 +467,7 @@ function rendre(){
  o+='<section class="pg fin" data-s="fin"><p class="kick">Bouchaud Architectes</p><h2>Un projet sur cet immeuble ?<br>Parlons-en.</h2><p>Réhabilitation, restructuration, changement d\'usage : nos architectes regardent avec vous ce que cet immeuble peut devenir.</p>'
   +(web(P.cta)?'<a class="cta" href="'+esc(P.cta)+'" target="_blank" rel="noopener">Demandez-nous une étude →</a>':'')+'<p style="font-size:12px">Retrouver cet immeuble sur la carte : <a href="'+esc(web(P.siteUrl))+'">paris-graphie.bouchaudarchitectes.com</a><br><a href="https://www.bouchaudarchitectes.com/">bouchaudarchitectes.com</a> · Agence d\'architecture fondée en 2007, Paris</p>'+pied+'</section>';
  $('doc').innerHTML=o;$('att').hidden=true;$('doc').hidden=false;$('barre').hidden=false;
- SECH='';rendSaisie();tuiles();rendRes();rendObl();rendEner();rendSec();loyers();}
+ SECH='';rendSaisie();tuiles();rendRes();rendObl();rendEner();rendTrav();rendSec();loyers();}
 
 /* ---------- obligations et taxes probables ----------
    Une ligne par dispositif, affichée selon l'usage, l'année, la commune : la raison pour laquelle l'immeuble est sans doute concerné,
@@ -524,6 +525,45 @@ function rendEner(){var E=$('ener'),S=num('surf')||0,ok=tert()&&S>=1000;E.hidden
  G.innerHTML=s+'</svg>';
  B.innerHTML='<thead><tr><th>Échéance</th><th class="n">Objectif relatif</th><th class="n">Plafond de consommation</th><th class="n">Par m² estimé</th>'+(a?'<th class="n">Reste à économiser</th>':'')+'</tr></thead><tbody>'+J.map(function(j){var p=ref*j[1],d=tot-p;
   return '<tr><td>'+j[0]+'</td><td class="n">−'+Math.round((1-j[1])*100)+' %</td><td class="n">'+kwh(p)+'</td><td class="n">'+nf0.format(Math.round(p/S))+' kWh/m²</td>'+(a?'<td class="n'+(d>0?' neg':'')+'">'+(d>0?kwh(d):'atteint')+'</td>':'')+'</tr>';}).join('')+'</tbody>';}
+/* ---------- travaux : quantités de structure et seuils de l'immeuble neuf (article 257, I, 2, 2° du CGI ; BOI-TVA-IMM-10-10-10-20, § 130 à 280) ----------
+   Un immeuble existant est rendu à l'état neuf quand les travaux refont la majorité des fondations, OU la majorité des éléments hors fondations
+   qui déterminent la résistance et la rigidité de l'ouvrage, OU la majorité de la consistance des façades hors ravalement, OU les deux tiers de
+   CHACUN des six lots de second œuvre. Le rapport se mesure par un critère physique (surface, linéaire, volume) ou en valeur (§ 260-270) :
+   ici en surface. Les quantités viennent du contour du bâtiment, de sa hauteur et de ses niveaux ; les refends sont déduits de l'époque. */
+var TV_URL='https://bofip.impots.gouv.fr/doctrine/BOI-TVA-IMM-10-10-10-20';
+var TV_SO=[['pnp','Planchers non porteurs'],['hui','Huisseries extérieures'],['clo','Cloisons intérieures'],['san','Sanitaires et plomberie'],['ele','Installations électriques'],['chf','Chauffage']];
+var TV_PRE={reno:{fon:0,mur:0,pla:0,toi:0,fac:0,so:50},rehab:{fon:0,mur:20,pla:30,toi:50,fac:20,so:100},demo:{fon:100,mur:100,pla:100,toi:100,fac:100,so:100}};
+function tvg(id,d){var v=V['tv_'+id];return v==null||isNaN(v)?d:+v;}
+function tvRef(S,an){/* refends, en mètres par niveau : hypothèse selon l'époque et l'épaisseur moyenne du bâtiment */
+ var lon=S.ep>0?S.emp/S.ep:0;
+ if(an&&an>=1946&&an<=1975)return {l:Math.round(S.emp/5.5),t:'refends transversaux en béton tous les 5,5 m environ (construction de 1946 à 1975)'};
+ if(an&&an>1975)return {l:Math.round(S.emp*0.03),t:'noyaux et quelques voiles, structure en poteaux et poutres supposée (construction d\'après 1975)'};
+ return {l:Math.round((S.ep>9?lon:0)+8*Math.max(1,Math.round(lon/25))),t:(S.ep>9?'un refend longitudinal, le bâtiment faisant plus de 9 m d\'épaisseur, et ':'')+'les murs de cage d\'escalier (maçonnerie d\'avant 1946'+(an?'':', époque supposée')+')'};}
+function rendTrav(){var T=$('trav'),S=P.calc&&P.calc.struct;if(!T)return;T.hidden=!(S&&S.per&&S.emp);if(T.hidden)return;
+ var an=+val('annee')||P.calc.an||0,niv=Math.max(1,+val('niv')||P.calc.niv||1),h=S.h||niv*3,R=tvRef(S,an),ss=tvg('ss',1),lr=tvg('lr',R.l),kt=tvg('kt',an&&an>=1946?1:1.25);
+ var q={fac:S.lib*h,mit:(S.per-S.lib)*h,ref:lr*h,pla:S.emp*(niv-1+(ss>0?1:0))+S.emp*Math.max(0,ss-1),toi:S.emp*kt},mur=q.fac+q.mit+q.ref,str=mur+q.pla+q.toi;
+ if(!$('tvq').firstChild){
+  $('tvq').innerHTML='<div class="tabw"><table class="obl" id="tvt"></table></div><p class="orig" style="margin-top:6px">Niveaux de sous-sol <input type="number" id="tv_ss" min="0" max="6" step="1" style="width:60px"> · refends par niveau <input type="number" id="tv_lr" min="0" step="1" style="width:80px"> m · surface de toiture ÷ emprise <input type="number" id="tv_kt" min="1" max="2" step="0.05" style="width:70px"></p>';
+  var sl=function(id,l){return '<label style="display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) 54px;gap:10px;align-items:center;font-size:13px;margin:3px 0"><span>'+l+'</span><input type="range" min="0" max="100" step="5" id="tv_'+id+'"><b id="tvv_'+id+'" style="text-align:right"></b></label>';};
+  $('tvs').innerHTML='<p class="orig" style="margin:14px 0 6px"><button type="button" data-tv="reno">Rénovation</button> <button type="button" data-tv="rehab">Réhabilitation lourde</button> <button type="button" data-tv="demo">Démolition-reconstruction</button> <span>trois points de départ, à ajuster : part de chaque ouvrage refaite à neuf</span></p>'
+   +sl('fon','Fondations')+sl('mur','Murs porteurs, refends, pignons')+sl('pla','Planchers porteurs')+sl('toi','Charpente ou toiture-terrasse')+sl('fac','Façades déposées et refaites')+TV_SO.map(function(x){return sl(x[0],x[1]);}).join('');}
+ var g=function(id){return tvg(id,TV_PRE.reno[id]!=null?TV_PRE.reno[id]:TV_PRE.reno.so);},ids=['fon','mur','pla','toi','fac'].concat(TV_SO.map(function(x){return x[0];}));
+ ids.forEach(function(id){var e=$('tv_'+id);if(e&&document.activeElement!==e)e.value=g(id);$('tvv_'+id).textContent=g(id)+' %';});
+ [['ss',ss],['lr',lr],['kt',kt]].forEach(function(x){var e=$('tv_'+x[0]);if(e&&document.activeElement!==e)e.value=x[1];});
+ var m2=function(v){return nf0.format(Math.round(v/10)*10)+' m²';},row=function(a,b,c){return '<tr><td>'+a+'</td><td class="n">'+b+'</td><td>'+c+'</td></tr>';};
+ $('tvt').innerHTML='<thead><tr><th>Ouvrage existant</th><th class="n">Quantité estimée</th><th>Calcul</th></tr></thead><tbody>'
+  +row('Façades sur rue et sur cour',m2(q.fac),nf0.format(S.lib)+' m de contour libre × '+nf1.format(h)+' m de hauteur médiane, baies comprises')
+  +row('Murs mitoyens et pignons',m2(q.mit),nf0.format(S.per-S.lib)+' m de contour accolé à un autre bâtiment × '+nf1.format(h)+' m')
+  +row('Refends',m2(q.ref),nf0.format(lr)+' m par niveau × '+nf1.format(h)+' m : '+(V.tv_lr!=null?'saisi par vous':'hypothèse, '+esc(R.t)))
+  +row('Planchers porteurs',m2(q.pla),nf0.format(S.emp)+' m² d\'emprise × '+(niv-1+(ss>0?1:0)+Math.max(0,ss-1))+' planchers ('+niv+' niveaux, '+ss+' sous-sol'+(ss>1?'s':'')+' ; le sol du dernier sous-sol, ou du rez-de-chaussée sans sous-sol, n\'est pas un plancher)')
+  +row('Toiture',m2(q.toi),'emprise × '+String(kt).replace('.',',')+' : hypothèse (pente supposée d\'après l\'époque), à remplacer par un relevé')+'</tbody>';
+ /* composantes : rapport des éléments neufs au total, en surface */
+ var rs=str?(mur*g('mur')+q.pla*g('pla')+q.toi*g('toi'))/str:0,so=TV_SO.map(function(x){return g(x[0]);}),soMin=Math.min.apply(null,so),C=[['Fondations',g('fon'),50,g('fon')>50],['Structure hors fondations',rs,50,rs>50],['Façades',g('fac'),50,g('fac')>50],['Second œuvre : le lot le moins refait',soMin,66.7,soMin>=66.7]],neuf=C.filter(function(c){return c[3];});
+ var tu=function(v,l,s,neg){return '<div><b'+(neg?' class="neg"':'')+'>'+v+'</b><span>'+l+'</span><em>'+s+'</em></div>';};
+ $('tvr').innerHTML=tu(neuf.length?'Immeuble neuf':'Travaux sur existant','au sens de la TVA',neuf.length?'seuil franchi : '+neuf.map(function(c){return c[0].toLowerCase();}).join(', '):'aucun des quatre seuils n\'est franchi',neuf.length>0)
+  +C.map(function(c){return tu(nf0.format(c[1])+' %',c[0],c[2]===50?'seuil : plus de 50 %':'seuil : deux tiers de chacun des six lots',c[3]);}).join('')
+  +(rs<=50&&g('fac')<=50?tu(m2(Math.max(0,(.5*str-(mur*g('mur')+q.pla*g('pla')+q.toi*g('toi'))/100))),'Structure encore démolissable','avant le seuil de 50 %, en surface de murs, planchers et toiture')+tu(m2(Math.max(0,q.fac*(.5-g('fac')/100))),'Façade encore déposable','avant le seuil de 50 %'):'');
+ $('tvn').innerHTML='<p class="orig" style="margin-top:12px">Règle : un immeuble existant est rendu à l\'état neuf quand les travaux refont la majorité des fondations, ou la majorité des éléments porteurs hors fondations, ou la majorité de la consistance des façades hors ravalement, ou les deux tiers de chacun des six lots de second œuvre ; une seule composante suffit. <a href="'+TV_URL+'" target="_blank" rel="noopener">BOFiP, BOI-TVA-IMM-10-10-10-20, § 130 à 280</a>. Le rapport se mesure ici en surface ; l\'administration admet aussi le linéaire, le volume ou la valeur des travaux, et c\'est au maître d\'ouvrage de justifier sa méthode. Conséquences à faire confirmer par un conseil : taux de TVA des travaux, régime de la revente, taxe d\'aménagement sur les surfaces reconstruites.</p><p class="manque" style="margin-top:8px">Quantités estimées depuis le contour, la hauteur et les niveaux du bâtiment : ni relevé, ni diagnostic de structure. Les refends, les sous-sols et la toiture sont des hypothèses à corriger ci-dessus. Les règles d\'urbanisme sur la démolition (PLU, protections patrimoniales) ne sont pas évaluées ici.</p>';}
 /* tuiles « en bref » : les mêmes que le PDF ; l'année et les niveaux suivent les corrections de l'utilisateur */
 function tuiles(){var AN=kv('Année de construction'),NV=kv('Niveaux'),HM=kv('Hauteur médiane / maximale'),EM=kv('Emprise au sol'),ZO=kv('Zone du PLU'),PE=kv('Périmètres'),T=[];
  var an=val('annee'),nv=val('niv'),usg=String(val('usage')||'').toLowerCase(),typ=!usg?'':/tertiaire|bureau/.test(usg)?'tertiaire':/r[ée]siden|logement/.test(usg)?'de logements':/mixte/.test(usg)?'mixte':'';
@@ -539,12 +579,13 @@ function tuiles(){var AN=kv('Année de construction'),NV=kv('Niveaux'),HM=kv('Ha
  var pp=PE?PE.v.split(';').map(function(x){return x.trim();}):[],pm=pp.filter(function(x){return /monument/i.test(x);})[0]||pp.filter(function(x){return /site/i.test(x);})[0]||pp[0];
  tile(PE?'Protégé':'Aucune',PE?pm:'Protection patrimoniale',PE||{});
  $('tuiles').innerHTML=T.slice(0,8).map(function(t){return '<div><b'+(t.v.length>9?' class="lg"':'')+'>'+esc(t.v)+'</b><span>'+esc(t.l)+'</span>'+(t.moi?'<span class="pil moi" style="align-self:flex-start">Saisi par vous</span>':srcA(t.s,t.u))+'</div>';}).join('');}
-function tout(){rendSaisie();tuiles();rendRes();rendObl();rendEner();rendSec();}
+function tout(){rendSaisie();tuiles();rendRes();rendObl();rendEner();rendTrav();rendSec();}
 document.addEventListener('change',function(e){var t=e.target;if(!P)return;
  if(t.dataset&&t.dataset.sec){var i=SOFF.indexOf(t.dataset.sec);if(t.checked){if(i>=0)SOFF.splice(i,1);}else if(i<0)SOFF.push(t.dataset.sec);try{localStorage.setItem('pg-fiche-sections',JSON.stringify(SOFF));}catch(e){}rendSec();return;}
  if(t.id==='o-pi'){OPT.pi=t.value?+t.value:0;}else if(t.id==='o-ep'){OPT.ep=t.value;}else if(t.id==='o-me'){OPT.me=t.value;}else if(t.id==='o-nv'){OPT.nv=+t.value;}
  else if(t.closest&&t.closest('.ch')){lit(t);}else return;garde();tout();});
-document.addEventListener('input',function(e){var t=e.target;if(P&&t.closest&&t.closest('#saisie .ch,#esaisie .ch')&&t.type==='number'){lit(t);rendRes();rendEner();}});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tv]');if(!b||!P)return;var p=TV_PRE[b.dataset.tv];['fon','mur','pla','toi','fac'].forEach(function(k){V['tv_'+k]=p[k];});TV_SO.forEach(function(x){V['tv_'+x[0]]=p.so;});CHG=true;garde();rendTrav();});
+document.addEventListener('input',function(e){var t=e.target;if(P&&t.id&&t.id.indexOf('tv_')===0){var v=t.value===''?null:+String(t.value).replace(',','.');if(v==null||isNaN(v))delete V[t.id];else V[t.id]=v;CHG=true;garde();rendTrav();return;}if(P&&t.closest&&t.closest('#saisie .ch,#esaisie .ch')&&t.type==='number'){lit(t);rendRes();rendEner();}});
 document.addEventListener('click',function(e){var t=e.target;if(!P)return;
  if($('secm').open&&!(t.closest&&t.closest('#secm')))$('secm').open=false;
  if(t.dataset&&t.dataset.raz){delete V[t.dataset.raz];garde();tout();}

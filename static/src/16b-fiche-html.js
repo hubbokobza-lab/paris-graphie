@@ -31,7 +31,8 @@ async function fichePayload(msg,lourd){
   /* calculateur : valeurs de départ. sdp : surface de plancher estimée (milieu de fourchette, comme le PDF) ; pm2 : médiane DVF au m² du bâtiment */
   calc:{lon:lo,lat:la,com:unitName(ARR[s])||'',an:AN[s]||0,niv:nivOf(s),nivFF:!!nivFF(s),usage:(B&&B[2])||'',
    sdp:SS.reduce((a,t)=>a+SDPm(t),0),sdp0:SS.reduce((a,t)=>a+Math.round(SPL(t)*.6),0),sdp1:SS.reduce((a,t)=>a+Math.round(SPL(t)*.8),0),nb:SS.length,
-   nlog:SS.reduce((a,t)=>a+(BLP[t]||0),0),pm2:pmS!=null?PM[pmS]:0,dvfN:SS.reduce((a,t)=>a+(DN[t]||0),0)}};
+   nlog:SS.reduce((a,t)=>a+(BLP[t]||0),0),pm2:pmS!=null?PM[pmS]:0,dvfN:SS.reduce((a,t)=>a+(DN[t]||0),0),
+   struct:ficheStruct(SS)}};
 }
 let FICHE_RUN=false;
 /* same=false : nouvel onglet ouvert dans le geste du clic ; same=true (lien de fiche ouvert à froid) : la fiche remplace la carte dans l'onglet */
@@ -54,3 +55,11 @@ try{const FBC=new BroadcastChannel('pg-fiche');FBC.onmessage=e=>{const d=e.data|
  /* la fiche vérifie que la carte qui l'a ouverte est toujours là (certains navigateurs remplacent la carte par la fiche au lieu d'ouvrir un onglet) */
  if(d.ping&&PCTX&&ficheKey(PCTX.s)===d.k)FBC.postMessage({k:d.k,pong:1});
  if(d.want&&PCTX&&!FICHE_RUN&&ficheKey(PCTX.s)===d.k){FBC.postMessage({k:d.k,ack:1});ficheOpen(false,true,true);}};}catch(e){}
+
+/* quantités de structure pour le calculateur de travaux : contour total, part libre (rue, cour) et part accolée à un autre bâtiment, emprise, planchers */
+function ficheStruct(SS){let per=0,emp=0,pl=0,hs=0;
+ for(const b of SS){const M=new Map();for(let t=triS[b];t<triS[b+1];t+=3)for(let k=0;k<3;k++){const a=idx[t+k],c=idx[t+(k+1)%3],key=a<c?a+'_'+c:c+'_'+a;M.set(key,M.has(key)?null:[a,c]);}
+  for(const e of M.values())if(e)per+=Math.hypot(pos[2*e[1]]-pos[2*e[0]],pos[2*e[1]+1]-pos[2*e[0]+1]);
+  emp+=area[b];pl+=area[b]*nivOf(b);hs+=area[b]*HM[b]/10;}
+ const lib=facEdges(SS,new Set(SS)).reduce((a,e)=>a+e.L,0);
+ return {per:Math.round(per),lib:Math.round(Math.min(lib,per)),emp:Math.round(emp),pl:Math.round(pl),h:emp?Math.round(hs/emp*10)/10:0,hmax:Math.max(...SS.map(b=>HX[b]/10)),ep:per?Math.round(2*emp/per*10)/10:0};}
