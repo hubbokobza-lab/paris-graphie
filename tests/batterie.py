@@ -91,6 +91,8 @@ with sync_playwright() as p:
  fp.fill('#f-usage','Tertiaire');fp.dispatch_event('#f-usage','change');fp.fill('#f-surf','2000');fp.dispatch_event('#f-surf','change')
  ok(fp.evaluate("!document.querySelector('#ener').hidden&&!document.querySelector('.ch[data-id=tsb]').hidden"),'fiche HTML : taxe sur les bureaux et énergie affichées pour un immeuble tertiaire')
  fp.fill('#f-eref','400000');fp.dispatch_event('#f-eref','change');fp.fill('#f-eel','300000');fp.dispatch_event('#f-eel','change');ok(fp.evaluate("document.querySelectorAll('#etab tbody tr').length")==3,'fiche HTML : trajectoire énergie 2030, 2040, 2050')
+ fp.evaluate("(()=>{const c=document.querySelector('#secl input[data-sec=dos]');c.checked=false;c.dispatchEvent(new Event('change',{bubbles:true}));})()");ok(fp.evaluate("[...document.querySelectorAll('.pg[data-s=dos]')].every(x=>getComputedStyle(x).display==='none')"),'fiche HTML : une section décochée disparaît')
+ fp.evaluate("localStorage.removeItem('pg-fiche-sections')")
  fp.close()
  pg.click('#cx') if pg.is_visible('#cx') else None
  # plan : DXF puis PDF

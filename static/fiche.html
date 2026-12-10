@@ -19,6 +19,10 @@ button{font:inherit;cursor:pointer}
 .barre a{color:#cfdbe5}.barre b{font-weight:600;flex:1;min-width:120px}
 .barre button{background:transparent;color:#fff;border:1px solid #52758e;border-radius:5px;padding:5px 11px}.barre button:hover{background:#1a486a}
 .barre #copie{font-size:12px;color:var(--clair)}
+#secm{position:relative}#secm summary{list-style:none;cursor:pointer;border:1px solid #52758e;border-radius:5px;padding:5px 11px}#secm summary::-webkit-details-marker{display:none}#secm[open] summary,#secm summary:hover{background:#1a486a}
+#secl{position:absolute;right:0;top:calc(100% + 6px);background:#fff;color:var(--bleu);border:1px solid var(--trait);border-radius:6px;box-shadow:0 8px 24px rgba(13,23,34,.18);padding:10px 14px;display:flex;flex-direction:column;gap:6px;min-width:250px;font-size:13px}
+#secl label{display:flex;gap:8px;align-items:center;cursor:pointer}#secl p{font-size:11.5px;color:var(--bleu2);max-width:240px}
+.pg.off{display:none!important}
 .att{max-width:560px;margin:18vh auto;padding:0 20px;text-align:center;color:var(--bleu)}
 .att h1{font-weight:300;font-size:28px;margin:0 0 10px}.att p{color:var(--bleu2);margin:6px 0}
 main{max-width:1080px;margin:0 auto;padding:18px 16px 60px;display:flex;flex-direction:column;gap:18px}
@@ -179,7 +183,7 @@ table.obl td{vertical-align:top}table.obl td:first-child{width:27%}table.obl td:
 @media print{table.obl{font-size:10px}table.obl td{padding:3px 8px}}
 </style></head>
 <body>
-<div class="barre noimp" id="barre" hidden><a id="retour" href="./">← Carte</a><b id="btitre"></b><span id="copie"></span><button type="button" id="lienb">Copier le lien avec mes hypothèses</button><button type="button" id="impb">Imprimer ou enregistrer en PDF</button></div>
+<div class="barre noimp" id="barre" hidden><a id="retour" href="./">← Carte</a><b id="btitre"></b><span id="copie"></span><details id="secm"><summary>Sections</summary><div id="secl"></div></details><button type="button" id="lienb">Copier le lien avec mes hypothèses</button><button type="button" id="impb">Imprimer ou enregistrer en PDF</button></div>
 <div class="att" id="att"><h1>Préparation de la fiche</h1><p id="attm">Lecture du dossier…</p></div>
 <main id="doc" hidden></main>
 <script>
@@ -219,10 +223,18 @@ else essai().then(function(ok){if(!ok){$('attm').textContent='Ouverture de la ca
 
 /* ---------- hypothèses de l'utilisateur : stockage local par parcelle, ou fragment #h= d'un lien partagé ---------- */
 var CLE='pg-fiche-h:'+KEY,V={},OPT={},CHG=false;
+/* sections masquées par l'utilisateur : préférence gardée pour toutes les fiches de ce navigateur, et reprise dans le lien partagé */
+var SOFF=[];try{var so=JSON.parse(localStorage.getItem('pg-fiche-sections')||'[]');if(Array.isArray(so))SOFF=so;}catch(e){}
+var SECS=[['parc','La parcelle en bref'],['imm','L\'immeuble en bref'],['regl','Cadre réglementaire'],['hist','Histoire de la parcelle'],['reg','Registres'],['obl','Obligations et taxes'],['rend','Rendement locatif'],['ener','Énergie et carbone'],['coup','Coupes sur rue'],['dos','Dossier détaillé'],['src','Sources'],['fin','Contact']];
+function rendSec(){var D=$('doc'),h='';SECS.forEach(function(s){var L=D.querySelectorAll('.pg[data-s="'+s[0]+'"]'),off=SOFF.indexOf(s[0])>=0;if(!L.length||(s[0]==='ener'&&L[0].hidden))return;
+  for(var i=0;i<L.length;i++)L[i].classList.toggle('off',off);h+='<label><input type="checkbox" data-sec="'+s[0]+'"'+(off?'':' checked')+'>'+esc(s[1])+'</label>';});
+ if(SECH!==h){$('secl').innerHTML=h+'<p>Les sections décochées disparaissent de la fiche et de son PDF. Le choix est gardé pour les prochaines fiches.</p>';SECH=h;}
+ $('secm').querySelector('summary').textContent='Sections'+(SOFF.length?' ('+SOFF.length+' masquée'+(SOFF.length>1?'s':'')+')':'');}
+var SECH='';
 function charge(){try{var m=/^#h=([\w-]+)$/.exec(location.hash),j=m?JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))))):JSON.parse(localStorage.getItem(CLE)||'null');
- if(j&&typeof j==='object'){V=j.V&&typeof j.V==='object'?j.V:{};OPT=j.O&&typeof j.O==='object'?j.O:{};}}catch(e){}}
+ if(j&&typeof j==='object'){V=j.V&&typeof j.V==='object'?j.V:{};OPT=j.O&&typeof j.O==='object'?j.O:{};if(m&&Array.isArray(j.S))SOFF=j.S.filter(function(x){return typeof x==='string';});}}catch(e){}}
 function garde(){try{localStorage.setItem(CLE,JSON.stringify({V:V,O:OPT}));}catch(e){}}
-function lienHyp(){var s=btoa(unescape(encodeURIComponent(JSON.stringify({V:V,O:OPT})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function lienHyp(){var s=btoa(unescape(encodeURIComponent(JSON.stringify({V:V,O:OPT,S:SOFF})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
  return location.origin+location.pathname+'?b='+B+(CA?'&c='+CA:'')+'#h='+s;}
 
 /* ---------- lecture des rubriques, comme le PDF : « Libellé : valeur » ---------- */
@@ -388,59 +400,59 @@ function rendre(){
  /* 2. la parcelle en bref */
  var planFig=function(cap){return img?'<figure><img class="plan" src="'+img+'" alt="Plan de la parcelle"><figcaption>'+cap+'</figcaption>'+(P.img.lg&&P.img.lg.length?'<div class="lgd">'+lgd(P.img.lg)+'</div>':'')+'</figure>':'';};
  if(G){var T=G.T,h1=function(v){return v.toFixed(1).replace('.',',');};
-  o+='<section class="pg"><p class="kick">La parcelle en bref</p><h2>Parcelle '+esc(G.ref)+'<span>'+(G.ct?nf0.format(G.ct)+' m², ':'')+G.n+' bâtiment'+(G.n>1?'s':'')+(T.an0?', construit'+(G.n>1?'s':'')+' '+(T.an0===T.an1?'vers '+T.an0:'entre '+T.an0+' et '+T.an1):'')+'</span></h2><div class="deux"><div class="tu" style="grid-template-columns:repeat(2,minmax(0,1fr))">'
+  o+='<section class="pg" data-s="parc"><p class="kick">La parcelle en bref</p><h2>Parcelle '+esc(G.ref)+'<span>'+(G.ct?nf0.format(G.ct)+' m², ':'')+G.n+' bâtiment'+(G.n>1?'s':'')+(T.an0?', construit'+(G.n>1?'s':'')+' '+(T.an0===T.an1?'vers '+T.an0:'entre '+T.an0+' et '+T.an1):'')+'</span></h2><div class="deux"><div class="tu" style="grid-template-columns:repeat(2,minmax(0,1fr))">'
    +[[G.ct?nf0.format(G.ct)+' m²':'—','Surface de la parcelle (cadastre)'],[nf0.format(T.emp)+' m²','Emprise bâtie'+(T.ces!=null?', '+Math.round(T.ces*100)+' % de la parcelle':'')],['≈ '+nf0.format(Math.round(T.sdp/10)*10)+' m²','Surface de plancher estimée (somme des bâtiments)'],[h1(T.hx)+' m','Hauteur maximale (Apur)']].map(function(t){return '<div><b>'+t[0]+'</b><span>'+t[1]+'</span></div>';}).join('')
    +'</div>'+planFig('Parcelle en tirets ; petits numéros : adresses'+(G.n>1?' ; numéros cerclés : bâtiments du tableau':''))+'</div>'
    +'<div class="tabw"><table><thead><tr><th>N°</th><th>Bâtiment</th><th>Construction</th><th class="n">Niveaux</th><th class="n">Hauteur médiane / max.</th><th class="n">Emprise</th><th class="n">Surface de plancher estimée</th></tr></thead><tbody>'
    +T.R.map(function(r){return '<tr><td><b>'+r.n+'</b></td><td>'+esc(r.adr||'Sans adresse')+(r.ext&&r.ext.length?' (déborde sur '+esc(r.ext.join(', '))+')':'')+'</td><td>'+(r.an||'—')+'</td><td class="n">'+r.niv+'</td><td class="n">'+h1(r.hm)+' / '+h1(r.hx)+' m</td><td class="n">'+nf0.format(r.emp)+' m²</td><td class="n">≈ '+nf0.format(Math.round(r.sdp/10)*10)+' m²</td></tr>';}).join('')+'</tbody></table></div>'
    +'<p class="k">Chaque bâtiment (emprise Apur) est rattaché à la parcelle cadastrale qui couvre la plus grande part de son emprise.'+(G.over?' '+G.over+' bâtiment'+(G.over>1?'s':'')+' de parcelles voisines empiète'+(G.over>1?'nt':'')+' sur celle-ci et reste'+(G.over>1?'nt':'')+' rattaché'+(G.over>1?'s':'')+' à '+(G.over>1?'leur':'sa')+' parcelle principale.':'')+' Surfaces de plancher estimées d\'après l\'emprise et le nombre de niveaux (calcul Paris-graphie). La suite détaille le bâtiment principal (n° 1).</p></section>';}
  /* 3. l'immeuble en bref : tuiles (remplies par tuiles()) et corrections */
- o+='<section class="pg"><p class="kick">'+(G&&G.n>1?'Le bâtiment principal (n° 1) en bref':'L\'immeuble en bref')+'</p><h2 id="bref"></h2><div class="tu" id="tuiles"></div>'+(G?'':planFig('Plan de l\'immeuble et de ses voisins'))
+ o+='<section class="pg" data-s="imm"><p class="kick">'+(G&&G.n>1?'Le bâtiment principal (n° 1) en bref':'L\'immeuble en bref')+'</p><h2 id="bref"></h2><div class="tu" id="tuiles"></div>'+(G?'':planFig('Plan de l\'immeuble et de ses voisins'))
   +'<div class="tete"><h3>Corriger une donnée</h3><div class="lgd"><span class="pil src">Source</span><span class="pil est">Estimation</span><span class="pil hyp">Hypothèse</span><span class="pil vide">À saisir</span><span class="pil moi">Saisi par vous</span></div></div>'
   +'<p class="k">Une donnée fausse ? Corrigez-la ici : la valeur d\'origine et sa source restent affichées. Vos corrections restent dans ce navigateur et ne modifient pas la carte.</p><div class="col" id="corr" style="max-width:520px"></div></section>';
  /* 4. cadre réglementaire, avec la première coupe */
  var RG=[['Zone du PLU',kv('Zone du PLU')],['Plafond de hauteur',kv('Plafond de hauteur du PLU')],['Protection',kv('Périmètres')],['Secteur de risque',kv('Secteur de risque')],['Fouilles',kv('Fouille')]].filter(function(r){return r[1];});
- o+='<section class="pg"><p class="kick">Cadre réglementaire</p><h2>Ce que disent<span>les documents d\'urbanisme</span></h2><div class="deux"><div class="col">'+(RG.length?'<dl class="rg">'+RG.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+esc(r[1].v)+(web(r[1].u)?' <a class="k" href="'+esc(r[1].u)+'" target="_blank" rel="noopener">↗</a>':'')+'</dd>';}).join('')+'</dl>':'')
+ o+='<section class="pg" data-s="regl"><p class="kick">Cadre réglementaire</p><h2>Ce que disent<span>les documents d\'urbanisme</span></h2><div class="deux"><div class="col">'+(RG.length?'<dl class="rg">'+RG.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+esc(r[1].v)+(web(r[1].u)?' <a class="k" href="'+esc(r[1].u)+'" target="_blank" rel="noopener">↗</a>':'')+'</dd>';}).join('')+'</dl>':'')
   +'<div class="enc">Ces éléments sont donnés à titre indicatif. Ce qu\'un projet peut réellement faire ici ne se lit qu\'avec le règlement complet, l\'immeuble lui-même et les services instructeurs.</div></div>'
   +(P.coup.length?'<figure><div class="coupe">'+coupeSvg(P.coup[0],'a')+'</div><div class="lgd">'+lgd(coupLeg([P.coup[0]]))+'</div><figcaption>'+esc(P.coup[0].cap)+'</figcaption></figure>':planFig('Plan de la parcelle'))+'</div></section>';
  /* 5. histoire ; tant que la frise et les coupes ne sont pas calculées, un bouton les demande à la carte */
- if(!P.lourd)o+='<section class="pg noimp"><p class="kick">Frise historique et coupes sur rue</p><h2>Pas encore calculées<span>pour ouvrir la fiche sans attendre</span></h2><p style="color:var(--txt);max-width:640px">La frise des cartes et photographies anciennes et les coupes perpendiculaires aux façades demandent jusqu\'à une minute de calcul. Elles s\'ajoutent à la fiche, et à son PDF, quand vous les demandez.</p><button class="btn" id="lourdb" type="button">Calculer la frise et les coupes</button><p class="k" id="lourdm" role="status"></p></section>';
+ if(!P.lourd)o+='<section class="pg noimp" data-s="hist"><p class="kick">Frise historique et coupes sur rue</p><h2>Pas encore calculées<span>pour ouvrir la fiche sans attendre</span></h2><p style="color:var(--txt);max-width:640px">La frise des cartes et photographies anciennes et les coupes perpendiculaires aux façades demandent jusqu\'à une minute de calcul. Elles s\'ajoutent à la fiche, et à son PDF, quand vous les demandez.</p><button class="btn" id="lourdb" type="button">Calculer la frise et les coupes</button><p class="k" id="lourdm" role="status"></p></section>';
  if(P.hist.length){var H=P.hist.slice(0,8),ph=H.every(function(h){return h.ign;}),yrs=H.map(function(h){return (h.cap.match(/\d{3,4}/)||[''])[0];}),y0=yrs.filter(Boolean)[0],auj=H.some(function(h){return /^Aujourd/.test(h.cap);}),y1=auj?'aujourd\'hui':yrs.filter(Boolean).pop();
-  o+='<section class="pg"><p class="kick">Histoire de la parcelle</p><h2>'+(ph?'Vu du ciel, de 1950 à aujourd\'hui':y0&&y1&&y0!==y1?'De '+y0+' à '+y1:'Cartes anciennes')+'<span>'+(ph?'au même endroit, à la même échelle':'cartes et photographies du même endroit')+'</span></h2><div class="frise">'
+  o+='<section class="pg" data-s="hist"><p class="kick">Histoire de la parcelle</p><h2>'+(ph?'Vu du ciel, de 1950 à aujourd\'hui':y0&&y1&&y0!==y1?'De '+y0+' à '+y1:'Cartes anciennes')+'<span>'+(ph?'au même endroit, à la même échelle':'cartes et photographies du même endroit')+'</span></h2><div class="frise">'
    +H.map(function(h,i){var im=/^data:image\//.test(h.url)?'<img src="'+h.url+'" alt="'+esc(h.cap)+'">':'',lab=yrs[i]?'<b>'+yrs[i]+'</b>':'<b class="t">'+esc(h.cap)+'</b>',in_=im+lab+'<span>'+(h.ign?'Photo aérienne IGN':'Atlas historique')+'</span>';return web(h.u)?'<a href="'+esc(h.u)+'" target="_blank" rel="noopener">'+in_+'</a>':'<a>'+in_+'</a>';}).join('')
    +'</div><p style="color:var(--txt);max-width:640px">'+(H.some(function(h){return !h.ign;})?'Extraits de l\'Atlas historique de Paris de Michel Huard, calés automatiquement sur le plan actuel (précision de 5 à 15 m). ':'')+(H.some(function(h){return h.ign;})?'Photographies aériennes de l\'IGN, à une échelle plus petite que les cartes (vue de 900 m de large) : elles sont floues de près. ':'')+'Le cercle rouge marque l\'immeuble ; chaque vignette renvoie à sa source.</p></section>';}
  /* 6. ce que disent les registres */
  var colI=function(ids){return items.filter(function(i){return ids.indexOf(i.sec)>=0&&i.s;}).slice(0,5);},CO=[['Occupation',colI(['usage','sir'])],['Urbanisme',colI(['aut'])],['Sol et énergie',colI(['sol','ener'])]].filter(function(c){return c[1].length;});
- if(CO.length)o+='<section class="pg"><p class="kick">Usages, autorisations, sous-sol</p><h2>Ce que disent les registres</h2><div class="trois">'+CO.map(function(c){return '<div class="reg"><h3 style="margin-bottom:8px">'+c[0]+'</h3>'+c[1].map(function(i){return '<div>'+esc(i.t)+srcA(i.s,i.u)+'</div>';}).join('')+'</div>';}).join('')
+ if(CO.length)o+='<section class="pg" data-s="reg"><p class="kick">Usages, autorisations, sous-sol</p><h2>Ce que disent les registres</h2><div class="trois">'+CO.map(function(c){return '<div class="reg"><h3 style="margin-bottom:8px">'+c[0]+'</h3>'+c[1].map(function(i){return '<div>'+esc(i.t)+srcA(i.s,i.u)+'</div>';}).join('')+'</div>';}).join('')
   +'</div><div class="enc">Ces informations sont extraites de registres publics et données à titre indicatif. Elles ne remplacent ni une note de renseignements d\'urbanisme, ni un certificat d\'urbanisme, ni l\'étude d\'un architecte.</div></section>';
  /* 6 bis. obligations et taxes probables (remplie par rendObl) */
- o+='<section class="pg long"><p class="kick">Obligations et taxes</p><h2>Ce qui s\'applique probablement<span>d\'après l\'usage, l\'année et les surfaces</span></h2><div class="tabw"><table class="obl" id="obl"></table></div>'
+ o+='<section class="pg long" data-s="obl"><p class="kick">Obligations et taxes</p><h2>Ce qui s\'applique probablement<span>d\'après l\'usage, l\'année et les surfaces</span></h2><div class="tabw"><table class="obl" id="obl"></table></div>'
   +'<div class="enc">Liste indicative, non exhaustive, établie automatiquement à partir de l\'usage, de l\'année de construction et de surfaces estimées : elle dit « probablement », jamais « certainement ». Seuils et dates repris des pages officielles citées, consultées le 10/12/2026. Ce n\'est ni un conseil juridique ni un conseil fiscal.</div></section>';
  /* 7. simulation de rendement */
- o+='<section class="pg long saut"><div class="tete"><div><p class="kick">Simulation</p><h2>Rendement locatif<span>à partir de vos hypothèses</span></h2></div><button class="btn noimp" id="raz" type="button">Rétablir toutes les valeurs d\'origine</button></div>'
+ o+='<section class="pg long saut" data-s="rend"><div class="tete"><div><p class="kick">Simulation</p><h2>Rendement locatif<span>à partir de vos hypothèses</span></h2></div><button class="btn noimp" id="raz" type="button">Rétablir toutes les valeurs d\'origine</button></div>'
   +'<div class="enc">Simulation à partir de vos hypothèses, avant impôt : ce n\'est pas un conseil d\'investissement. Les valeurs de départ sont des sources ou des estimations, signalées une à une ; les champs vides sont à saisir.</div>'
   +'<div class="calc"><div class="col" id="saisie"></div><div class="col"><div class="res" id="res"></div><div id="alerte"></div><h3 id="fluxh">Flux de trésorerie par année</h3><div id="graf"></div><div class="tabw"><table id="tabflux"></table></div></div></div></section>';
  /* 7 bis. énergie et carbone : affichée seulement pour un immeuble tertiaire probablement assujetti (rendEner) */
- o+='<section class="pg long saut" id="ener" hidden><p class="kick">Simulation · immeuble tertiaire</p><h2>Énergie et carbone<span>où en est l\'immeuble face au dispositif Éco Énergie Tertiaire</span></h2>'
+ o+='<section class="pg long saut" id="ener" data-s="ener" hidden><p class="kick">Simulation · immeuble tertiaire</p><h2>Énergie et carbone<span>où en est l\'immeuble face au dispositif Éco Énergie Tertiaire</span></h2>'
   +'<div class="enc" id="enerpq"></div><div class="calc"><div class="col" id="esaisie"></div><div class="col"><div class="res" id="eres"></div><div id="ealerte"></div><div id="egraf"></div><div class="tabw"><table id="etab"></table></div></div></div>'
   +'<p class="k">Objectifs en valeur relative : −40 % en 2030, −50 % en 2040, −60 % en 2050 par rapport à l\'année de référence (<a href="'+EET_URL+'" target="_blank" rel="noopener">service-public.gouv.fr ↗</a>). L\'objectif peut aussi être atteint en valeur absolue : les seuils par catégorie d\'activité figurent en annexe de l\'<a href="'+A2020_URL+'" target="_blank" rel="noopener">arrêté du 10 avril 2020 modifié ↗</a> et ne sont pas repris ici. Carbone : consommations × facteurs d\'émission de ce même arrêté (annexe VII) : électricité 0,064, gaz de réseau 0,227, fioul domestique 0,324 kg CO₂ par kWh ; valeurs à vérifier dans le texte en vigueur. Simulation à partir de vos saisies : elle ne remplace pas la déclaration sur OPERAT.</p></section>';
  /* 8. coupes sur rue */
  if(P.coup.length){var LG=lgd(coupLeg(P.coup));
-  o+='<section class="pg long saut"><p class="kick">Dossier détaillé · Coupes sur rue</p><h2>Coupes perpendiculaires aux façades</h2><div class="coupes">'+P.coup.map(function(c,i){return '<figure><div class="coupe">'+coupeSvg(c,i)+'</div><figcaption>'+esc(c.cap)+'</figcaption></figure>';}).join('')+'</div>'
+  o+='<section class="pg long saut" data-s="coup"><p class="kick">Dossier détaillé · Coupes sur rue</p><h2>Coupes perpendiculaires aux façades</h2><div class="coupes">'+P.coup.map(function(c,i){return '<figure><div class="coupe">'+coupeSvg(c,i)+'</div><figcaption>'+esc(c.cap)+'</figcaption></figure>';}).join('')+'</div>'
    +(LG?'<div class="lgd"><b>Légende</b>'+LG+'</div>':'')+'<p class="k">'+esc(P.coupNote.replace(/ Estimation sans valeur réglementaire\./,''))+' Gabarits indicatifs, sans valeur réglementaire.</p></section>';}
  /* 9. dossier détaillé */
- o+='<section class="pg intro saut"><p class="kick">Paris-graphie</p><h2>Dossier détaillé</h2><p>Toutes les données de la fiche, rubrique par rubrique, avec un lien vers chaque source.</p></section>';
+ o+='<section class="pg intro saut" data-s="dos"><p class="kick">Paris-graphie</p><h2>Dossier détaillé</h2><p>Toutes les données de la fiche, rubrique par rubrique, avec un lien vers chaque source.</p></section>';
  var row=function(i,nolab){var p=nolab?-1:i.t.indexOf(' : '),lab=p>0&&p<60?i.t.slice(0,p):'',v=lab?i.t.slice(p+3):i.t,lk=!i.s&&web(i.u);
   return '<dl class="r'+(lab?'':' nl')+'">'+(lab?'<dt>'+esc(lab)+'</dt>':'')+'<dd>'+(lk?'<a href="'+esc(i.u)+'" target="_blank" rel="noopener">'+esc(v)+' ↗</a>':esc(v))+srcA(i.s,i.u,'s')+'</dd></dl>';};
  var fam=-1,S0=true,dos='';
- P.sec.forEach(function(S){if(S.id==='src')return;var f=S.f||0;if(f!==fam){if(fam!==-1)dos+='</div></section>';fam=f;dos+='<section class="pg long"><p class="kick">Dossier détaillé</p><h2>'+esc(f?P.fam[f]:'Situation')+'</h2><div class="dos">';}
+ P.sec.forEach(function(S){if(S.id==='src')return;var f=S.f||0;if(f!==fam){if(fam!==-1)dos+='</div></section>';fam=f;dos+='<section class="pg long" data-s="dos"><p class="kick">Dossier détaillé</p><h2>'+esc(f?P.fam[f]:'Situation')+'</h2><div class="dos">';}
   dos+='<h3>'+esc(S.h)+'</h3>'+S.items.map(function(i){return row(i);}).join('');
   if(S0&&P.sect){dos+=row({t:'Secteur du marché des bureaux : '+P.sect,s:'',u:''});}S0=false;});
  if(fam!==-1)dos+='</div></section>';o+=dos;
  /* 10. sources */
  var EXP={apur:'Emprise, hauteurs, niveaux, date de construction du bâti',calc:'Surface de plancher et carbone estimés, méthode publiée en ligne',plu:'Zonage, plafonds de hauteur, risques du sous-sol',pat:'Monuments historiques, périmètres et immeubles protégés',bdnb:'Usage, logements, diagnostics de performance énergétique',sir:'Nombre d\'établissements et activité',urb:'Permis de construire et déclarations préalables',cad:'Parcelles cadastrales',atl:'Cartes historiques calées sur le plan actuel',ban:'Adresses',dvf:'Ventes : dates, valeurs, surfaces'};
  var used=items.map(function(i){return i.s;}).filter(Boolean),SK=P.srcK.filter(function(x){return EXP[x[0]]&&(x[0]==='calc'||used.some(function(s){return s.indexOf(x[1].slice(0,24))===0;}));});
- o+='<section class="pg long saut"><p class="kick">D\'où viennent ces informations</p><h2>Uniquement des données publiques,<span>citées par leur producteur</span></h2><div class="tabw"><table><thead><tr><th>Producteur</th><th>Ce qu\'on en tire</th><th class="n">Extraction</th></tr></thead><tbody>'
+ o+='<section class="pg long saut" data-s="src"><p class="kick">D\'où viennent ces informations</p><h2>Uniquement des données publiques,<span>citées par leur producteur</span></h2><div class="tabw"><table><thead><tr><th>Producteur</th><th>Ce qu\'on en tire</th><th class="n">Extraction</th></tr></thead><tbody>'
   +SK.map(function(x){var n=esc(x[1].replace(/\s*\(.*$/,''));return '<tr><td>'+(web(x[2])?'<a href="'+esc(x[2])+'" target="_blank" rel="noopener">'+n+'</a>':n)+'</td><td>'+EXP[x[0]]+'</td><td class="n">'+(x[3]?esc(x[3].slice(8,10)+'/'+x[3].slice(5,7)+'/'+x[3].slice(0,4)):'')+'</td></tr>';}).join('')
   +'<tr><td><a href="https://opendata.paris.fr/explore/dataset/logement-encadrement-des-loyers/" target="_blank" rel="noopener">Ville de Paris, « Logement, encadrement des loyers »</a></td><td>Loyers de référence de la simulation (Paris seulement)</td><td class="n">lu en direct</td></tr>'
   +'<tr><td><a href="'+TSB_URL+'" target="_blank" rel="noopener">DGFiP, Bulletin officiel des finances publiques, BOI-IF-AUT-50-20</a></td><td>Tarifs '+TSB_AN+' de la taxe annuelle sur les bureaux (Paris et Hauts-de-Seine)</td><td class="n">10/12/2026</td></tr>'
@@ -450,10 +462,10 @@ function rendre(){
  if(SRCS)o+='<h3 style="margin-top:10px">Toutes les sources, avec leur date d\'extraction</h3><div class="dos">'+SRCS.items.map(function(i){return row(i,true);}).join('')+'</div>';
  o+='</section>';
  /* 11. contact */
- o+='<section class="pg fin"><p class="kick">Bouchaud Architectes</p><h2>Un projet sur cet immeuble ?<br>Parlons-en.</h2><p>Réhabilitation, restructuration, changement d\'usage : nos architectes regardent avec vous ce que cet immeuble peut devenir.</p>'
+ o+='<section class="pg fin" data-s="fin"><p class="kick">Bouchaud Architectes</p><h2>Un projet sur cet immeuble ?<br>Parlons-en.</h2><p>Réhabilitation, restructuration, changement d\'usage : nos architectes regardent avec vous ce que cet immeuble peut devenir.</p>'
   +(web(P.cta)?'<a class="cta" href="'+esc(P.cta)+'" target="_blank" rel="noopener">Demandez-nous une étude →</a>':'')+'<p style="font-size:12px">Retrouver cet immeuble sur la carte : <a href="'+esc(web(P.siteUrl))+'">paris-graphie.bouchaudarchitectes.com</a><br><a href="https://www.bouchaudarchitectes.com/">bouchaudarchitectes.com</a> · Agence d\'architecture fondée en 2007, Paris</p>'+pied+'</section>';
  $('doc').innerHTML=o;$('att').hidden=true;$('doc').hidden=false;$('barre').hidden=false;
- rendSaisie();tuiles();rendRes();rendObl();rendEner();loyers();}
+ SECH='';rendSaisie();tuiles();rendRes();rendObl();rendEner();rendSec();loyers();}
 
 /* ---------- obligations et taxes probables ----------
    Une ligne par dispositif, affichée selon l'usage, l'année, la commune : la raison pour laquelle l'immeuble est sans doute concerné,
@@ -526,12 +538,14 @@ function tuiles(){var AN=kv('Année de construction'),NV=kv('Niveaux'),HM=kv('Ha
  var pp=PE?PE.v.split(';').map(function(x){return x.trim();}):[],pm=pp.filter(function(x){return /monument/i.test(x);})[0]||pp.filter(function(x){return /site/i.test(x);})[0]||pp[0];
  tile(PE?'Protégé':'Aucune',PE?pm:'Protection patrimoniale',PE||{});
  $('tuiles').innerHTML=T.slice(0,8).map(function(t){return '<div><b'+(t.v.length>9?' class="lg"':'')+'>'+esc(t.v)+'</b><span>'+esc(t.l)+'</span>'+(t.moi?'<span class="pil moi" style="align-self:flex-start">Saisi par vous</span>':srcA(t.s,t.u))+'</div>';}).join('');}
-function tout(){rendSaisie();tuiles();rendRes();rendObl();rendEner();}
+function tout(){rendSaisie();tuiles();rendRes();rendObl();rendEner();rendSec();}
 document.addEventListener('change',function(e){var t=e.target;if(!P)return;
+ if(t.dataset&&t.dataset.sec){var i=SOFF.indexOf(t.dataset.sec);if(t.checked){if(i>=0)SOFF.splice(i,1);}else if(i<0)SOFF.push(t.dataset.sec);try{localStorage.setItem('pg-fiche-sections',JSON.stringify(SOFF));}catch(e){}rendSec();return;}
  if(t.id==='o-pi'){OPT.pi=t.value?+t.value:0;}else if(t.id==='o-ep'){OPT.ep=t.value;}else if(t.id==='o-me'){OPT.me=t.value;}else if(t.id==='o-nv'){OPT.nv=+t.value;}
  else if(t.closest&&t.closest('.ch')){lit(t);}else return;garde();tout();});
 document.addEventListener('input',function(e){var t=e.target;if(P&&t.closest&&t.closest('#saisie .ch,#esaisie .ch')&&t.type==='number'){lit(t);rendRes();rendEner();}});
 document.addEventListener('click',function(e){var t=e.target;if(!P)return;
+ if($('secm').open&&!(t.closest&&t.closest('#secm')))$('secm').open=false;
  if(t.dataset&&t.dataset.raz){delete V[t.dataset.raz];garde();tout();}
  if(t.id==='raz'){V={};OPT={};if(PIAUTO)OPT.pi=PIAUTO;garde();tout();}
  if(t.id==='impb')window.print();
