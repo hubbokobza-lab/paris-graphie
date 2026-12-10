@@ -1,4 +1,5 @@
-/* ---------- fiche HTML : la carte prépare les mêmes éléments que le PDF (modèle, plan, frise, coupes) et les passe à fiche.html ----------
+/* ---------- fiche HTML : la carte prépare le dossier (modèle, plan) et le passe à fiche.html ; la frise et les coupes, longues à calculer,
+   ne le sont qu'à la demande de la fiche (bouton « Calculer la frise et les coupes ») ----------
    Passage par IndexedDB (même origine, pas de serveur) : la fiche s'ouvre dans un nouvel onglet dès le clic, affiche l'avancement
    (BroadcastChannel), puis lit le dossier. Un lien de fiche ouvert à froid repasse par la carte (?b=…&fiche=1), qui prépare puis rouvre la fiche. */
 const FICHE_DB=()=>new Promise((r,j)=>{const q=indexedDB.open('pg-fiche',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error);});
@@ -10,16 +11,16 @@ async function fichePut(k,v){const db=await FICHE_DB();
 const ficheKey=s=>{const [lo,la]=bldLonLat(s);return (GPX?CARTE+'_':'')+lo.toFixed(6)+','+la.toFixed(6);};
 const ficheUrl=s=>{const [lo,la]=bldLonLat(s);return RACINE+'fiche.html?b='+lo.toFixed(6)+','+la.toFixed(6)+(GPX?'&c='+CARTE:'');};
 /* dossier passé à la fiche : le modèle du PDF (docModel), les images, et les valeurs de départ du calculateur avec leur origine */
-async function fichePayload(msg){
+async function fichePayload(msg,lourd){
  const s=PCTX.s,PG=PCTX.pg,SS=PG?PG.S:[s];
  if(PF[s]&3)await loadMhd();
- const {HIST,COUP}=await ficheParts(msg);
+ const {HIST,COUP}=lourd?await ficheParts(msg):{HIST:[],COUP:[]};
  msg('Assemblage de la fiche…');
  const M_=docModel(s,PCTX),IMG=ficheImg(),[lo,la]=bldLonLat(s),B=PCTX.D&&PCTX.D.n&&PCTX.D.n[s];
  let sect='';if(!GPX){const SB=secteurBureaux(lo,la),POLE=ARR[s]?poleMarche(ARR[s]):'';
   sect=[POLE,SB.tri?'Quartier central des affaires (QCA), dans le triangle d\'or (appellation d\'usage, périmètre indicatif)':SB.qca==='in'?'Quartier central des affaires (QCA)':SB.qca==='bord'?'En limite du quartier central des affaires (QCA) : le périmètre publié est précis à une centaine de mètres':POLE==='Paris Centre Ouest'?'Hors QCA':''].filter(Boolean).join(' · ');}
  const pmS=SS.find(t=>PM[t]>0);
- return {v:1,t:Date.now(),date:new Date().toLocaleDateString('fr-FR'),carte:CARTE,gpx:GPX,
+ return {v:1,lourd:lourd?1:0,t:Date.now(),date:new Date().toLocaleDateString('fr-FR'),carte:CARTE,gpx:GPX,
   carteUrl:new URL((GPX?'':'./')+'?b='+lo.toFixed(6)+','+la.toFixed(6),location.href).href,
   siteUrl:'https://paris-graphie.bouchaudarchitectes.com/'+(GPX?CARTE+'/':'')+'?b='+lo.toFixed(6)+','+la.toFixed(6),
   title:M_.title,sub:M_.sub,pg:M_.pg||null,sec:M_.sec,fam:FAM,sect,sne:SNE[s]||0,cta:CTA_URL+'&utm_medium=fiche-html',
@@ -34,16 +35,20 @@ async function fichePayload(msg){
 }
 let FICHE_RUN=false;
 /* same=false : nouvel onglet ouvert dans le geste du clic ; same=true (lien de fiche ouvert à froid) : la fiche remplace la carte dans l'onglet */
-async function ficheOpen(same){
+async function ficheOpen(same,lourd,suite){
  if(!PCTX||FICHE_RUN)return;const s=PCTX.s,k=ficheKey(s),url=ficheUrl(s),m=$('#pdfm');
  let bc=null;try{bc=new BroadcastChannel('pg-fiche');}catch(e){}
  const msg=t=>{if(m)m.textContent=t;if(bc)bc.postMessage({k,msg:t});};
- const w=same?null:window.open(url+'&n=1','_blank');
+ const w=same||suite?null:window.open(url+'&n=1','_blank');
  FICHE_RUN=true;
- try{msg('Préparation de la fiche…');const P=await fichePayload(msg);await fichePut(k,P);
+ try{msg('Préparation de la fiche…');const P=await fichePayload(msg,lourd);await fichePut(k,P);
   if(bc)bc.postMessage({k,ready:1});
-  if(same||!w){location.assign(url+location.hash);return;}   /* fenêtre bloquée par le navigateur : la fiche s'ouvre dans cet onglet */
+  if(suite){if(m)m.textContent='';return;}   /* demande venue de la fiche déjà ouverte : elle relit le dossier */
+  if(same||!w){location.assign(url);return;}   /* fenêtre bloquée par le navigateur : la fiche s'ouvre dans cet onglet */
   if(m)m.textContent='Fiche ouverte dans un nouvel onglet.';
  }catch(err){msg('Échec de la préparation de la fiche ('+err.message+').');if(bc)bc.postMessage({k,err:err.message});}
  finally{FICHE_RUN=false;if(bc)setTimeout(()=>bc.close(),500);}
 }
+/* la fiche ouverte demande la frise et les coupes : la carte restée ouverte sur le même immeuble les calcule et répond */
+try{const FBC=new BroadcastChannel('pg-fiche');FBC.onmessage=e=>{const d=e.data||{};
+ if(d.want&&PCTX&&!FICHE_RUN&&ficheKey(PCTX.s)===d.k){FBC.postMessage({k:d.k,ack:1});ficheOpen(false,true,true);}};}catch(e){}

@@ -79,10 +79,15 @@ with sync_playwright() as p:
  secs=pg.evaluate("[...document.querySelectorAll('#card details.fsec')].map(d=>{d.open=true;return d.querySelector('summary').textContent.trim().slice(0,30)})")
  ok(len(secs)>=8,'fiche : %d rubriques (%s)'%(len(secs),' | '.join(secs)))
  ok(pg.evaluate("document.querySelectorAll('#card .ffam:not(.pgmain)').length")==2,'fiche : deux intertitres')
- f,sz,h=dl(pg,lambda:pg.click('#card #pdfb'),'fiche.pdf',300000);ok(f and h[:4]==b'%PDF' and sz>50000,'fiche PDF (%s octets) %s'%(sz,'' if f else h))
- if f:
-  import subprocess;t=subprocess.run(['pdftotext',f,'-'],capture_output=True,text=True).stdout
-  ok("L'ouvrage" in t or "L’ouvrage" in t or "L'OUVRAGE" in t.upper(),'fiche PDF : intertitres');ok(t.count('Coupe')>=1,'fiche PDF : coupes')
+ # fiche HTML : ouverte légère depuis la carte, puis frise et coupes calculées à la demande
+ with pg.context.expect_page() as npg: pg.click('#card #fhb')
+ fp=npg.value;fp.on('pageerror',lambda e:ERR.append('fiche: '+str(e)));fp.wait_for_selector('#doc:not([hidden])',timeout=120000)
+ t=fp.evaluate("document.getElementById('doc').innerText")
+ ok("L'ouvrage" in t or "L’ouvrage" in t,'fiche HTML : intertitres');ok(fp.evaluate("document.querySelector('meta[name=robots]').content").startswith('noindex'),'fiche HTML : non indexée')
+ ok(fp.evaluate("!!document.querySelector('#lourdb')&&!document.querySelector('.coupe svg')"),'fiche HTML : ouverte sans la frise ni les coupes')
+ fp.click('#lourdb');fp.wait_for_selector('.coupe svg',timeout=300000);ok(fp.evaluate("document.querySelectorAll('.frise img').length")>0,'fiche HTML : frise et coupes calculées à la demande')
+ fp.fill('#f-pm2','10000');fp.fill('#f-loy','25');fp.dispatch_event('#f-loy','change');ok(fp.evaluate("document.querySelectorAll('#res div').length")==4,'fiche HTML : simulation de rendement')
+ fp.close()
  pg.click('#cx') if pg.is_visible('#cx') else None
  # plan : DXF puis PDF
  def rect():

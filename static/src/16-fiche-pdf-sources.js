@@ -129,7 +129,7 @@ function extLinks(s,A,U){
 }
 function extHtml(s,A,U){
  return '<h3>Cartes anciennes, archives, photos (liens externes)</h3>'+extLinks(s,A,U).map(l=>'<div class="dm" style="margin:2px 0"><a href="'+esc(l[1])+'" target="_blank" rel="noopener">'+esc(l[0])+'</a>'+(l[2]?'<div class="k" style="font-size:var(--fs-xs)">'+esc(l[2])+'</div>':'')+'</div>').join('')
-  +'<div style="margin:12px 0 2px"><button id="pdfb" type="button" class="pdfb">Exporter la fiche en PDF, avec sources</button> <label class="k pdflid" title="Ajoute le nuage de points LiDAR HD aux coupes du PDF : plus long à préparer et plus lourd"><input type="checkbox" id="pdflid"> LiDAR dans les coupes</label> <span id="pdfm" class="k"></span></div>';
+  +'<div style="margin:12px 0 2px"><button type="button" class="pdfb fhb">Fiche de la parcelle, avec sources</button> <label class="k pdflid" title="Ajoute le nuage de points LiDAR HD aux coupes de la fiche : plus long à préparer et plus lourd"><input type="checkbox" id="pdflid"> LiDAR dans les coupes</label> <span id="pdfm" class="k"></span></div>';
 }
 function docModel(s,c){
  const ad=c.A&&c.A[s]||[],M=c.M||cardModel(s,{A:c.A,P:c.P,D:c.D,C:c.C,SR:c.SR,AT:c.atl});
@@ -494,7 +494,7 @@ async function ficheParts(msg){
 }
 /* plan de la parcelle, avec la légende des calques affichés */
 function ficheImg(){const IMG=captureParcel(PCTX.s,PCTX.pg);return IMG&&(IMG.lg=planLegG(),IMG.layer=st.crit.id==='neu'?'':st.crit.name,IMG.leg=(()=>{const L=legendOf(PCTX.s);if(!L)return null;const c=L.c;return {name:c.name,items:c.grad?[[L.col,'Année de construction : '+L.lab,true]]:c.lab.map((lb,i)=>[c.col[i]||'#999',lb,i===L.i])};})(),IMG);}
-cb.addEventListener('click',async e=>{if(e.target&&e.target.id==='fhb'&&PCTX){ficheOpen(false);return;}
+cb.addEventListener('click',async e=>{if(e.target&&e.target.closest&&e.target.closest('.fhb')&&PCTX){ficheOpen(false,false);return;}
  if(e.target&&e.target.id==='shb'&&PCTX){permalink(PCTX.s);const url=location.href,ad=(PCTX.A&&PCTX.A[PCTX.s]&&PCTX.A[PCTX.s][0])||'Immeuble',m=$('#pdfm');
   if(navigator.share&&isMob()){try{await navigator.share({title:ad+' · Paris-graphie',url});}catch(_){}}
   else{try{await navigator.clipboard.writeText(url);if(m)m.textContent='Lien copié';}catch(_){if(m)m.innerHTML='<input value="'+esc(url)+'" style="width:100%" onclick="this.select()" readonly>';}}return;}
