@@ -114,11 +114,11 @@ const TUTO=[
       act:async tok=>{const C=await tCut();if(tok!==TS.tok)return;if(!XC)$('#zc').click();const {A,B}=C;if(C.dep!=null&&TS.ld==null){TS.ld=LDg;LDg=C.dep;}XC={a:A,b:A,demo:1};const pa=tW2s(...A);await tMove(pa[0],pa[1],600);if(tok!==TS.tok)return;
        const t0=performance.now();await new Promise(r=>{const f=()=>{if(tok!==TS.tok||!XC)return r();const u=Math.min(1,(performance.now()-t0)/1300);XC.b=[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u];const q=tW2s(...XC.b),c=tCur();c.style.transition='none';c.style.left=q[0]+'px';c.style.top=q[1]+'px';draw();if(u<1)requestAnimationFrame(f);else r();};requestAnimationFrame(f);});
        if(tok!==TS.tok||!XC)return;XC.done=1;xMsg('Calcul de la coupe…');try{await cutShow(A,B);}catch(e){}XC=null;$('#zc').classList.remove('on');cv.style.cursor='';xMsg('');draw();}}]},
- {h:'Emporter le dossier',ok:'La fiche part en PDF, avec ses coupes sur rue ; le plan part en DXF, les synthèses en CSV.',
-  pre:async tok=>{tRechOff();tSunOff();tCutOff();await tPose(tok,true);TS.pdf=0;const b=$('#pdfb');if(b)b.scrollIntoView({block:'nearest'});},
-  G:[{p:'Dans la fiche, cliquez « Exporter la fiche de la parcelle en PDF ».',q:()=>$('#pdfb'),done:()=>!!TS.pdf,act:async tok=>{const b=$('#pdfb');if(b){b.scrollIntoView({block:'nearest'});await tSleep(200);if(await tGo(b))await tClick();}TS.pdf=1;}}]}];
+ {h:'Emporter le dossier',ok:'La fiche s\'ouvre dans un nouvel onglet et s\'enregistre en PDF ; le plan part en DXF, les synthèses en CSV.',
+  pre:async tok=>{tRechOff();tSunOff();tCutOff();await tPose(tok,true);TS.pdf=0;const b=$('#fhb');if(b)b.scrollIntoView({block:'nearest'});},
+  G:[{p:'Dans la fiche, cliquez « Fiche de la parcelle ».',q:()=>$('#fhb'),done:()=>!!TS.pdf,act:async tok=>{const b=$('#fhb');if(b){b.scrollIntoView({block:'nearest'});await tSleep(200);if(await tGo(b))await tClick();}TS.pdf=1;}}]}];
 const tCutVue=()=>{const w=$('#cutw');return !!w&&!w.hidden;};
-document.addEventListener('click',e=>{if($('#tuw')&&e.target.closest&&e.target.closest('#pdfb'))TS.pdf=1;},true);
+document.addEventListener('click',e=>{if($('#tuw')&&e.target.closest&&e.target.closest('#fhb'))TS.pdf=1;},true);
 function tuto(i0){if($('#tuw'))return;
  if(GPX){const w=document.createElement('div');w.id='tuw';w.setAttribute('role','dialog');w.innerHTML='<h4>Tutoriel</h4><p>Le tutoriel se déroule sur la carte de Paris, autour d\'un immeuble du 9e arrondissement.</p><div class="tub"><button class="tus" type="button">Fermer</button><span><a class="tuo" href="../?tuto=1">Ouvrir la carte de Paris</a></span></div>';document.body.append(w);Object.assign(w.style,{left:Math.max(12,(innerWidth-w.offsetWidth)/2)+'px',top:'70px'});w.querySelector('.tus').onclick=()=>w.remove();return;}
  let i=0,g=0,fait=false,busy=false,timer=null;try{const v=+localStorage.getItem('pg_tuto_i');if(i0==null&&v>0&&v<TUTO.length)i=v;}catch(e){}if(i0!=null)i=i0;

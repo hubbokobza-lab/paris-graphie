@@ -73,11 +73,12 @@ def write_page(out):
         pages_communes(out, T.CODE)
         return
     open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(t)
+    shutil.copy(os.path.join(STATIC, 'fiche.html'), out)   # fiche HTML d'un immeuble : remplie dans le navigateur par la carte, jamais indexée (elle montre des ventes DVF)
     shutil.copy(os.path.join(STATIC, 'mentions-legales.html'), out)   # hors ASSETS : la retoucher ne change pas la version des données
     open(os.path.join(out, '.nojekyll'), 'w').write('')      # carte du Grand Paris : publiée dans un sous-dossier du site, sans domaine ni plan du site propres
     open(os.path.join(out, 'CNAME'), 'w').write('paris-graphie.bouchaudarchitectes.com\n')   # domaine propre (alias CNAME dans la zone DNS de bouchaudarchitectes.com, gérée chez Wix)
     # référencement : robots.txt et plan du site (la carte, les mentions légales, les pages par arrondissement ; api/ sert la page d'accueil et n'y figure pas)
-    open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nAllow: /\nDisallow: /arr_\nSitemap: %ssitemap.xml\n' % SITE_URL)
+    open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nAllow: /\nDisallow: /arr_\nDisallow: /fiche\nSitemap: %ssitemap.xml\n' % SITE_URL)
     today = time.strftime('%Y-%m-%d')
     urls = [SITE_URL, SITE_URL + 'mentions-legales']
     urls += [SITE_URL + d + '/' for d in pages_arr(out)]

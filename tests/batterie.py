@@ -79,10 +79,21 @@ with sync_playwright() as p:
  secs=pg.evaluate("[...document.querySelectorAll('#card details.fsec')].map(d=>{d.open=true;return d.querySelector('summary').textContent.trim().slice(0,30)})")
  ok(len(secs)>=8,'fiche : %d rubriques (%s)'%(len(secs),' | '.join(secs)))
  ok(pg.evaluate("document.querySelectorAll('#card .ffam:not(.pgmain)').length")==2,'fiche : deux intertitres')
- f,sz,h=dl(pg,lambda:pg.click('#card #pdfb'),'fiche.pdf',300000);ok(f and h[:4]==b'%PDF' and sz>50000,'fiche PDF (%s octets) %s'%(sz,'' if f else h))
- if f:
-  import subprocess;t=subprocess.run(['pdftotext',f,'-'],capture_output=True,text=True).stdout
-  ok("L'ouvrage" in t or "L’ouvrage" in t or "L'OUVRAGE" in t.upper(),'fiche PDF : intertitres');ok(t.count('Coupe')>=1,'fiche PDF : coupes')
+ # fiche HTML : ouverte légère depuis la carte, puis frise et coupes calculées à la demande
+ with pg.context.expect_page() as npg: pg.click('#card #fhb')
+ fp=npg.value;fp.on('pageerror',lambda e:ERR.append('fiche: '+str(e)));fp.wait_for_selector('#doc:not([hidden])',timeout=120000)
+ t=fp.evaluate("document.getElementById('doc').innerText")
+ ok("L'ouvrage" in t or "L’ouvrage" in t,'fiche HTML : intertitres');ok(fp.evaluate("document.querySelector('meta[name=robots]').content").startswith('noindex'),'fiche HTML : non indexée')
+ ok(fp.evaluate("!!document.querySelector('#lourdb')&&!document.querySelector('.coupe svg')"),'fiche HTML : ouverte sans la frise ni les coupes')
+ fp.click('#lourdb');fp.wait_for_selector('.coupe svg',timeout=300000);ok(fp.evaluate("document.querySelectorAll('.frise img').length")>0,'fiche HTML : frise et coupes calculées à la demande')
+ fp.fill('#f-pm2','10000');fp.fill('#f-loy','25');fp.dispatch_event('#f-loy','change');ok(fp.evaluate("document.querySelectorAll('#res div').length")==4,'fiche HTML : simulation de rendement')
+ ok(fp.evaluate("(()=>{const r=[...document.querySelectorAll('#obl tbody tr:not(.og)')];return r.length>0&&r.every(x=>x.querySelector('a[href^=\"https://\"]'));})()"),'fiche HTML : obligations et taxes, une source par ligne')
+ fp.fill('#f-usage','Tertiaire');fp.dispatch_event('#f-usage','change');fp.fill('#f-surf','2000');fp.dispatch_event('#f-surf','change')
+ ok(fp.evaluate("!document.querySelector('#ener').hidden&&!document.querySelector('.ch[data-id=tsb]').hidden"),'fiche HTML : taxe sur les bureaux et énergie affichées pour un immeuble tertiaire')
+ fp.fill('#f-eref','400000');fp.dispatch_event('#f-eref','change');fp.fill('#f-eel','300000');fp.dispatch_event('#f-eel','change');ok(fp.evaluate("document.querySelectorAll('#etab tbody tr').length")==3,'fiche HTML : trajectoire énergie 2030, 2040, 2050')
+ fp.evaluate("(()=>{const c=document.querySelector('#secl input[data-sec=dos]');c.checked=false;c.dispatchEvent(new Event('change',{bubbles:true}));})()");ok(fp.evaluate("[...document.querySelectorAll('.pg[data-s=dos]')].every(x=>getComputedStyle(x).display==='none')"),'fiche HTML : une section décochée disparaît')
+ fp.evaluate("localStorage.removeItem('pg-fiche-sections')")
+ fp.close()
  pg.click('#cx') if pg.is_visible('#cx') else None
  # plan : DXF puis PDF
  def rect():
