@@ -22,6 +22,7 @@ async function fichePayload(msg,lourd){
   const R=FAC.get(k);if(R&&R.url)set('rue',facItems(R));
   if(COV_ON){try{const res=await covCalc(B);set('vue',covItems(res),res.L.filter(z=>z.vis).length);}catch(e){console.warn(e);}}}
  let TOIT=null;try{TOIT=await Promise.race([ficheToit(SS),new Promise(r=>setTimeout(()=>r(null),6000))]);}catch(e){console.warn(e);}
+ let RES=null;try{RES=await Promise.race([ficheReseaux(SS),new Promise(r=>setTimeout(()=>r(null),5000))]);}catch(e){console.warn(e);}
  msg('Assemblage de la fiche…');
  const M_=docModel(s,PCTX),IMG=ficheImg(),[lo,la]=bldLonLat(s),B=PCTX.D&&PCTX.D.n&&PCTX.D.n[s];
  let sect='';if(!GPX){const SB=secteurBureaux(lo,la),POLE=ARR[s]?poleMarche(ARR[s]):'';
@@ -39,7 +40,7 @@ async function fichePayload(msg,lourd){
   calc:{lon:lo,lat:la,com:unitName(ARR[s])||'',an:AN[s]||0,niv:nivOf(s),nivFF:!!nivFF(s),usage:(B&&B[2])||'',
    sdp:SS.reduce((a,t)=>a+SDPm(t),0),sdp0:SS.reduce((a,t)=>a+Math.round(SPL(t)*.6),0),sdp1:SS.reduce((a,t)=>a+Math.round(SPL(t)*.8),0),nb:SS.length,
    nlog:SS.reduce((a,t)=>a+(BLP[t]||0),0),pm2:pmS!=null?PM[pmS]:0,dvfN:SS.reduce((a,t)=>a+(DN[t]||0),0),
-   struct:Object.assign(ficheStruct(SS),{toit:TOIT,sol:(()=>{try{const t=performance.now(),r=ficheSoleil(SS);r.ms=Math.round(performance.now()-t);return r;}catch(e){console.warn(e);return null;}})()})}};
+   struct:Object.assign(ficheStruct(SS),{toit:TOIT,sol:(()=>{try{return ficheSoleil(SS,[[10,-10.5,31],[11,-19.8,30],[12,-23.4,31],[1,-20,31],[2,-10.8,28],[3,0,31],[4,11.6,30]]);}catch(e){console.warn(e);return null;}})(),ete:(()=>{try{return ficheSoleil(SS,[[5,20,31],[6,23.4,30],[7,20.6,31],[8,12.3,31],[9,1,30]]);}catch(e){console.warn(e);return null;}})(),res:RES})}};
 }
 let FICHE_RUN=false;
 /* same=false : nouvel onglet ouvert dans le geste du clic ; same=true (lien de fiche ouvert à froid) : la fiche remplace la carte dans l'onglet */
@@ -74,7 +75,7 @@ function ficheStruct(SS){let per=0,emp=0,pl=0,hs=0;
  const big=SS.slice().sort((a,b)=>area[b]-area[a])[0];let pb=0;{const M=new Map();for(let t=triS[big];t<triS[big+1];t+=3)for(let k=0;k<3;k++){const a=idx[t+k],c=idx[t+(k+1)%3],key=a<c?a+'_'+c:c+'_'+a;M.set(key,M.has(key)?null:[a,c]);}
   for(const e of M.values())if(e)pb+=Math.hypot(pos[2*e[1]]-pos[2*e[0]],pos[2*e[1]+1]-pos[2*e[0]+1]);}
  const dq=pb*pb/16-area[big],epr=dq>0?pb/4-Math.sqrt(dq):Math.sqrt(area[big]);
- return {per:Math.round(per),lib:Math.round(Math.min(lib,per)),emp:Math.round(emp),pl:Math.round(pl),h:emp?Math.round(hs/emp*10)/10:0,hmax:Math.max(...SS.map(b=>HX[b]/10)),ep:per?Math.round(2*emp/per*10)/10:0,epr:Math.round(epr*10)/10,lon:Math.round(area[big]/Math.max(1,epr)),ori:ori.map(v=>Math.round(v)),gsm:(typeof GSM!=='undefined'&&GSM&&GSM[big])||0};}
+ return {per:Math.round(per),lib:Math.round(Math.min(lib,per)),emp:Math.round(emp),pl:Math.round(pl),h:emp?Math.round(hs/emp*10)/10:0,hmax:Math.max(...SS.map(b=>HX[b]/10)),ep:per?Math.round(2*emp/per*10)/10:0,epr:Math.round(epr*10)/10,hb:HX[big]/10,lon:Math.round(area[big]/Math.max(1,epr)),ori:ori.map(v=>Math.round(v)),gsm:(typeof GSM!=='undefined'&&GSM&&GSM[big])||0};}
 
 /* toiture mesurée sur le modèle numérique de surface LiDAR HD de l'IGN : rapport surface de toit ÷ emprise, et part de toit plat.
    Maille de 0,5 m ; on ne garde que les mailles à plus d'1 m du bord du bâtiment (les murs faussent la pente) et les pentes de moins de 65°. */
@@ -96,8 +97,8 @@ async function ficheToit(SS){const own=new Set(SS);let x0=1e9,y0=1e9,x1=-1e9,y1=
    Pour chaque façade : trois points (bas, milieu, haut), horizon relevé tous les 5° jusqu'à 300 m d'après les hauteurs maximales des bâtiments ;
    soleil calculé le 21 de chaque mois, toutes les demi-heures ; éclairement direct par ciel clair (1353 × 0,7^(masse d'air^0,678)) projeté sur la façade.
    Le bâtiment lui-même, les arbres et le relief ne font pas masque. Résultat par orientation : surface, heures de soleil et kWh/m² par ciel clair. */
-function ficheSoleil(SS){const own=new Set(SS),E=facEdges(SS,own).filter(e=>e.L>=2),R=Math.PI/180,phi=H.lat0*R,FR=[1/6,.5,5/6];
- const O=[0,1,2,3].map(()=>({a:0,h0:0,h1:0,e0:0,e1:0})),NIV=[0,0,0],NIV0=[0,0,0],MO=[[10,-10.5,31],[11,-19.8,30],[12,-23.4,31],[1,-20,31],[2,-10.8,28],[3,0,31],[4,11.6,30]];
+function ficheSoleil(SS,MO){const own=new Set(SS),E=facEdges(SS,own).filter(e=>e.L>=2),R=Math.PI/180,phi=H.lat0*R,FR=[1/6,.5,5/6];
+ const O=[0,1,2,3].map(()=>({a:0,h0:0,h1:0,e0:0,e1:0})),NIV=[0,0,0],NIV0=[0,0,0];
  const SUN=[];for(const m of MO){const d=m[1]*R;for(let t=5;t<=19;t+=.5){const ha=(t-12)*15*R,sa=Math.sin(phi)*Math.sin(d)+Math.cos(phi)*Math.cos(d)*Math.cos(ha),al=Math.asin(sa);if(al<2*R)continue;
    const az=(Math.atan2(Math.sin(ha),Math.cos(ha)*Math.sin(phi)-Math.tan(d)*Math.cos(phi))/R+180+360)%360;SUN.push({al,az,w:m[2]*.5,I:1.353*Math.pow(.7,Math.pow(1/sa,.678))});}}
  for(const e of E){const b=pick(e.mx-e.nx*.6,e.my-e.ny*.6);if(b<0||!own.has(b))continue;const hb=HX[b]/10,z0=ZG[b]/10,azn=(Math.atan2(e.nx,e.ny)/R+360)%360,q=Math.round(azn/90)%4,ar=e.L*hb;
@@ -109,3 +110,14 @@ function ficheSoleil(SS){const own=new Set(SS),E=facEdges(SS,own).filter(e=>e.L>
    const mx=HOR.get(Math.round(u.az/5)%72);h0+=u.w;e0+=u.w*u.I*ci;if(!mx)continue;const ta=Math.tan(u.al);for(let i=0;i<3;i++)if(ta>mx[i]){h1[i]+=u.w;e1[i]+=u.w*u.I*ci;}}
   const o=O[q];o.a+=ar;o.h0+=ar*h0;o.e0+=ar*e0;o.h1+=ar*(h1[0]+h1[1]+h1[2])/3;o.e1+=ar*(e1[0]+e1[1]+e1[2])/3;for(let i=0;i<3;i++){NIV[i]+=ar*e1[i];NIV0[i]+=ar*e0;}}
  return {o:O.map(x=>x.a?{a:Math.round(x.a),h0:Math.round(x.h0/x.a),h1:Math.round(x.h1/x.a),e0:Math.round(x.e0/x.a),e1:Math.round(x.e1/x.a)}:null),niv:NIV.map((v,i)=>NIV0[i]?Math.round(v/NIV0[i]*100):null)};}
+
+/* réseaux de chaleur et de froid près de l'immeuble (tracés et périmètres de France Chaleur Urbaine, déjà chargés pour la carte) :
+   distance du contour des bâtiments au tracé le plus proche, et périmètre de développement prioritaire contenant l'immeuble */
+async function ficheReseaux(SS){const [rc,rf,pd]=await Promise.all(['ov_rcu.json','ov_rfu.json','ov_pdp.json'].map(n=>getJson(n).catch(()=>null)));
+ const P=[];for(const b of SS)for(let t=triS[b];t<triS[b+1];t+=3){const i=idx[t];P.push([pos[2*i],pos[2*i+1]]);}const [cx,cy]=bldPt(SS[0]);
+ const near=(j,keep)=>{if(!j)return null;let best=null;for(const f of j.f){if(keep&&!keep(f))continue;for(const r of f[2].map(decPath))for(let i=0;i+3<r.length;i+=2){const ax=r[i],ay=r[i+1],bx=r[i+2],by=r[i+3];
+    if(Math.min(ax,bx)>cx+600||Math.max(ax,bx)<cx-600||Math.min(ay,by)>cy+600||Math.max(ay,by)<cy-600)continue;const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy||1;
+    for(const q of P){let u=((q[0]-ax)*dx+(q[1]-ay)*dy)/l2;u=u<0?0:u>1?1:u;const d=Math.hypot(q[0]-ax-u*dx,q[1]-ay-u*dy);if(!best||d<best.d)best={d,lab:String(f[1]||''),c:f[0]};}}}
+  return best&&{d:Math.round(best.d),lab:best.lab,c:best.c};};
+ let pdp=null;if(pd)for(const f of pd.f){let ins=false;for(const r of f[2].map(decPath))for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if((r[i+1]>cy)!==(r[j+1]>cy)&&cx<(r[j]-r[i])*(cy-r[i+1])/(r[j+1]-r[i+1])+r[i])ins=!ins;if(ins){pdp=String(f[1]||'Périmètre de développement prioritaire');break;}}
+ return {ch:near(rc,f=>f[0]<2),pr:near(rc,f=>f[0]>=2),fr:near(rf),pdp,ok:!!rc};}
