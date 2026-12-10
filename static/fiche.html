@@ -185,13 +185,17 @@ var P=null,fait=false;
 function essai(){return dbGet(KEY).then(function(p){if(fait||!p)return false;if(NEUF&&!(p.t>=T0-20000))return false;fait=true;P=p;
  if(NEUF){Q.delete('n');history.replaceState(null,'',location.pathname+'?'+Q.toString().replace(/%2C/g,',')+location.hash);}
  rendre();return true;});}
-var bc=null,ACK=false;
+var bc=null,ACK=false,PONG=false;
 function lourdMsg(t,fin){var m=$('lourdm'),b=$('lourdb');if(m)m.textContent=t;if(b&&fin)b.disabled=false;}
 try{bc=new BroadcastChannel('pg-fiche');bc.onmessage=function(e){var d=e.data||{};if(d.k!==KEY)return;
  if(fait){if(d.ack)ACK=true;if(d.msg)lourdMsg(d.msg);if(d.err)lourdMsg('Le calcul a échoué ('+d.err+').',1);
   if(d.ready)dbGet(KEY).then(function(p){if(p&&p.lourd){P=p;rendre();}});return;}
+ if(d.pong||d.msg||d.ready)PONG=true;
  if(d.msg)$('attm').textContent=d.msg;if(d.err)att('La fiche n\'a pas pu être préparée',esc(d.err)+'. <a href="'+CARTE+'">Revenir à la carte</a>');if(d.ready)essai();};}catch(e){}
-if(NEUF){$('attm').textContent='La carte prépare la fiche…';var n=0,iv=setInterval(function(){essai().then(function(ok){if(ok||++n>120)clearInterval(iv);});},1200);}
+if(NEUF){$('attm').textContent='La carte prépare la fiche…';
+ /* la carte a pu disparaître (onglet remplacé, fenêtre fermée) : sans réponse d'elle, on repasse par elle dans cet onglet */
+ if(bc)bc.postMessage({k:KEY,ping:1});setTimeout(function(){if(!fait&&!PONG){$('attm').textContent='Ouverture de la carte pour préparer la fiche…';location.replace(CARTE+'&fiche=1');}},2000);
+ var n=0,iv=setInterval(function(){essai().then(function(ok){if(ok||++n>120)clearInterval(iv);});},1200);}
 else essai().then(function(ok){if(!ok){$('attm').textContent='Ouverture de la carte pour préparer la fiche…';charge();if(/^#h=/.test(location.hash))garde();location.replace(CARTE+'&fiche=1');}});
 
 /* ---------- hypothèses de l'utilisateur : stockage local par parcelle, ou fragment #h= d'un lien partagé ---------- */

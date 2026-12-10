@@ -51,4 +51,6 @@ async function ficheOpen(same,lourd,suite){
 }
 /* la fiche ouverte demande la frise et les coupes : la carte restée ouverte sur le même immeuble les calcule et répond */
 try{const FBC=new BroadcastChannel('pg-fiche');FBC.onmessage=e=>{const d=e.data||{};
+ /* la fiche vérifie que la carte qui l'a ouverte est toujours là (certains navigateurs remplacent la carte par la fiche au lieu d'ouvrir un onglet) */
+ if(d.ping&&PCTX&&ficheKey(PCTX.s)===d.k)FBC.postMessage({k:d.k,pong:1});
  if(d.want&&PCTX&&!FICHE_RUN&&ficheKey(PCTX.s)===d.k){FBC.postMessage({k:d.k,ack:1});ficheOpen(false,true,true);}};}catch(e){}
