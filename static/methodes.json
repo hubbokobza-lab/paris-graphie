@@ -178,5 +178,9 @@
  {
   "indicateur": "Suivi des changements d'une liste d'immeubles",
   "methode": "La liste de comparaison (6 immeubles au plus par carte) garde dans le navigateur un instantané des indicateurs de chaque immeuble. À chaque ouverture du tableau, les valeurs du jour sont comparées à l'instantané : les différences sont affichées pendant 30 jours. Rien n'est envoyé à un serveur ; vider les données du navigateur efface le suivi."
+ },
+ {
+  "indicateur": "Vues sur les repères de la ville (covisibilité)",
+  "methode": "À la demande (coche de la fiche), le navigateur cherche quels clochers, dômes, tours et monuments se voient depuis la parcelle. 45 repères (35 à Paris, 10 en petite couronne) ; le sommet de chacun est mesuré, non saisi : plus haut point du modèle numérique de surface LiDAR HD de l'IGN (pas de 0,5 m) autour du repère (gp/scripts/reperes.py). Depuis les angles de chaque bâtiment de la parcelle, un rayon part vers le sommet ; chaque bâtiment traversé, pris à sa hauteur maximale (Apur) sur son sol, impose une hauteur d'œil minimale ; le rayon le plus favorable donne la hauteur à partir de laquelle le repère se voit (rotondité de la Terre comprise). Limites : les arbres ne comptent pas (vue d'hiver, au mieux) ; seuls les repères et les immeubles de la carte ouverte sont pris en compte (depuis la petite couronne, les monuments de Paris ne sont pas calculés) ; un bâtiment est un prisme à sa hauteur maximale, ce qui sous-estime les vues entre les toits. C'est un indice géométrique, pas l'appréciation de la covisibilité par l'architecte des bâtiments de France."
  }
 ]
