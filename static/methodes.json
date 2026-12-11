@@ -205,6 +205,6 @@
  },
  {
   "indicateur": "Bilan de l'opération",
-  "methode": "Dans la fiche HTML. Mise de départ = prix d'achat + frais d'acquisition + coût de l'opération du chiffrage par couches (travaux, honoraires, frais) + retard d'entretien. Chaque année : loyers encaissés (loyer du calculateur de rendement, vacance et indexation saisies, mois sans loyer pendant les travaux déduits) − charges et taxes − renouvellements de l'année tirés du calendrier par couches. Solde cumulé, année où il repasse au-dessus de zéro, et taux de rendement interne sur l'horizon avec une revente au prix d'achat revalorisé du taux saisi. Sans emprunt, en euros d'aujourd'hui, sans inflation des coûts ; impôts, TVA et plus-value non comptés."
+  "methode": "Dans la fiche HTML. Mise de départ = prix d'achat + frais d'acquisition + coût de l'opération du chiffrage par couches (travaux, honoraires, frais) + retard d'entretien. Chaque année : loyers encaissés (loyer du calculateur de rendement, vacance et indexation saisies, loyers des mois de travaux déduits : travaux de départ, puis chaque année de renouvellement, un nombre de mois par couche au prorata de la part refaite ; valeurs proposées par l'outil, modifiables) − charges et taxes − renouvellements de l'année tirés du calendrier par couches. Solde cumulé, année où il repasse au-dessus de zéro, et taux de rendement interne sur l'horizon avec une revente au prix d'achat revalorisé du taux saisi. Sans emprunt, en euros d'aujourd'hui, sans inflation des coûts ; impôts, TVA et plus-value non comptés."
  }
 ]

@@ -61,6 +61,8 @@ async function facRender(c,B){const {G,f}=c,p=f.properties,im=await facImg(isMob
  return {url:out.toDataURL('image/jpeg',.9),w:ow,h:oh,id:f.id,date:d,aut:ex['Exif.Image.Artist']||p['geovisio:producer']||'contributeur de Panoramax',lic:p.license==='etalab-2.0'?'Licence Ouverte 2.0':(p.license||''),lo:f.geometry.coordinates[0],la:f.geometry.coordinates[1],az:Math.round(azn*180/Math.PI+360)%360,dist:Math.round(G.dn)};}
 const facKey=B=>B.slice().sort((a,b)=>a-b).join(',');
 const facSV=(lo,la,az)=>'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+la.toFixed(6)+','+lo.toFixed(6)+(az!=null?'&heading='+az:'');
+/* bouton « Rue » de la barre d'outils : Street View sur l'immeuble sélectionné, sinon au centre de la carte */
+{const b=$('#zsv');if(b)b.onclick=()=>{const kx=111320*Math.cos(H.lat0*Math.PI/180),[lo,la]=sel>=0?bldLonLat(sel):[H.lon0+view.cx/kx,H.lat0+view.cy/110574];window.open(facSV(lo,la),'_blank','noopener');};}
 function facHtml(R,s){const [lo,la]=bldLonLat(s);
  if(!R)return '<button type="button" class="shb" id="facb">Chercher une vue de la façade</button> <a class="k" href="'+facSV(lo,la)+'" target="_blank" rel="noopener">Ouvrir dans Street View</a>';
  if(R.err)return '<div class="k">'+esc(R.err)+' <a href="'+facSV(lo,la)+'" target="_blank" rel="noopener">Ouvrir dans Street View</a></div>';
