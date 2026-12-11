@@ -128,6 +128,11 @@ figcaption{font-size:11.5px;color:var(--txt)}
 .manque{font-size:12.5px;padding:9px 12px;background:var(--vide-f);color:var(--vide)}
 .tvp{font-size:11.5px;line-height:1.7;color:var(--bleu2);margin:8px 0}.tvp input[type=number]{font:inherit;font-variant-numeric:tabular-nums;color:var(--nuit);background:#f6f8fa;border:1px solid var(--trait);border-radius:5px;padding:2px 6px;text-align:right}.tvp button{font:inherit;cursor:pointer;border:1px solid var(--trait);border-radius:5px;background:#fff;padding:3px 9px;color:var(--nuit)}#tvs label input{width:100%}
 .graf{width:100%;height:auto;display:block}.graf text{font:11px var(--f);fill:var(--bleu2)}
+/* coupe-détail des couches (prototype) */
+.tdet{max-width:760px;margin-top:6px}.tdet text.tdl{font-size:8.4px;letter-spacing:.08em;fill:#1e1e1c;font-weight:600}.tdet text.tds{font-size:8.6px;fill:#6b6b66}.tdet text.tdn{font-size:10px;font-weight:700;fill:#1e1e1c}
+.tdnw{display:none}.tdol{font-size:12px;line-height:1.45;color:var(--txt);margin:8px 0 0;padding-left:22px}.tdol li.r{color:var(--vide)}.tdol b{font-weight:600}
+@media screen and (max-width:620px){.tdw{display:none}.tdnw{display:block}}
+@media print{.tdet{max-height:150mm!important;max-width:none}}
 .btn{align-self:flex-start;border:1px solid var(--bleu);background:transparent;color:var(--bleu);border-radius:5px;padding:5px 11px;font-size:12.5px}
 .btn:hover{background:var(--bleu);color:#fff}
 .tete{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;justify-content:space-between}
@@ -649,7 +654,7 @@ function tvCou(S,SU,an,rs,g){var X=$('tvco');if(!X)return;var Y0=new Date().getF
    +'<p class="tvp">Derniers travaux d\'ensemble connus, année '+I('tv_y0',76)+' <span id="tvcoh"></span><br>Honoraires de maîtrise d\'œuvre '+I('tv_moe',54)+' % des travaux · frais annexes et aléas '+I('tv_ale',54)+' % · horizon du plan '+I('tv_hz',54)+' ans</p>'
    +'<div class="tabw"><table class="obl" id="tvct"><thead><tr><th>Couche</th><th>Ouvrages</th><th class="n">Refait, %</th><th class="n">À neuf, € HT/m²</th><th class="n">Coût aujourd\'hui</th><th class="n">Durée, ans</th><th class="n">Derniers travaux</th><th>État et prochain renouvellement</th></tr></thead><tbody>'
    +TV_L.map(function(L){var k=L[0],h='<tr><td>'+(L[1]!==gr?'<b style="border-left:10px solid '+TV_LC[L[1]]+';padding-left:7px">'+L[1]+'</b>':'')+'</td><td>'+L[2]+'</td><td class="n">'+(L[3]?I((so.indexOf(L[3])>=0?'tvl_':'tv_')+L[3],50,' min="0" max="100"'):'<span id="tvc_p'+k+'"></span>')+'</td><td class="n">'+I('tv_u'+k,58)+'</td><td class="n" id="tvc_c'+k+'"></td><td class="n">'+(L[5]?I('tv_d'+k,46):'–')+'</td><td class="n">'+(L[5]?I('tv_y'+k,60):'–')+'</td><td id="tvc_e'+k+'"></td></tr>';gr=L[1];return h;}).join('')
-   +'</tbody><tfoot id="tvcf"></tfoot></table></div><div class="res" id="tvcr" style="margin-top:14px"></div><div id="tvcg" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:14px;align-items:start"></div><p class="tvp" id="tvcb" style="margin-top:8px"></p><p class="manque" id="tvcz" style="margin-top:8px"></p>';}
+   +'</tbody><tfoot id="tvcf"></tfoot></table></div><div id="tvdet"></div><div class="res" id="tvcr" style="margin-top:14px"></div><div id="tvcg" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:14px;align-items:start"></div><p class="tvp" id="tvcb" style="margin-top:8px"></p><p class="manque" id="tvcz" style="margin-top:8px"></p>';}
  var y0=V.tv_y0!=null?+V.tv_y0:null,moe=tvg('moe',11),ale=tvg('ale',8),Hz=Math.max(5,Math.min(60,Math.round(tvg('hz',30)))),tot=0,grp={},ev=[],retard=0,R=[],PM={};
  var sync=function(id,v){var e=$(id);if(e&&document.activeElement!==e)e.value=v==null?'':v;};sync('tv_y0',y0);sync('tv_moe',moe);sync('tv_ale',ale);sync('tv_hz',Hz);
  var GP=prog(),CV=GP&&GP.conv?Math.round(GP.conv*100):0;TV_L.forEach(function(L){var k=L[0],p=L[3]?Math.max(0,Math.min(100,g(L[3]))):Math.round(.85*rs+.15*g('fon')),u=tvg('u'+k,L[4]),d=L[5]?Math.max(1,tvg('d'+k,L[5])):0;if(CV&&L[3]&&L[3]!=='pnp'&&(L[1]==='Réseaux'||L[1]==='Aménagement'))p=Math.max(p,CV);var sup=V['tv_y'+k]==null&&y0==null,y=d?(V['tv_y'+k]!=null?+V['tv_y'+k]:y0!=null?y0:Math.max(an||0,Math.round(Y0-d/2))):0,c=SU*u*p/100;
@@ -682,6 +687,7 @@ function tvCou(S,SU,an,rs,g){var X=$('tvco');if(!X)return;var Y0=new Date().getF
   ca+='<text x="'+(x+bw/2).toFixed(1)+'" y="164" text-anchor="middle" style="font-size:9px">'+(Y0+i*5)+'</text>';});
  ca+='<text x="40" y="182" style="font-size:9.5px">Renouvellements par tranche de cinq ans, euros d\'aujourd\'hui</text></svg>';
  $('tvcg').innerHTML='<div>'+an1+'</div><div>'+ca+'</div>';
+ tdRend(R,an,GP);/* coupe-détail des couches */
  $('tvcoh').textContent=y0!=null?'· appliquée à toutes les couches, sauf celles dont vous datez les travaux dans le tableau.':'· vide : chaque couche est supposée à mi-vie, ou neuve à l\'année de construction si elle est plus récente. Les autorisations d\'urbanisme de la fiche aident à la dater.';
  $('tvcb').innerHTML=SU?'Pour le bilan à rebours du dossier financier, ce chiffrage donne <b>'+nf0.format(tot/SU)+' € HT par m²</b> de travaux, honoraires et frais en plus ('+nf1.format(moe+ale)+' %) : la ligne « Votre chiffrage par couches » y est ajoutée.'+(CV?' Le programme change l\'usage de <b>'+CV+' % de la surface</b> : réseaux et aménagement sont comptés refaits sur cette part au moins (les chapes et l\'enveloppe restent à votre main).':''):'';
  $('tvcz').textContent='Ordres de grandeur posés par l\'outil, à remplacer par les vôtres : les coûts à neuf par m² de plancher (sur '+nf0.format(SU)+' m², surface du calculateur de rendement), les durées de vie, les honoraires. La part de structure vient des réglages du haut de ce dossier (85 % porteurs, planchers et toiture, 15 % fondations). Démolition, désamiantage, installation de chantier, TVA, taxes et financement non comptés. Renouvellements en euros d\'aujourd\'hui, sans inflation ni actualisation ; une couche se renouvelle en entier à la fin de sa durée de vie.';
@@ -743,6 +749,127 @@ function tv3d(p,S,h,niv){if(S.fp&&S.fp.b&&S.fp.b.length)try{return tv3dR(p,S);}c
  var lx=x0+w+d+30,ly=24,lg=[['Toiture',p.toi],['Façades',p.fac],['Mitoyens, pignons, refends',p.mur],['Planchers (traits)',p.pla],['Fondations',p.fon]];
  lg.forEach(function(q,i){o+='<rect x="'+lx+'" y="'+(ly+i*20-9)+'" width="14" height="11" fill="'+c(q[1])+'" stroke="#2f4a5e" stroke-width=".6"/><text x="'+(lx+20)+'" y="'+(ly+i*20)+'">'+q[0]+' : '+q[1]+' % refait</text>';});
  return o+'<text x="'+lx+'" y="'+(ly+5*20+6)+'" style="font-size:9.5px">Schéma de principe, proportions approchées : ce n\'est pas le bâtiment.</text></svg>';}
+/* ==== coupe-détail des couches (prototype) ====
+   Vue axonométrique depuis l'intérieur d'une pièce, coupée sur la façade (plan x = 150) et sur les planchers (plan y = 120, en gradins).
+   Le dessin est entièrement décrit par TD_V : chaque élément est une boîte (ou un tube) en centimètres, avec sa matière et la ligne de TV_L
+   à laquelle il appartient. Une autre époque ou un autre programme = une autre entrée de TD_V, sans toucher au code de dessin.
+   Repère : x le long de la façade, y de la façade vers la pièce (façade en y < 0), z vertical (0 = sol fini). */
+var TD_M={/* matière : teinte de base, hachure de coupe */
+ pierre:['#ebebe9','mou'],enduit:['#f4f4f2','pt'],isolant:['#f9f9f9','zig'],plaque:['#f2f2f2',''],bois:['#f0eee9','x'],parquet:['#f0eee9','fil'],
+ platras:['#eeeeec','mou'],chape:['#eeeeee','diag'],platre:['#f5f5f4','pt'],metal:['#e9e9e9',''],verre:['#f4f7f9',''],tole:['#ededed','']};
+var TD_V={
+ av1914_log:{t:'immeuble de logements d\'avant 1914, réhabilité',
+  c:'mur de façade en pierre enduit, planchers en solives de bois et entrevous de plâtre, plafonds en plâtre sur lattis, parquet, porte-fenêtre en bois ; réhabilitation courante : isolant et doublage intérieurs, chape sèche, faux-plafond avec réseaux dans le plénum',
+  X:150,Y:120,
+  /* b : [x0,x1,y0,y1,z0,z1] ; c : faces coupées ('x' : face x1, 'y' : face y1) ; l : étiquette ; r : [pas en x, nombre] répétition */
+  e:[
+   /* plancher bas : plafond de l'étage du dessous, solives et entrevous, chape, parquet */
+   {k:'cl',l:'pla',m:'platre',b:[0,150,0,120,-34,-31],c:'xy'},
+   {k:'st',l:'sol',m:'bois',b:[10,18,0,120,-31,-8],c:'y',r:[40,4]},
+   {k:'st',l:'sol',m:'platras',b:[18,50,0,120,-23,-8],c:'y',r:[40,3]},{k:'st',l:'sol',m:'platras',b:[0,10,0,120,-23,-8],c:'y'},{k:'st',l:'sol',m:'platras',b:[138,150,0,120,-23,-8],c:'xy'},
+   {k:'ch',l:'cha',m:'chape',b:[0,150,0,112,-8,-3],c:'xy'},
+   {k:'am',l:'par',m:'parquet',b:[7,150,12,104,-3,0],c:'xy'},
+   /* façade : allège pleine sous la porte-fenêtre, trumeaux, linteau ; enduit extérieur ; isolant et doublage intérieurs */
+   {k:'st',l:'mur',m:'pierre',b:[0,150,-47,0,-34,0],c:'x'},{k:'st',l:'mur',m:'pierre',b:[0,15,-47,0,0,85]},{k:'st',l:'mur',m:'pierre',b:[75,150,-47,0,0,85],c:'x'},{k:'st',l:'mur',m:'pierre',b:[0,118,-47,0,85,135],c:'z'},{k:'st',l:'mur',m:'pierre',b:[118,150,-47,0,85,166],c:'xz'},
+   {k:'fa',l:'end',m:'enduit',b:[0,150,-50,-47,-34,0],c:'x'},{k:'fa',l:'end',m:'enduit',b:[0,15,-50,-47,0,85]},{k:'fa',l:'end',m:'enduit',b:[75,150,-50,-47,0,85],c:'x'},{k:'fa',l:'end',m:'enduit',b:[0,118,-50,-47,85,135],c:'z'},{k:'fa',l:'end',m:'enduit',b:[118,150,-50,-47,85,166],c:'xz'},
+   {k:'fa',l:'iso',m:'isolant',b:[0,15,0,10,-3,132],c:'z'},{k:'fa',l:'iso',m:'isolant',b:[75,150,0,10,-3,132],c:'xz'},{k:'fa',l:'iso',m:'isolant',b:[15,75,0,10,85,132],c:'z'},
+   {k:'cl',l:'dou',m:'plaque',b:[7,15,10,12,-3,132]},{k:'cl',l:'dou',m:'plaque',b:[75,150,10,12,-3,132],c:'x'},{k:'cl',l:'dou',m:'plaque',b:[15,75,10,12,85,132]},
+   /* porte-fenêtre : dormant, meneau, vitrage */
+   {k:'fe',l:'fen',m:'bois',b:[15,21,-14,-6,0,85]},{k:'fe',l:'fen',m:'bois',b:[69,75,-14,-6,0,85]},{k:'fe',l:'fen',m:'bois',b:[21,69,-14,-6,79,85]},{k:'fe',l:'fen',m:'bois',b:[21,69,-14,-6,0,6]},
+   {k:'fe',l:'fen',m:'bois',b:[43,47,-14,-6,6,79]},{k:'fe',l:'fen',m:'verre',b:[21,43,-11,-10,6,79]},{k:'fe',l:'fen',m:'verre',b:[47,69,-11,-10,6,79]},
+   /* cloison et radiateur */
+   {k:'cl',l:'clo',m:'plaque',b:[0,7,12,120,-3,100],c:'y'},
+   {k:'cv',l:'rad',m:'tole',b:[90,125,16,22,12,52],s:'rad'},
+   /* plancher haut, tranche de 32 cm contre le plan de coupe : faux-plafond, suspente, réseaux du plénum (parallèles à la façade), ancien plafond, solives et entrevous, chape et parquet de l'étage */
+   {k:'cl',l:'fpl',m:'plaque',b:[118,150,12,64,100,102],c:'xy'},
+   {k:'cl',l:'fpl',m:'metal',b:[126,127,59,60,102,132]},
+   {k:'pl',l:'tuy',f:'o',ax:'x',o:[22,108.5],d:5,a:[118,150],c:'x'},{k:'pl',l:'tuy',f:'o',ax:'x',o:[31,108],d:3.5,a:[118,150],c:'x'},
+   {k:'el',l:'cdc',m:'metal',b:[118,150,16,40,116,117],c:'x'},{k:'el',l:'cdc',m:'metal',b:[118,150,16,17,117,122],c:'x'},{k:'el',l:'cdc',m:'metal',b:[118,150,39,40,117,122],c:'x'},
+   {k:'el',l:'cdc',f:'o',ax:'x',o:[22,118.1],d:2.2,a:[118,150],c:'x'},{k:'el',l:'cdc',f:'o',ax:'x',o:[28,118.1],d:2.2,a:[118,150],c:'x'},{k:'el',l:'cdc',f:'o',ax:'x',o:[34,118.1],d:2.2,a:[118,150],c:'x'},
+   {k:'cv',l:'vmc',m:'tole',b:[118,150,42,57,106,126],c:'x'},
+   {k:'cl',l:'pla',m:'platre',b:[118,150,0,52,132,135],c:'xy'},
+   {k:'st',l:'sol',m:'bois',b:[130,138,0,46,135,158],c:'y'},
+   {k:'st',l:'sol',m:'platras',b:[118,130,0,46,143,158],c:'y'},{k:'st',l:'sol',m:'platras',b:[138,150,0,46,143,158],c:'xy'},
+   {k:'ch',l:'cha',m:'chape',b:[118,150,0,40,158,163],c:'xy'},
+   {k:'am',l:'par',m:'parquet',b:[118,150,12,34,163,166],c:'xy'}],
+  /* étiquettes : texte, point d'accroche (x,y,z), côté (g ou d) */
+  l:{end:['Enduit extérieur',[150,-48.5,28],'g'],mur:['Mur de façade en pierre',[150,-24,28],'g'],iso:['Isolant intérieur',[150,5,28],'g'],dou:['Doublage, plaque de plâtre',[150,11,28],'g'],
+   pla:['Plafond plâtre sur lattis',[150,30,133.5],'g'],sol:['Solives, entrevous plâtre',[150,60,-15],'g'],cha:['Chape sèche',[150,60,-5.5],'g'],
+   cdc:['Chemin de câbles',[150,28,116.5],'g'],vmc:['Gaine de ventilation',[150,50,116],'g'],tuy:['Tuyaux d\'eau',[150,22,108.5],'g'],fpl:['Faux-plafond suspendu',[150,45,101],'g'],
+   par:['Parquet',[40,80,0],'d'],fen:['Porte-fenêtre en bois',[45,-6,45],'d'],clo:['Cloison',[7,70,50],'d'],rad:['Radiateur',[107,22,40],'d']}}};
+function tdVar(an,GP){/* une seule variante dessinée pour l'instant */
+ var m=null,k;if(GP&&GP.p)for(k in GP.p)if(!m||GP.p[k]>GP.p[m])m=k;
+ return {v:'av1914_log',ok:(!an||an<1914)&&(!m||m==='log'),an:an,m:m};}
+function tvDet(R,an,GP,nar){var Q=tdVar(an,GP),D=TD_V[Q.v],ST={};
+ R.forEach(function(r){var k=r.L[0];ST[k]={p:r.p,d:r.L[5]?Math.max(1,tvg('d'+k,r.L[5])):0,g:r.L[1]};});
+ var A=45*Math.PI/180,E=30*Math.PI/180,sa=Math.sin(A),ca=Math.cos(A),se=Math.sin(E),ce=Math.cos(E),
+  pj=function(x,y,z){return [-ca*x+sa*y,(sa*x+ca*y)*se-z*ce];},
+  mix=function(a,b,t){var h=function(s,i){return parseInt(s.substr(1+2*i,2),16);};return 'rgb('+[0,1,2].map(function(i){return Math.round(h(a,i)+(h(b,i)-h(a,i))*t);}).join(',')+')';},
+  dk=function(c,f){return c.replace(/\d+/g,function(n){return Math.round(n*f);});};
+ /* éléments : répétitions dépliées, boîtes englobantes */
+ var EL=[];D.e.forEach(function(e){var n=e.r?e.r[1]:1;for(var i=0;i<n;i++){var o={},q;for(q in e)o[q]=e[q];if(e.b){o.b=e.b.slice();if(e.r){o.b[0]+=i*e.r[0];o.b[1]+=i*e.r[0];}}
+   if(e.f==='o'){var r=e.d/2;o.b=e.ax==='y'?[e.o[0]-r,e.o[0]+r,e.a[0],e.a[1],e.o[1]-r,e.o[1]+r]:[e.a[0],e.a[1],e.o[0]-r,e.o[0]+r,e.o[1]-r,e.o[1]+r];}EL.push(o);}});
+ /* projection et cadrage */
+ var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;EL.forEach(function(e){var b=e.b;[0,1].forEach(function(i){[2,3].forEach(function(j){[4,5].forEach(function(k){var p=pj(b[i],b[j],b[k]);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});});});});
+ var LW=nar?26:176,DW=nar?340:330,sc=DW/(x1-x0),H=Math.round((y1-y0)*sc+28),W=LW*2+DW,ox=LW-x0*sc,oy=14-y0*sc,
+  P=function(x,y,z){var p=pj(x,y,z);return [p[0]*sc+ox,p[1]*sc+oy];},f1=function(v){return v.toFixed(1);},pt=function(p){return f1(p[0])+','+f1(p[1]);};
+ /* ordre du peintre : un élément plus loin sur un axe séparateur est dessiné d'abord (le regard vient des x, y et z croissants) */
+ var n=EL.length,ad=[],deg=[],i,j;for(i=0;i<n;i++){ad.push([]);deg.push(0);}
+ var sep=function(a,b){for(var t=0;t<3;t++){if(a[2*t+1]<=b[2*t]+1e-6)return -1;if(b[2*t+1]<=a[2*t]+1e-6)return 1;}return 0;};
+ var bb=EL.map(function(e){var b=e.b,q=[1e9,-1e9,1e9,-1e9];[0,1].forEach(function(i){[2,3].forEach(function(j){[4,5].forEach(function(k){var p=pj(b[i],b[j],b[k]);q[0]=Math.min(q[0],p[0]);q[1]=Math.max(q[1],p[0]);q[2]=Math.min(q[2],p[1]);q[3]=Math.max(q[3],p[1]);});});});return q;});
+ for(i=0;i<n;i++)for(j=i+1;j<n;j++){if(bb[i][1]<=bb[j][0]||bb[j][1]<=bb[i][0]||bb[i][3]<=bb[j][2]||bb[j][3]<=bb[i][2])continue;var s=sep(EL[i].b,EL[j].b);if(s<0){ad[i].push(j);deg[j]++;}else if(s>0){ad[j].push(i);deg[i]++;}}
+ var ord=[],fait=[],cle=function(e){var b=e.b;return b[0]+b[1]+b[2]+b[3]+b[4]+b[5];};
+ while(ord.length<n){var c=-1;for(i=0;i<n;i++)if(!fait[i]&&deg[i]===0&&(c<0||cle(EL[i])<cle(EL[c])))c=i;
+  if(c<0)for(i=0;i<n;i++)if(!fait[i]&&(c<0||cle(EL[i])<cle(EL[c])))c=i;/* cycle : le plus lointain d'abord */
+  fait[c]=1;ord.push(c);ad[c].forEach(function(k){deg[k]--;});}
+ /* hachures dans le plan d'une face coupée : u, w coordonnées locales, renvoie du SVG */
+ var gr=1,rnd=function(){gr=(gr*16807)%2147483647;return gr/2147483647;};
+ var hach=function(h,u0,u1,w0,w1,F,col){var o='',L=function(a,b,c,d){var p=F(a,b),q=F(c,d);o+='M'+pt(p)+'L'+pt(q);},du=u1-u0,dw=w1-w0,dots='',k,m;
+  if(h==='x'){L(u0,w0,u1,w1);L(u0,w1,u1,w0);}
+  else if(h==='fil'){m=Math.max(1,Math.round(Math.min(du,dw)/1.6)-1);for(k=1;k<=m;k++){if(du>=dw)L(u0,w0+dw*k/(m+1),u1,w0+dw*k/(m+1));else L(u0+du*k/(m+1),w0,u0+du*k/(m+1),w1);}}
+  else if(h==='diag'){var st=2.6;for(var t=-dw;t<du;t+=st){var a1=Math.max(u0,u0+t),b1=w0+(a1-u0-t),a2=Math.min(u1,u0+t+dw),b2=w0+(a2-u0-t);if(a2>a1)L(a1,b1,a2,b2);}}
+  else if(h==='zig'){var lg=du>=dw,S=lg?dw:du,Lg=lg?du:dw,pa=S*.55,q=[];for(k=0;k*pa<=Lg+1e-6;k++){var a=k*pa,b=(k%2?.85:.15)*S;q.push(F(lg?u0+a:u0+b,lg?w0+b:w0+a));}o+='M'+q.map(pt).join('L');}
+  else if(h==='mou'||h==='pt'){m=Math.round(du*dw/(h==='mou'?16:34));for(k=0;k<m;k++){var p=F(u0+rnd()*du,w0+rnd()*dw);
+    if(h==='mou'&&k%3===0){var z=1.1;o+='M'+f1(p[0])+','+f1(p[1]-z)+'l'+f1(z)+','+f1(z*1.6)+'h'+f1(-2*z)+'z';}else dots+='M'+pt(p)+'h.01';}}
+  return (o?'<path d="'+o+'" fill="none" stroke="'+col+'" stroke-width=".4"/>':'')+(dots?'<path d="'+dots+'" stroke="'+col+'" stroke-width="1.1" stroke-linecap="round"/>':'');};
+ /* dessin */
+ var sv='',RED='#e8a1a8',RL='#b3303f';
+ ord.forEach(function(ix){var e=EL[ix],b=e.b,S=ST[e.k]||{p:0},t=Math.max(0,Math.min(1,S.p/100)),M=TD_M[e.m||'metal'],fc=mix(M[0],RED,t*.85),lc=mix('#1e1e1c',RL,t),hc=mix('#8a8a86',RL,t),cut=e.c||'';
+  gr=ix*7919+13;var g='<g data-k="'+e.k+'" data-l="'+(e.l||'')+'">';
+  if(e.f==='o'){/* tube : silhouette des deux bouts, bout coupé avec sa paroi */
+   var r=e.d/2,C=function(a,an){return e.ax==='y'?P(e.o[0]+r*Math.cos(an),a,e.o[1]+r*Math.sin(an)):P(a,e.o[0]+r*Math.cos(an),e.o[1]+r*Math.sin(an));},
+    pts=[],cap=[],cap2=[],k;for(k=0;k<24;k++){var an=k/24*2*Math.PI;pts.push(C(e.a[0],an));pts.push(C(e.a[1],an));cap.push(C(e.a[1],an));}
+   pts.sort(function(p,q){return p[0]-q[0]||p[1]-q[1];});var cr=function(o,a,b){return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);},lo=[],up=[];
+   pts.forEach(function(p){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);});pts.slice().reverse().forEach(function(p){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p);});
+   g+='<polygon points="'+lo.concat(up).map(pt).join(' ')+'" fill="'+fc+'" stroke="'+lc+'" stroke-width=".5"/><polygon points="'+cap.map(pt).join(' ')+'" fill="#fff" stroke="'+lc+'" stroke-width=".8"/>';
+   if(e.l==='tuy'){r*=.72;for(k=0;k<24;k++)cap2.push(C(e.a[1],k/24*2*Math.PI));g+='<polygon points="'+cap2.map(pt).join(' ')+'" fill="'+fc+'" stroke="'+lc+'" stroke-width=".4"/>';}
+   sv+=g+'</g>';return;}
+  var F={z:[[b[0],b[2],b[5]],[b[1],b[2],b[5]],[b[1],b[3],b[5]],[b[0],b[3],b[5]]],y:[[b[0],b[3],b[4]],[b[1],b[3],b[4]],[b[1],b[3],b[5]],[b[0],b[3],b[5]]],x:[[b[1],b[2],b[4]],[b[1],b[3],b[4]],[b[1],b[3],b[5]],[b[1],b[2],b[5]]]};
+  ['z','y','x'].forEach(function(f){var co=cut.indexOf(f)>=0,col=co?fc:dk(fc,f==='z'?1:f==='y'?.965:.93);
+   g+='<polygon points="'+F[f].map(function(q){return pt(P(q[0],q[1],q[2]));}).join(' ')+'" fill="'+col+'" stroke="'+lc+'" stroke-width="'+(co?.85:.45)+'" stroke-linejoin="round"/>';
+   if(co&&M[1])g+=f==='x'?hach(M[1],b[2],b[3],b[4],b[5],function(u,w){return P(b[1],u,w);},hc):f==='y'?hach(M[1],b[0],b[1],b[4],b[5],function(u,w){return P(u,b[3],w);},hc):hach(M[1],b[0],b[1],b[2],b[3],function(u,w){return P(u,w,b[5]);},hc);
+   if(!co&&f==='y'&&e.s==='rad'){var o2='';for(var u=b[0]+3;u<b[1];u+=3)o2+='M'+pt(P(u,b[3],b[4]+2))+'L'+pt(P(u,b[3],b[5]-2));g+='<path d="'+o2+'" stroke="'+hc+'" stroke-width=".4"/>';}
+   if(!co&&f==='y'&&e.m==='verre'){var w0=b[4]+(b[5]-b[4])*.55,uu=b[0]+(b[1]-b[0])*.25;g+='<path d="M'+pt(P(uu,b[3],w0))+'L'+pt(P(uu+6,b[3],w0+9))+'M'+pt(P(uu+4,b[3],w0-2))+'L'+pt(P(uu+12,b[3],w0+10))+'" stroke="'+hc+'" stroke-width=".4"/>';}});
+  sv+=g+'</g>';});
+ /* étiquettes : point d'accroche, filet, nom en petites capitales, couche, durée de vie et état */
+ var LB=[];Object.keys(D.l).forEach(function(id){var l=D.l[id],k=null;D.e.forEach(function(e){if(e.l===id&&!k)k=e.k;});var p=P(l[1][0],l[1][1],l[1][2]);LB.push({id:id,t:l[0],k:k,p:p,s:l[2]});});
+ var tx='',num=0,lst=[];['g','d'].forEach(function(cote){var G=LB.filter(function(l){return l.s===cote;}).sort(function(a,b){return a.p[1]-b.p[1];}),gap=nar?17:25,top=14,bot=H-10,y=top-gap;
+  G.forEach(function(l){l.y=Math.max(l.p[1],y+gap);y=l.y;});y=bot+gap;for(var i=G.length-1;i>=0;i--){G[i].y=Math.min(G[i].y,y-gap);y=G[i].y;}
+  G.forEach(function(l){var S=ST[l.k]||{p:0,d:0,g:''},ex=cote==='g'?LW-6:LW+DW+6,red=S.p>0;num++;l.n=num;
+   tx+='<circle cx="'+f1(l.p[0])+'" cy="'+f1(l.p[1])+'" r="1.4" fill="#1e1e1c"/><path d="M'+pt(l.p)+'L'+f1(ex)+','+f1(l.y)+'h'+(cote==='g'?-4:4)+'" fill="none" stroke="#1e1e1c" stroke-width=".45"/>';
+   var etat=S.p>0?'refait '+S.p+' %':'gardé',du=S.d?S.d+' ans':'plus d\'un siècle',xx=cote==='g'?ex-6:ex+6,an2=cote==='g'?'end':'start';
+   if(nar){tx+='<text x="'+f1(xx)+'" y="'+f1(l.y+3.5)+'" text-anchor="'+an2+'" class="tdn"'+(red?' style="fill:'+RL+'"':'')+'>'+num+'</text>';}
+   else tx+='<text x="'+f1(xx)+'" y="'+f1(l.y-1)+'" text-anchor="'+an2+'" class="tdl">'+l.t.toUpperCase()+'</text><text x="'+f1(xx)+'" y="'+f1(l.y+9)+'" text-anchor="'+an2+'" class="tds"'+(red?' style="fill:'+RL+'"':'')+'>'+S.g+' · '+du+' · '+etat+'</text>'
+     +'<rect x="'+f1(cote==='g'?xx+1:xx-5)+'" y="'+f1(l.y-6.5)+'" width="4" height="4" fill="'+(TV_LC[S.g]||'#999')+'"/>';
+   lst.push([num,l.t,S,etat,du]);});});
+ var svg='<svg class="graf tdet" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Coupe type axonométrique des couches : en rouge, ce que le scénario refait">'+sv+tx+'</svg>';
+ return {svg:svg,lst:lst.sort(function(a,b){return a[0]-b[0];}),Q:Q,D:D};}
+function tdRend(R,an,GP){var X=$('tvdet');if(!X)return;var w=tvDet(R,an,GP,0),n=tvDet(R,an,GP,1),M={log:'logements',bur:'bureaux',com:'commerce',act:'activité'};
+ X.innerHTML='<h3 style="margin:22px 0 4px">Les couches en coupe<span style="font-weight:400;color:var(--bleu2)"> · coupe type, en rouge ce que le scénario refait</span></h3>'
+  +'<div class="tdw">'+w.svg+'</div><div class="tdnw">'+n.svg+'<ol class="tdol">'+n.lst.map(function(x){return '<li value="'+x[0]+'"'+(x[2].p>0?' class="r"':'')+'><b>'+x[1]+'</b> · '+(x[2].g||'')+' · '+x[4]+' · '+x[3]+'</li>';}).join('')+'</ol></div>'
+  +'<p class="k" style="margin-top:6px"><b>Coupe type d\'un '+w.D.t+', pas le relevé de cet immeuble</b> : '+w.D.c+'. Chaque élément suit la ligne du tableau à laquelle il appartient ; la teinte passe du gris au rouge avec la part refaite. Proportions non respectées : couches minces épaissies, hauteur sous plafond réduite. Toiture non dessinée (étage courant).'
+  +(w.Q.ok?'':' <span style="color:var(--vide)">Seule cette variante est dessinée pour l\'instant'+(w.Q.an&&w.Q.an>=1914?' : cet immeuble date de '+w.Q.an:'')+(w.Q.m&&w.Q.m!=='log'?(w.Q.an&&w.Q.an>=1914?', et son':' : son')+' programme principal est '+(M[w.Q.m]||w.Q.m):'')+'.</span>')+'</p>';}
+/* ==== fin de la coupe-détail des couches ==== */
 /* suites du calculateur : forme et enveloppe, bilan à rebours, surélévation, carbone, déchets, réemploi. Tous les ratios sont des hypothèses modifiables. */
 function tvx(S,q,h,niv,an,rs,g,CO){var X=$('tvxt'),SU=num('surf')||P.calc.sdp||0,pm=num('pm2')||0,old=!an||an<1975,mid=an>=1975&&an<2001;
  var D={c1:1000,c2:2500,c3:3500,fr:15,mg:8,aq:7.5,px:Math.round(pm),um:old?2:mid?0.8:0.4,ut:old?2.5:mid?0.5:0.25,uw:old?4:mid?2.8:1.8,pv:25,dj:2400,cs:50,ins:35,fs:0.45},v=function(id){return tvg(id,D[id]);};
