@@ -760,7 +760,7 @@ function tv3d(p,S,h,niv){if(S.fp&&S.fp.b&&S.fp.b.length)try{return tv3dR(p,S);}c
    quelconque s (avec ['arc',u0,u1,w0,wc,n]), 'mur' mur percé d'une baie (o), réparti automatiquement autour de la baie. */
 var TD_M={pierre:['#ebebe9','ass'],moellon:['#ebebe9','mou'],beton:['#ebebeb','mou'],brique:['#efe9e6','bri'],enduit:['#f4f4f2','pt'],isolant:['#f9f9f9','zig'],
  plaque:['#f2f2f2',''],bois:['#f0eee9','x'],parquet:['#f0eee9','fil'],platras:['#eeeeec','mou'],chape:['#eeeeee','diag'],platre:['#f5f5f4','pt'],metal:['#e9e9e9',''],
- acier:['#e2e2e0','plein'],verre:['#f4f7f9',''],tole:['#ededed',''],hourdis:['#efe9e6','alv'],carrelage:['#f2f2f2','car'],moquette:['#eeeeee','moq'],souple:['#efefef','']};
+ acier:['#e6e6e3','plein'],clt:['#f1ede4','lam'],bardage:['#f0eee9','fil'],verre:['#f4f7f9',''],tole:['#ededed',''],hourdis:['#efe9e6','alv'],carrelage:['#f2f2f2','car'],moquette:['#eeeeee','moq'],souple:['#efefef','']};
 var TD_P={
  /* façades : la structure (st), l'enduit et l'isolant (fa), le doublage (cl) */
  F_pierre:{e:[{f:'mur',k:'st',l:'mur',m:'pierre',y:[-47,0],o:[15,75]},{f:'mur',k:'fa',l:'end',m:'enduit',y:[-50,-47],o:[15,75]},
@@ -774,6 +774,9 @@ var TD_P={
  F_prefa:{e:[{f:'mur',k:'fa',l:'pan',m:'beton',y:[-20,-14],o:[15,135],a:1},{f:'mur',k:'fa',l:'pan',m:'isolant',y:[-14,-10],o:[15,135],a:1},{f:'mur',k:'fa',l:'pan',m:'beton',y:[-10,0],o:[15,135],a:1},
    {f:'mur',k:'fa',l:'iso',m:'isolant',y:[0,8],o:[15,135],a:1,i:1},{f:'mur',k:'cl',l:'dou',m:'plaque',y:[8,10],o:[15,135],a:1,i:1,x:[7,150]}],
   l:{pan:['Panneau béton préfabriqué',[150,-12,28],'g'],iso:['Isolant intérieur',[150,4,28],'g'],dou:['Doublage, plaque de plâtre',[150,9,28],'g']}},
+ F_clt:{e:[{f:'mur',k:'st',l:'mur',m:'clt',y:[-14,0],o:[15,75]},{f:'mur',k:'fa',l:'iso',m:'isolant',y:[-30,-14],o:[15,75]},{f:'mur',k:'fa',l:'end',m:'bardage',y:[-33,-31],o:[15,75]},
+   {f:'mur',k:'cl',l:'dou',m:'plaque',y:[0,2],o:[15,75],i:1,x:[7,150]}],
+  l:{end:['Bardage bois',[150,-32,28],'g'],iso:['Isolant fibre de bois',[150,-22,28],'g'],mur:['Mur en bois massif (CLT)',[150,-7,28],'g'],dou:['Plaque de plâtre (feu)',[150,1,28],'g']}},
  F_rideau:{e:[{k:'fe',l:'fen',m:'metal',b:[0,5,-20,-6,'B','C']},{k:'fe',l:'fen',m:'metal',b:[72,77,-20,-6,'B','C']},{k:'fe',l:'fen',m:'metal',b:[145,150,-20,-6,'B','T'],c:'x'},
    {k:'fe',l:'fen',m:'metal',b:[5,72,-20,-6,-4,0]},{k:'fe',l:'fen',m:'metal',b:[77,145,-20,-6,-4,0]},{k:'fe',l:'fen',m:'metal',b:[5,72,-20,-6,'H','H+4']},{k:'fe',l:'fen',m:'metal',b:[77,145,-20,-6,'H','H+4']},
    {k:'fe',l:'fen',m:'verre',b:[5,72,-14,-13,0,'H']},{k:'fe',l:'fen',m:'verre',b:[77,145,-14,-13,0,'H']},
@@ -805,7 +808,9 @@ var TD_P={
   l:{pla:['Plafond plâtre sur lattis',[150,60,-24.5],'g'],sol:['Solives, entrevous plâtre',[150,60,-7],'g']}},
  S_fer:{e:[{k:'st',l:'fer',f:'p',ax:'y',a:[0,120],c:'y',r:[40,4],m:'acier',s:[[2.5,-18],[9.5,-18],[9.5,-16.8],[6.5,-16.8],[6.5,-1.2],[9.5,-1.2],[9.5,0],[2.5,0],[2.5,-1.2],[5.5,-1.2],[5.5,-16.8],[2.5,-16.8]]},
    {k:'st',l:'fer',f:'p',ax:'y',a:[0,120],c:'y',r:[40,3],m:'brique',s:[['arc',9.5,42.5,-16.8,-11,8],['arc',42.5,9.5,-11.8,-6,8]]},
-   {k:'st',l:'fer',f:'p',ax:'y',a:[0,120],c:'y',r:[40,3],m:'platras',s:[['arc',9.5,42.5,-11.8,-6,8],[42.5,0],[9.5,0]]},{k:'st',l:'fer',m:'platras',b:[129.5,150,0,120,-18,0],c:'xy'}],l:{}},
+   {k:'st',l:'fer',f:'p',ax:'y',a:[0,120],c:'y',r:[40,3],m:'platras',s:[['arc',9.5,42.5,-11.8,-6,8],[42.5,0],[9.5,0]]},{k:'st',l:'fer',m:'platras',b:[129.5,150,0,120,-18,0],c:'xy'}],l:{fer:['Fers en I, voûtains de brique',[150,40,-9],'g']}},
+ S_clt:{e:[{k:'cl',l:'pla',m:'plaque',b:[0,150,0,120,-18,-16],c:'xy'},{k:'st',l:'sol',m:'clt',b:[0,150,0,120,-16,0],c:'xy'}],
+  l:{pla:['Plafond, plâtre (feu)',[150,60,-17],'g'],sol:['Plancher bois massif (CLT)',[150,60,-8],'g']}},
  S_hourdis:{e:[{k:'cl',l:'pla',m:'platre',b:[0,150,0,120,-21.5,-20],c:'xy'},{k:'st',l:'sol',m:'beton',b:[6,12,0,120,-20,-4],c:'y',r:[60,3]},
    {k:'st',l:'sol',m:'hourdis',b:[12,66,0,120,-20,-4],c:'y',r:[60,2]},{k:'st',l:'sol',m:'hourdis',b:[132,150,0,120,-20,-4],c:'xy'},{k:'st',l:'sol',m:'beton',b:[0,150,0,120,-4,0],c:'xy'}],
   l:{pla:['Plafond enduit plâtre',[150,60,-20.7],'g'],sol:['Poutrelles et hourdis',[150,60,-11],'g']}},
@@ -818,8 +823,8 @@ var TD_P={
  Fn_carrelage:{e:[{k:'ch',l:'cha',m:'chape',b:[0,150,0,112,-7,-1.5],c:'xy'},{k:'am',l:'par',m:'carrelage',b:[7,150,12,104,-1.5,0],c:'xy'}],l:{cha:['Chape ciment',[150,60,-4],'g'],par:['Carrelage',[40,80,0],'d']}},
  Fn_souple:{e:[{k:'ch',l:'cha',m:'chape',b:[0,150,0,112,-6,-1],c:'xy'},{k:'am',l:'par',m:'souple',b:[7,150,12,104,-1,0],c:'xy'}],l:{cha:['Chape ciment',[150,60,-3.5],'g'],par:['Sol souple (amiante ?)',[40,80,0],'d']}},
  Fn_moquette:{e:[{k:'ch',l:'cha',m:'chape',b:[0,150,0,112,-3,-1.5],c:'xy'},{k:'am',l:'par',m:'moquette',b:[7,150,12,104,-1.5,0],c:'xy'}],l:{cha:['Ragréage',[150,60,-2.2],'g'],par:['Moquette en dalles',[40,80,0],'d']}},
- Fn_ptech:{e:[{k:'ch',l:'cha',m:'metal',b:[27,29,30,32,-18,-4],r:[40,3]},{k:'ch',l:'cha',m:'metal',b:[27,29,80,82,-18,-4],r:[40,3]},{k:'el',l:'cps',f:'o',ax:'x',o:[50,-15.5],d:3,a:[7,150],c:'x'},
-   {k:'ch',l:'cha',m:'chape',b:[7,150,12,110,-4,-1],c:'xy'},{k:'am',l:'par',m:'moquette',b:[7,150,12,102,-1,0],c:'xy'}],
+ Fn_ptech:{e:[{k:'ch',l:'cha',m:'metal',b:[26,30,106,110,-18,-4],r:[40,3]},{k:'ch',l:'cha',m:'metal',b:[146,150,106,110,-18,-4],c:'x'},{k:'ch',l:'cha',m:'metal',b:[24,32,104,112,-18,-17],r:[40,3]},{k:'el',l:'cps',f:'o',ax:'x',o:[50,-15.5],d:3,a:[7,150],c:'x'},
+   {k:'ch',l:'cha',m:'chape',b:[7,150,12,104,-4,-1],c:'xy'},{k:'am',l:'par',m:'moquette',b:[7,150,12,98,-1,0],c:'xy'}],
   l:{cha:['Plancher technique',[150,60,-2.5],'g'],cps:['Câbles sous plancher',[150,50,-15],'g'],par:['Moquette en dalles',[40,80,0],'d']}},
  /* aménagement et réseaux du plénum (tranche du plancher haut à partir de x = 118, ou de S) */
  G_log:{e:[{k:'cl',l:'fpl',m:'plaque',b:[118,150,12,64,100,102],c:'xy'},{k:'cl',l:'fpl',m:'metal',b:[126,127,59,60,102,'P']},
@@ -843,29 +848,41 @@ var TD_P={
    {k:'el',l:'cdc',f:'o',ax:'x',o:[20,120.1],d:2.2,a:[82,150],c:'x'},{k:'el',l:'cdc',f:'o',ax:'x',o:[26,120.1],d:2.2,a:[82,150],c:'x'},
    {k:'cl',l:'clo',m:'plaque',b:[0,7,12,120,'Q',100],c:'y'}],
   l:{cdc:['Chemin de câbles',[150,25,118.5],'g'],vmc:['Gaine d\'extraction',[150,51,117],'g'],tuy:['Sprinkleurs',[150,24,108],'g'],fpl:['Faux-plafond suspendu',[150,45,101],'g'],clo:['Cloison de la réserve',[7,70,50],'d']}}};
-/* variantes : K cotes, s tranche du plancher haut, p pièces placées ([nom, {z : décalage, u : plancher haut, coupé à la tranche}]), l étiquettes en plus, R traits de rupture */
+/* options de composition : ce que l'utilisateur peut corriger. Façade [nom, pièce, baie, allège, faces extérieure et intérieure pour le trait de rupture] ;
+   plancher [nom, pièce, épaisseur] ; sol [nom, pièce, épaisseur, dessus de chape] ; aménagement [nom, pièce, haut du plénum, début de la tranche] */
+var TD_O={f:{pierre:['Pierre enduite, porte-fenêtre en bois','F_pierre','W_pf',0,-50,12],brique:['Brique pleine enduite, fenêtre en bois','F_brique','W_bois',35,-36,12],
+  beton:['Voile béton, isolant extérieur, fenêtre en aluminium','F_beton','W_alu',35,-31,0],prefa:['Panneaux préfabriqués, fenêtres en bande','F_prefa','W_bande',35,-20,10],
+  rideau:['Mur-rideau en aluminium','F_rideau',null,0,null,null],dev:['Devanture sous poitrail, trumeaux en pierre','F_dev',null,0,-50,0],clt:['Bois massif (CLT), fibre de bois, bardage','F_clt','W_pf',0,-33,2]},
+ s:{bois:['Solives bois, entrevous plâtre','S_bois',26],fer:['Fers en I, voûtains de brique','S_fer',18],hourdis:['Poutrelles et hourdis','S_hourdis',21.5],dalle15:['Dalle béton de 15 cm','S_dalle15',16.5],
+  dalle20:['Dalle béton de 20 cm','S_dalle20',20],clt:['Bois massif (CLT)','S_clt',18],voute:['Voûte de cave','S_voute',40]},
+ n:{parquet:['Chape sèche, parquet','Fn_parquet',8,-3],carrelage:['Chape ciment, carrelage','Fn_carrelage',7,-1.5],souple:['Chape ciment, sol souple','Fn_souple',6,-1],
+  moquette:['Ragréage, moquette','Fn_moquette',3,-1.5],ptech:['Plancher technique','Fn_ptech',18,0]},
+ g:{log:['Logements','G_log',132,118],bur:['Bureaux','G_bur',150,118],com:['Commerce','G_com',135,82]}};
+/* variantes (coupes types) : façade f, planchers s (sb : plancher bas s'il diffère), sols n (nh : sol de l'étage s'il diffère), aménagement g */
 var TD_V={
- av1914_log:{t:'immeuble de logements d\'avant 1914, réhabilité',c:'mur de façade en pierre enduit, planchers en solives de bois et entrevous de plâtre, plafonds en plâtre sur lattis, parquet, porte-fenêtre en bois ; réhabilitation courante : isolant et doublage intérieurs, chape sèche, faux-plafond avec réseaux dans le plénum',
-  K:{B:-34,T:166,C:132,H:85,A:0,Q:-3,P:132,S:118},p:[['F_pierre'],['W_pf'],['S_bois',{z:-8}],['Fn_parquet'],['S_bois',{z:158,u:1}],['Fn_parquet',{z:166,u:1}],['G_log']],R:[['x',150,-50,12,55],['y',120,0,7,55]]},
- av1914_bur:{t:'immeuble d\'avant 1914 aménagé en bureaux',c:'même structure que les logements de l\'époque (pierre, solives de bois, plafonds en plâtre sur lattis) ; aménagement de bureaux : isolant et doublage intérieurs, ragréage et moquette en dalles, faux-plafond démontable sous un plénum de 50 cm (ventilo-convecteur, gaine double flux, sprinkleurs, chemin de câbles), cloison démontable',
-  K:{B:-29,T:179,C:150,H:85,A:0,Q:-1.5,P:150,S:118},p:[['F_pierre'],['W_pf'],['S_bois',{z:-3}],['Fn_moquette'],['S_bois',{z:176,u:1}],['Fn_moquette',{z:179,u:1}],['G_bur']],R:[['x',150,-50,12,55],['y',120,0,7,55]]},
- av1914_com:{t:'rez-de-chaussée commercial d\'un immeuble d\'avant 1914',c:'devanture vitrée en menuiserie métallique sous un poitrail en fer, trumeaux en pierre ; plancher haut en poutrelles de fer et voûtains de brique ; sol carrelé sur chape, au-dessus d\'une cave voûtée en maçonnerie ; faux-plafond avec gaine d\'extraction, sprinkleurs et chemin de câbles',
-  K:{B:-47,T:161,C:135,H:85,A:0,Q:-1.5,P:135,S:82},s:[82,150],p:[['F_dev'],['S_voute',{z:-7}],['Fn_carrelage'],['S_fer',{z:153,u:1}],['Fn_parquet',{z:161,u:1}],['G_com']],
-  l:{fer:['Fers en I, voûtains de brique',[126,46,144],'g','st']},R:[['x',150,-50,0,55],['y',120,0,7,55]]},
- e1914_log:{t:'immeuble de logements de 1914 à 1945, réhabilité',c:'mur de façade en brique pleine enduit, planchers en poutrelles de béton et hourdis céramique, plafond enduit, fenêtre en bois sur allège ; réhabilitation courante : isolant et doublage intérieurs, chape sèche et parquet, faux-plafond avec réseaux dans le plénum',
-  K:{B:-29.5,T:161.5,C:132,H:85,A:35,Q:-3,P:132,S:118},p:[['F_brique'],['W_bois'],['S_hourdis',{z:-8}],['Fn_parquet'],['S_hourdis',{z:153.5,u:1}],['Fn_parquet',{z:161.5,u:1}],['G_log']],R:[['x',150,-36,12,55],['y',120,0,7,55]]},
- e1945_log:{t:'immeuble de logements de 1946 à 1975, réhabilité',c:'voile de façade en béton banché, dalle pleine en béton armé, plafond enduit, sol souple collé d\'origine (amiante possible, à faire diagnostiquer avant travaux), fenêtre en aluminium sur allège ; réhabilitation courante : isolation par l\'extérieur sous enduit mince, faux-plafond avec réseaux dans le plénum',
-  K:{B:-22.5,T:154.5,C:132,H:85,A:35,Q:-1,P:132,S:118},p:[['F_beton'],['W_alu'],['S_dalle15',{z:-6}],['Fn_souple'],['S_dalle15',{z:148.5,u:1}],['Fn_souple',{z:154.5,u:1}],['G_log']],R:[['x',150,-31,0,55],['y',120,0,7,55]]},
- e1945_bur:{t:'immeuble de bureaux de 1946 à 1975, réhabilité',c:'façade en panneaux préfabriqués de béton à isolant incorporé, fenêtres en bande en aluminium sur allège, dalle pleine en béton armé ; réhabilitation courante : doublage intérieur isolé, moquette en dalles sur ragréage, faux-plafond démontable avec ventilo-convecteur, gaine double flux, sprinkleurs et chemin de câbles',
-  K:{B:-19.5,T:169.5,C:150,H:85,A:35,Q:-1.5,P:150,S:118},p:[['F_prefa'],['W_bande'],['S_dalle15',{z:-3}],['Fn_moquette'],['S_dalle15',{z:166.5,u:1}],['Fn_moquette',{z:169.5,u:1}],['G_bur']],R:[['x',150,-20,10,55],['y',120,0,7,55]]},
- e1975_bur:{t:'immeuble de bureaux d\'après 1975',c:'mur-rideau en aluminium à double vitrage et allèges opaques isolées, dalle pleine en béton armé de 20 cm, plancher technique sur vérins, faux-plafond démontable avec ventilo-convecteur, gaine double flux, sprinkleurs et chemin de câbles',
-  K:{B:-38,T:188,C:150,H:85,A:0,Q:0,P:150,S:118},p:[['F_rideau'],['S_dalle20',{z:-18}],['Fn_ptech'],['S_dalle20',{z:170,u:1}],['Fn_ptech',{z:188,u:1}],['G_bur']],R:[['y',120,0,7,55]]}};
+ av1914_log:{t:'immeuble de logements d\'avant 1914, réhabilité',f:'pierre',s:'bois',n:'parquet',g:'log',c:'mur de façade en pierre enduit, planchers en solives de bois et entrevous de plâtre, plafonds en plâtre sur lattis, parquet, porte-fenêtre en bois ; réhabilitation courante : isolant et doublage intérieurs, chape sèche, faux-plafond avec réseaux dans le plénum'},
+ av1914_bur:{t:'immeuble d\'avant 1914 aménagé en bureaux',f:'pierre',s:'bois',n:'moquette',g:'bur',c:'même structure que les logements de l\'époque (pierre, solives de bois, plafonds en plâtre sur lattis) ; aménagement de bureaux : isolant et doublage intérieurs, ragréage et moquette en dalles, faux-plafond démontable sous un plénum de 50 cm (ventilo-convecteur, gaine double flux, sprinkleurs, chemin de câbles), cloison démontable'},
+ av1914_com:{t:'rez-de-chaussée commercial d\'un immeuble d\'avant 1914',f:'dev',s:'fer',sb:'voute',n:'carrelage',nh:'parquet',g:'com',c:'devanture vitrée en menuiserie métallique sous un poitrail en fer, trumeaux en pierre ; plancher haut en poutrelles de fer et voûtains de brique ; sol carrelé sur chape, au-dessus d\'une cave voûtée en maçonnerie ; faux-plafond avec gaine d\'extraction, sprinkleurs et chemin de câbles'},
+ e1914_log:{t:'immeuble de logements de 1914 à 1945, réhabilité',f:'brique',s:'hourdis',n:'parquet',g:'log',c:'mur de façade en brique pleine enduit, planchers en poutrelles de béton et hourdis céramique, plafond enduit, fenêtre en bois sur allège ; réhabilitation courante : isolant et doublage intérieurs, chape sèche et parquet, faux-plafond avec réseaux dans le plénum'},
+ e1945_log:{t:'immeuble de logements de 1946 à 1975, réhabilité',f:'beton',s:'dalle15',n:'souple',g:'log',c:'voile de façade en béton banché, dalle pleine en béton armé, plafond enduit, sol souple collé d\'origine (amiante possible, à faire diagnostiquer avant travaux), fenêtre en aluminium sur allège ; réhabilitation courante : isolation par l\'extérieur sous enduit mince, faux-plafond avec réseaux dans le plénum'},
+ e1945_bur:{t:'immeuble de bureaux de 1946 à 1975, réhabilité',f:'prefa',s:'dalle15',n:'moquette',g:'bur',c:'façade en panneaux préfabriqués de béton à isolant incorporé, fenêtres en bande en aluminium sur allège, dalle pleine en béton armé ; réhabilitation courante : doublage intérieur isolé, moquette en dalles sur ragréage, faux-plafond démontable avec ventilo-convecteur, gaine double flux, sprinkleurs et chemin de câbles'},
+ e1975_bur:{t:'immeuble de bureaux d\'après 1975',f:'rideau',s:'dalle20',n:'ptech',g:'bur',c:'mur-rideau en aluminium à double vitrage et allèges opaques isolées, dalle pleine en béton armé de 20 cm, plancher technique sur vérins, faux-plafond démontable avec ventilo-convecteur, gaine double flux, sprinkleurs et chemin de câbles'}};
 var TD_FB={e1914_bur:'e1945_bur',e1914_com:'av1914_com',e1945_com:'e1945_bur',e1975_log:'e1945_log',e1975_com:'e1975_bur'};
 function tdVar(an,GP){var m=null,k;if(GP&&GP.p)for(k in GP.p)if(k!=='nul'&&(!m||GP.p[k]>GP.p[m]))m=k;
  var ep=!an||an<1914?'av1914':an<1946?'e1914':an<=1975?'e1945':'e1975',pg=m==='bur'||m==='act'?'bur':m==='com'?'com':'log',w=ep+'_'+pg,v=TD_V[w]?w:TD_FB[w];
  if(V.tdv&&TD_V[V.tdv])return {v:V.tdv,ok:V.tdv===w,ch:1,an:an,m:m,w:w};
  return {v:v,ok:v===w,an:an,m:m,w:w,rdc:GP&&GP.p&&GP.p.com>0&&pg!=='com'};}
-/* déplie les pièces d'une variante en éléments (boîtes, tubes, prismes) et étiquettes */
+/* composition : la coupe type, corrigée par l'utilisateur (V.tdf, tds, tdn, tdg), puis transformée si ce qui est refait l'est en bois (V.tdb) ;
+   les cotes se déduisent des épaisseurs */
+function tdComp(vk,stp){var B=TD_V[vk],o={},cor=[];['f','s','n','g'].forEach(function(r){var u=V['td'+r];o[r]=u&&TD_O[r][u]?u:B[r];if(u&&TD_O[r][u]&&u!==B[r])cor.push(r);});
+ var sb=V.tds&&TD_O.s[V.tds]?o.s:(B.sb||o.s),nh=V.tdn&&TD_O.n[V.tdn]?o.n:(B.nh||o.n),bois=!!(V.tdb&&stp>0);
+ var lc=function(t){return t.charAt(0).toLowerCase()+t.slice(1);},txt='façade : '+lc(TD_O.f[o.f][0])+' ; planchers : '+lc(TD_O.s[o.s][0])+(sb!==o.s?' (plancher bas : '+lc(TD_O.s[sb][0])+')':'')+' ; sols : '+lc(TD_O.n[o.n][0])+' ; usage : '+lc(TD_O.g[o.g][0]);
+ if(bois){o.s='clt';if(sb!=='voute')sb='clt';if(stp>=50)o.f='clt';}
+ var F=TD_O.f[o.f],Sh=TD_O.s[o.s],Sb=TD_O.s[sb],N=TD_O.n[o.n],Nh=TD_O.n[nh],G=TD_O.g[o.g],P=G[2],zt=P+Sh[2];
+ var K={H:85,A:F[3],Q:N[3],P:P,C:P,S:G[3],B:-(N[2]+Sb[2]),T:zt+Nh[2]},p=[[F[1]]];if(F[2])p.push([F[2]]);
+ p.push([Sb[1],{z:-N[2]}],[N[1]],[Sh[1],{z:zt,u:1}],[Nh[1],{z:zt+Nh[2],u:1}],[G[1]]);
+ var R=[['y',120,0,7,55]];if(F[4]!=null)R.unshift(['x',150,F[4],F[5],55]);
+ return {K:K,p:p,s:[G[3],150],R:R,t:B.t,c:B.c,cor:cor,bois:bois,stp:stp,txt:txt};}
 function tdEls(D){var K=D.K,S=D.s||[K.S||118,150],E=[],LB={},
   sy=function(v){if(typeof v==='number')return v;var m=/^([A-Z])([+-][\d.]+)?$/.exec(v);return K[m[1]]+(m[2]?+m[2]:0);},
   arc=function(s){var o=[];s.forEach(function(p){if(p[0]!=='arc'){o.push(p.slice());return;}var u0=p[1],u1=p[2],w0=p[3],wc=p[4],n=p[5],um=(u0+u1)/2,hu=(u1-u0)/2;
@@ -886,10 +903,10 @@ function tdEls(D){var K=D.K,S=D.s||[K.S||118,150],E=[],LB={},
     e.b=e.ax==='y'?[e.o[0]-r,e.o[0]+r,e.a[0],e.a[1],e.o[1]-r,e.o[1]+r]:[e.a[0],e.a[1],e.o[0]-r,e.o[0]+r,e.o[1]-r,e.o[1]+r];}
    else{e.b=e0.b.map(sy);e.b[0]+=sh;e.b[1]+=sh;e.b[4]+=dz;e.b[5]+=dz;if(up){e.b[0]=Math.max(e.b[0],S[0]);e.b[1]=Math.min(e.b[1],S[1]);if(e.b[3]>=100)e.b[3]-=74;}}
    if(e.b[1]-e.b[0]<=.01)continue;E.push(e);}});
-  if(!up)Object.keys(Pc.l||{}).forEach(function(id){if(LB[id])return;var l=Pc.l[id],k=null;Pc.e.forEach(function(e){if(e.l===id&&!k)k=e.k;});LB[id]={t:l[0],a:[l[1][0],l[1][1],l[1][2]+dz],s:l[2],k:k};});});
+  Object.keys(Pc.l||{}).forEach(function(id){if(LB[id])return;var l=Pc.l[id],k=null;Pc.e.forEach(function(e){if(e.l===id&&!k)k=e.k;});LB[id]={t:l[0],a:[l[1][0],up?Math.min(l[1][1],40):l[1][1],l[1][2]+dz],s:l[2],k:k};});});
  Object.keys(D.l||{}).forEach(function(id){var l=D.l[id];LB[id]={t:l[0],a:l[1],s:l[2],k:l[3]};});
  return {E:E,L:LB};}
-function tvDet(R,an,GP,nar,vk){var D=TD_V[vk],ST={},X=tdEls(D),EL=X.E;
+function tvDet(R,an,GP,nar,D){var ST={},X=tdEls(D),EL=X.E;
  R.forEach(function(r){var k=r.L[0];ST[k]={p:r.p,d:r.L[5]?Math.max(1,tvg('d'+k,r.L[5])):0,g:r.L[1]};});
  var A=45*Math.PI/180,Ev=30*Math.PI/180,sa=Math.sin(A),ca=Math.cos(A),se=Math.sin(Ev),ce=Math.cos(Ev),VV=[sa*ce,ca*ce,se],
   pj=function(x,y,z){return [-ca*x+sa*y,(sa*x+ca*y)*se-z*ce];},
@@ -917,6 +934,7 @@ function tvDet(R,an,GP,nar,vk){var D=TD_V[vk],ST={},X=tdEls(D),EL=X.E;
   else if(h==='zig'){var lg=du>=dw,S2=lg?dw:du,Lg=lg?du:dw,pa=S2*.55,q=[];for(k=0;k*pa<=Lg+1e-6;k++){var a=k*pa,b=(k%2?.85:.15)*S2;q.push(F(lg?u0+a:u0+b,lg?w0+b:w0+a));}o+='M'+q.map(pt).join('L');}
   else if(h==='ass'){var ha=11,rg=0;for(t=w0+ha;t<w1-.5;t+=ha)L(u0,t,u1,t);for(t=w0;t<w1-.5;t+=ha,rg++){for(var uu=u0+(rg%2?9:21);uu<u1-2;uu+=24)L(uu,t,uu,Math.min(w1,t+ha));}}
   else if(h==='alv'){var nc=Math.max(1,Math.round(du/12)),nr=Math.max(1,Math.round(dw/5)),cu=du/nc,cw=dw/nr;for(k=0;k<nc;k++)for(m=0;m<nr;m++){var p0=F(u0+k*cu+1,w0+m*cw+.8),p1=F(u0+(k+1)*cu-1,w0+m*cw+.8),p2=F(u0+(k+1)*cu-1,w0+(m+1)*cw-.8),p3=F(u0+k*cu+1,w0+(m+1)*cw-.8);o+='M'+pt(p0)+'L'+pt(p1)+'L'+pt(p2)+'L'+pt(p3)+'Z';}}
+  else if(h==='lam'){var lg2=du>=dw,S3=lg2?dw:du;m=Math.max(1,Math.round(S3/3.2)-1);for(k=1;k<=m;k++){var f2=k/(m+1);if(lg2)L(u0,w0+dw*f2,u1,w0+dw*f2);else L(u0+du*f2,w0,u0+du*f2,w1);}}
   else if(h==='car'){for(t=u0+15;t<u1;t+=15)L(t,w0,t,w1);}
   else if(h==='moq'){for(t=u0+.8;t<u1;t+=1.6)L(t,w0+dw*.35,t,w1);}
   else if(h==='mou'||h==='pt'){m=Math.round(du*dw/(h==='mou'?16:34));for(k=0;k<m;k++){var p=F(u0+rnd()*du,w0+rnd()*dw);
@@ -939,8 +957,10 @@ function tvDet(R,an,GP,nar,vk){var D=TD_V[vk],ST={},X=tdEls(D),EL=X.E;
    var T3=function(u,w,a){return e.ax==='y'?P(u,a,w):P(a,u,w);},a0=e.a[0],a1=e.a[1],fs=[];
    for(k2=0;k2<s.length;k2++){var pa=s[k2],pb=s[(k2+1)%s.length],nu=pb[1]-pa[1],nw=-(pb[0]-pa[0]),n3=e.ax==='y'?[nu,0,nw]:[0,nu,nw];
     if(n3[0]*VV[0]+n3[1]*VV[1]+n3[2]*VV[2]>1e-9){var um=(pa[0]+pb[0])/2,wm=(pa[1]+pb[1])/2,am=(a0+a1)/2,c3=e.ax==='y'?[um,am,wm]:[am,um,wm];
-     fs.push({d:c3[0]*VV[0]+c3[1]*VV[1]+c3[2]*VV[2],q:[T3(pa[0],pa[1],a0),T3(pb[0],pb[1],a0),T3(pb[0],pb[1],a1),T3(pa[0],pa[1],a1)],z:Math.abs(nw)>Math.abs(nu)});}}
-   fs.sort(function(u,v){return u.d-v.d;});fs.forEach(function(f){g+='<polygon points="'+f.q.map(pt).join(' ')+'" fill="'+dk(fc,f.z?1:.95)+'" stroke="'+lc+'" stroke-width=".4" stroke-linejoin="round"/>';});
+     fs.push({d:c3[0]*VV[0]+c3[1]*VV[1]+c3[2]*VV[2],q:[T3(pa[0],pa[1],a0),T3(pb[0],pb[1],a0),T3(pb[0],pb[1],a1),T3(pa[0],pa[1],a1)],z:Math.abs(nw)>Math.abs(nu),
+      h:e.ax==='x'&&cut.indexOf('y')>=0&&Math.abs(nw)<1e-9&&nu>0?[a0,a1,Math.min(pa[1],pb[1]),Math.max(pa[1],pb[1]),pa[0]]:null});}}
+   fs.sort(function(u,v){return u.d-v.d;});fs.forEach(function(f){g+='<polygon points="'+f.q.map(pt).join(' ')+'" fill="'+(f.h?pc:dk(fc,f.z?1:.95))+'" stroke="'+lc+'" stroke-width="'+(f.h?.85:.4)+'" stroke-linejoin="round"/>';
+    if(f.h&&M[1]&&M[1]!=='plein')g+=hach(M[1],f.h[0],f.h[1],f.h[2],f.h[3],function(u,w){return P(u,f.h[4],w);},hc);});
    var cp=s.map(function(p){return pt(T3(p[0],p[1],a1));}).join(' '),co=cut.indexOf(e.ax)>=0;
    g+='<polygon points="'+cp+'" fill="'+(co?pc:fc)+'" stroke="'+lc+'" stroke-width="'+(co?.85:.45)+'" stroke-linejoin="round"/>';
    if(co&&M[1]&&M[1]!=='plein'){var us=s.map(function(p){return p[0];}),ws=s.map(function(p){return p[1];}),id='tdc'+pid+ix;
@@ -970,16 +990,30 @@ function tvDet(R,an,GP,nar,vk){var D=TD_V[vk],ST={},X=tdEls(D),EL=X.E;
    lst.push([num,l.t,S,etat,du]);});});
  var svg='<svg class="graf tdet" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Coupe type axonométrique des couches : en rouge, ce que le scénario refait">'+sv+tx+'</svg>';
  return {svg:svg,lst:lst.sort(function(a,b){return a[0]-b[0];}),D:D};}
-function tdRend(R,an,GP){var X=$('tvdet');if(!X)return;var Q=tdVar(an,GP),w=tvDet(R,an,GP,0,Q.v),n=tvDet(R,an,GP,1,Q.v),M={log:'logements',bur:'bureaux',com:'commerce',act:'activité'},
-  EP={av1914:'avant 1914',e1914:'1914-1945',e1945:'1946-1975',e1975:'après 1975'};
- var sel='<select id="tdsel" style="font:inherit;margin-left:6px"><option value="">selon l\'époque et le programme</option>'+Object.keys(TD_V).map(function(k){return '<option value="'+k+'"'+(V.tdv===k?' selected':'')+'>'+esc(TD_V[k].t)+'</option>';}).join('')+'</select>';
+function tdRend(R,an,GP){var X=$('tvdet');if(!X)return;var Q=tdVar(an,GP),stp=0;R.forEach(function(r){if(r.L[0]==='st')stp=r.p;});
+ var D=tdComp(Q.v,stp),w=tvDet(R,an,GP,0,D),n=tvDet(R,an,GP,1,D),M={log:'logements',bur:'bureaux',com:'commerce',act:'activité'},
+  EP={av1914:'avant 1914',e1914:'1914-1945',e1945:'1946-1975',e1975:'après 1975'},B=TD_V[Q.v];
+ var mn=function(id,lab,o,cur,def){return '<label style="display:inline-block;max-width:100%;margin-right:10px">'+lab+' <select id="'+id+'" style="font:inherit;max-width:100%">'
+   +Object.keys(o).map(function(k){var t=Array.isArray(o[k])?o[k][0]:o[k];return '<option value="'+k+'"'+(k===cur?' selected':'')+'>'+esc(t)+(k===def?' (supposé)':'')+'</option>';}).join('')+'</select></label>';};
+ var VO={};Object.keys(TD_V).forEach(function(k){VO[k]=TD_V[k].t;});VO['']='selon l\'époque et le programme';
+ var ctl='<p class="tvp noimp" style="line-height:2">'+mn('tdsel','Coupe type',VO,V.tdv||'',null)+mn('tdb','Ce qui est refait',{'':'à l\'identique','b':'en bois massif (transformation)'},V.tdb?'b':'',null)
+  +'<br><span style="color:var(--bleu2)">L\'existant est faux ? Corrigez-le :</span> '+mn('tdf','Façade',TD_O.f,V.tdf&&TD_O.f[V.tdf]?V.tdf:B.f,B.f)+mn('tds','Planchers',TD_O.s,V.tds&&TD_O.s[V.tds]?V.tds:B.s,B.s)
+  +mn('tdn','Sols',TD_O.n,V.tdn&&TD_O.n[V.tdn]?V.tdn:B.n,B.n)+mn('tdg','Usage',TD_O.g,V.tdg&&TD_O.g[V.tdg]?V.tdg:B.g,B.g)
+  +(D.cor.length?' <button type="button" id="tdraz" style="font:inherit">Revenir à l\'existant supposé</button>':'')+'</p>';
  var why=Q.ch?(Q.ok?'':' <span style="color:var(--vide)">Coupe choisie à la main : elle ne correspond pas à l\'époque ou au programme de cet immeuble.</span>')
   :Q.ok?'':' <span style="color:var(--vide)">Pas encore de coupe pour '+(M[Q.m]||'ce programme')+', '+EP[Q.w.split('_')[0]]+' : la plus proche est montrée.</span>';
- X.innerHTML='<h3 style="margin:22px 0 4px">Les couches en coupe<span style="font-weight:400;color:var(--bleu2)"> · coupe type, en rouge ce que le scénario refait</span></h3>'
-  +'<p class="tvp noimp">Coupe '+sel+(Q.rdc&&!Q.ch?' · le rez-de-chaussée commercial a sa propre coupe dans cette liste':'')+'</p>'
+ var desc=D.cor.length?'existant corrigé par l\'utilisateur, '+D.txt:D.c,
+  tr=D.bois?' <b>Transformation</b> : la structure refaite ('+stp+' %) l\'est en bois massif lamellé croisé (CLT) : planchers'+(stp>=50?' et mur de façade, avec isolant en fibre de bois et bardage':'')+' ; plaques de plâtre pour la tenue au feu. Principe seulement : portées, feu et acoustique à étudier.'
+   :V.tdb?' <span style="color:var(--vide)">Transformation en bois demandée, mais la structure n\'est pas refaite dans ce scénario : rien à transformer.</span>':'';
+ X.innerHTML='<h3 style="margin:22px 0 4px">Les couches en coupe<span style="font-weight:400;color:var(--bleu2)"> · coupe type, en rouge ce que le scénario refait</span></h3>'+ctl
+  +(Q.rdc&&!Q.ch?'<p class="tvp noimp">Le rez-de-chaussée commercial a sa propre coupe type dans la liste.</p>':'')
   +'<div class="tdw">'+w.svg+'</div><div class="tdnw">'+n.svg+'<ol class="tdol">'+n.lst.map(function(x){return '<li value="'+x[0]+'"'+(x[2].p>0?' class="r"':'')+'><b>'+esc(x[1])+'</b> · '+(x[2].g||'')+' · '+x[4]+' · '+x[3]+'</li>';}).join('')+'</ol></div>'
-  +'<p class="k" style="margin-top:6px"><b>Coupe type d\'un '+esc(w.D.t)+', pas le relevé de cet immeuble</b> : '+esc(w.D.c)+'. Chaque élément suit la ligne du tableau à laquelle il appartient ; la teinte passe du gris au rouge avec la part refaite. Proportions non respectées (traits de rupture) : couches minces épaissies, hauteur sous plafond réduite. Toiture non dessinée (étage courant).'+why+'</p>';
- $('tdsel').onchange=function(){if(this.value)V.tdv=this.value;else delete V.tdv;if(typeof garde==='function')garde();rendTrav();};}
+  +'<p class="k" style="margin-top:6px"><b>Coupe type d\'un '+esc(D.t)+', pas le relevé de cet immeuble</b> : '+esc(desc)+'.'+tr+' Chaque élément suit la ligne du tableau à laquelle il appartient ; la teinte passe du gris au rouge avec la part refaite. Proportions non respectées (traits de rupture) : couches minces épaissies, hauteur sous plafond réduite. Toiture non dessinée (étage courant).'+why+'</p>';
+ var re=function(){if(typeof garde==='function')garde();rendTrav();};
+ $('tdsel').onchange=function(){if(this.value)V.tdv=this.value;else delete V.tdv;['tdf','tds','tdn','tdg'].forEach(function(k){delete V[k];});re();};
+ $('tdb').onchange=function(){if(this.value)V.tdb=1;else delete V.tdb;re();};
+ ['tdf','tds','tdn','tdg'].forEach(function(k){$(k).onchange=function(){var b=TD_V[tdVar(an,GP).v];if(this.value===b[k.charAt(2)])delete V[k];else V[k]=this.value;re();};});
+ if($('tdraz'))$('tdraz').onclick=function(){['tdf','tds','tdn','tdg'].forEach(function(k){delete V[k];});re();};}
 /* ==== fin de la coupe-détail des couches ==== */
 /* suites du calculateur : forme et enveloppe, bilan à rebours, surélévation, carbone, déchets, réemploi. Tous les ratios sont des hypothèses modifiables. */
 function tvx(S,q,h,niv,an,rs,g,CO){var X=$('tvxt'),SU=num('surf')||P.calc.sdp||0,pm=num('pm2')||0,old=!an||an<1975,mid=an>=1975&&an<2001;
