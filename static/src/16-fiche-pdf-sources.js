@@ -141,7 +141,7 @@ function extLinks(s,A,U){
 }
 function extHtml(s,A,U){
  return '<h3>Cartes anciennes, archives, photos (liens externes)</h3>'+extLinks(s,A,U).map(l=>'<div class="dm" style="margin:2px 0"><a href="'+esc(l[1])+'" target="_blank" rel="noopener">'+esc(l[0])+'</a>'+(l[2]?'<div class="k" style="font-size:var(--fs-xs)">'+esc(l[2])+'</div>':'')+'</div>').join('')
-  +'<div style="margin:12px 0 2px"><button type="button" class="pdfb fhb">Fiche de la parcelle, avec sources</button> <label class="k pdflid" title="Ajoute le nuage de points LiDAR HD aux coupes de la fiche : plus long à préparer et plus lourd"><input type="checkbox" id="pdflid"> LiDAR dans les coupes</label> <span id="pdfm" class="k"></span></div>';
+  +'<div style="margin:12px 0 2px"><button type="button" class="pdfb fhb">Fiche de la parcelle, avec sources</button> <span id="pdfm" class="k"></span></div>';
 }
 function docModel(s,c){
  const ad=c.A&&c.A[s]||[],M=c.M||cardModel(s,{A:c.A,P:c.P,D:c.D,C:c.C,SR:c.SR,AT:c.atl});
@@ -486,10 +486,10 @@ $('#srcb').onclick=e=>{const o=$('#srct').hidden;$('#srct').hidden=!o;e.currentT
 $('#methb').onclick=e=>{const b=$('#metht'),o=b.hidden;if(o&&!b.innerHTML)b.innerHTML='<div class="k" style="margin-top:6px">Les indicateurs ci-dessous sont calculés par Paris-graphie à partir des données sources. Ce sont des ordres de grandeur, à vérifier.</div>'+METH.map(m=>'<b>'+esc(m.indicateur)+'</b>'+esc(m.methode)).join('');b.hidden=!o;e.currentTarget.setAttribute('aria-expanded',o);ftOpen('#metht',o);};
 let PCTX=null;
 /* éléments communs au PDF et à la fiche HTML : frise historique, coupes sur rue (msg : avancement affiché à l'utilisateur) */
-async function ficheParts(msg){
+async function ficheParts(msg,lid){
   const HIST=await histCaptures(PCTX.s,PCTX.atl).catch(()=>[]);const COUP=[];
-  /* LiDAR des coupes du PDF : selon la case de la fiche (décochée par défaut) ; le réglage de la fenêtre Coupe est rétabli ensuite */
-  const lidC=$('#pdflid'),withLid=!!(lidC&&lidC.checked),lidWas=CUTOFF.has('lidar');withLid?CUTOFF.delete('lidar'):CUTOFF.add('lidar');
+  /* LiDAR des coupes du PDF : seulement si la fiche HTML le demande ; le réglage de la fenêtre Coupe est rétabli ensuite */
+  const withLid=!!lid,lidWas=CUTOFF.has('lidar');withLid?CUTOFF.delete('lidar'):CUTOFF.add('lidar');
   {const PG=PCTX.pg,FC=PG&&PG.S.length>1?await parcelCuts(PG).catch(()=>[]):(await facadeCuts(PCTX.s).catch(()=>[])).map(c=>Object.assign(c,{s:PCTX.s}));
    for(let i=0;i<FC.length;i++){const c=FC[i];msg('Coupe sur rue '+(i+1)+' / '+FC.length+' (terrain, PLU, arbres'+(CUTOFF.has('lidar')?'':', LiDAR HD')+')…');
     try{const r=await cutShow(c.A,c.B,{headless:true,s:c.s,pg:PG}),J={elev:r.elev,st:c.st,svg:r.svg,vec:r.vec,leg:r.leg,vb:r.svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number)};J.cap='Coupe '+(i+1)+' : perpendiculaire à la façade sur '+(c.st||'rue')+' (façade de '+fr(c.L,0)+' m), de l\'immeuble en face (A) jusqu\'au fond de la parcelle (A\')'+(PG?' ; traits verticaux dans le sol : limites de la parcelle':'')+', '+fr(r.L,0)+' m ; voie d\'environ '+(c.w?fr(c.w,1)+' m':'?')+' entre limites de parcelles'+(r.lid?' ; '+r.lid.toLocaleString('fr-FR')+' points LiDAR HD':'')+'. On regarde vers la gauche du trait AA\' (flèches rouges du plan de repérage).';COUP.push(J);}catch(e){}}

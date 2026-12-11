@@ -23,8 +23,8 @@ button{font:inherit;cursor:pointer}
 #secl{position:absolute;right:0;top:calc(100% + 6px);background:#fff;color:var(--bleu);border:1px solid var(--trait);border-radius:6px;box-shadow:0 8px 24px rgba(13,23,34,.18);padding:10px 14px;display:flex;flex-direction:column;gap:6px;min-width:250px;font-size:13px}
 #secl label{display:flex;gap:8px;align-items:center;cursor:pointer}#secl p{font-size:11.5px;color:var(--bleu2);max-width:240px}
 .pg.off{display:none!important}
-.pg>.tete{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.pg>.corps{display:flex;flex-direction:column;gap:16px;min-width:0}.pg.ferme>.corps{display:none}.pg.ferme>.tete .btn{display:none}.pg.ferme{padding-top:20px;padding-bottom:20px}
-.plb{font:inherit;font-size:12px;cursor:pointer;border:1px solid var(--trait);border-radius:5px;background:#fff;color:var(--bleu2);padding:4px 10px;white-space:nowrap}
+.pg>.tete{display:flex;justify-content:flex-start;align-items:flex-start;gap:10px;cursor:pointer}.pg>.tete>.btn{margin-left:auto}.sico{flex:none;width:30px;height:30px;color:var(--bleu2);margin-top:6px}.sico svg{width:100%;height:100%;display:block}.pg>.corps{display:flex;flex-direction:column;gap:16px;min-width:0}.pg.ferme>.corps{display:none}.pg.ferme>.tete .btn{display:none}.pg.ferme{padding-top:20px;padding-bottom:20px}
+.plb{flex:none;border:0;background:none;padding:4px;margin:8px 0 0 -8px;cursor:pointer;color:var(--bleu2);border-radius:5px;line-height:0}.plb:hover{background:var(--trait)}.plb svg{transform:rotate(90deg);transition:transform .15s}.pg.ferme .plb svg{transform:none}@media (prefers-reduced-motion:reduce){.plb svg{transition:none}}
 .dosh{font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--bleu2);padding:18px 4px 2px;border-bottom:2px solid var(--bleu2)}
 @media print{.pg.ferme{display:none!important}}
 .att{max-width:560px;margin:18vh auto;padding:0 20px;text-align:center;color:var(--bleu)}
@@ -214,7 +214,7 @@ function essai(){return dbGet(KEY).then(function(p){if(fait||!p)return false;if(
  if(NEUF){Q.delete('n');history.replaceState(null,'',location.pathname+'?'+Q.toString().replace(/%2C/g,',')+location.hash);}
  rendre();return true;});}
 var bc=null,ACK=false,PONG=false;
-function lourdMsg(t,fin){var m=$('lourdm'),b=$('lourdb');if(m)m.textContent=t;if(b&&fin)b.disabled=false;}
+function lourdMsg(t,fin){var m=$('lourdm')||$('lidm'),b=$('lourdb')||$('lidb');if(m)m.textContent=t;if(b&&fin)b.disabled=false;}
 try{bc=new BroadcastChannel('pg-fiche');bc.onmessage=function(e){var d=e.data||{};if(d.k!==KEY)return;
  if(fait){if(d.ack)ACK=true;if(d.msg)lourdMsg(d.msg);if(d.err)lourdMsg('Le calcul a échoué ('+d.err+').',1);
   if(d.ready)dbGet(KEY).then(function(p){if(p&&p.lourd){P=p;rendre();}});return;}
@@ -230,17 +230,20 @@ else essai().then(function(ok){if(!ok){$('attm').textContent='Ouverture de la ca
 var CLE='pg-fiche-h:'+KEY,V={},OPT={},CHG=false;
 /* sections masquées par l'utilisateur : préférence gardée pour toutes les fiches de ce navigateur, et reprise dans le lien partagé */
 var SOFF=[];try{var so=JSON.parse(localStorage.getItem('pg-fiche-sections')||'[]');if(Array.isArray(so))SOFF=so;}catch(e){}
-var SECS=[['parc','La parcelle en bref'],['imm','L\'immeuble en bref'],['regl','Cadre réglementaire'],['hist','Histoire de la parcelle'],['reg','Registres'],['obl','Obligations et taxes'],['rend','Rendement locatif'],['bil','Bilan à rebours et surélévation'],['trav','Travaux : structure et seuils'],['cou','Chiffrage par couches'],['circ','Carbone, déchets, réemploi'],['therm','Estimation thermique et pistes'],['ener','Énergie et carbone (tertiaire)'],['coup','Coupes sur rue'],['dos','Dossier des données'],['src','Sources'],['fin','Contact']];
+var SECS=[['parc','La parcelle en bref'],['imm','L\'immeuble en bref'],['rue','Façade sur rue'],['regl','Cadre réglementaire'],['hist','Histoire de la parcelle'],['reg','Registres'],['obl','Obligations et taxes'],['rend','Rendement locatif'],['bil','Bilan à rebours et surélévation'],['trav','Travaux : structure et seuils'],['cou','Chiffrage par couches'],['circ','Carbone, déchets, réemploi'],['therm','Estimation thermique et pistes'],['ener','Énergie et carbone (tertiaire)'],['coup','Coupes sur rue'],['dos','Dossier des données'],['src','Sources'],['fin','Contact']];
 /* sections dépliables : l'en-tête (surtitre et titre) replie ou déplie le corps ; l'état est gardé pour les prochaines fiches.
    Une section repliée ne s'imprime pas : le PDF ne contient que ce qui est déplié. Les bandeaux de dossier ne s'affichent qu'à l'écran. */
 var PLI={};try{PLI=JSON.parse(localStorage.getItem('pg-fiche-plie')||'{}')||{};}catch(e){}
-var OUV0={parc:1,imm:1,regl:1,hist:1},DOSS={obl:'Dossier financier',trav:'Dossier travaux',therm:'Dossier thermique'};
+var ICO={'parc': 'M3 8l9-4 9 4-2 10-8 2-7-3z', 'imm': 'M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3', 'rue': 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', 'regl': 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7', 'hist': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', 'reg': 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', 'obl': 'M6 18L18 6M7.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM16.5 18a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', 'rend': 'M3 20h18M4 16l5-5 4 3 7-8M20 10V6h-4', 'bil': 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01', 'trav': 'M14 4l6 6-2 2-2-2-9 9-2-2 9-9-2-2z', 'cou': 'M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5', 'circ': 'M4 12a8 8 0 0 1 13.7-5.7L20 8M20 4v4h-4M20 12a8 8 0 0 1-13.7 5.7L4 16M4 20v-4h4', 'therm': 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1', 'ener': 'M13 2L5 14h6l-1 8 8-12h-6z', 'coup': 'M3 20h18M6 20V9l6-5 6 5v11M10 20v-6h4v6', 'dos': 'M3 6h6l2 2h10v11H3z', 'src': 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'};
+var OUV0={parc:1,imm:1,rue:1,regl:1,hist:1},DOSS={obl:'Dossier financier',trav:'Dossier travaux',therm:'Dossier thermique'};
 function plier(){var n={};[].forEach.call($('doc').querySelectorAll('section.pg[data-s]'),function(S){if(S.classList.contains('intro')||S.classList.contains('fin')||S.dataset.pl)return;
   var id=S.dataset.s,k=id+(n[id]=(n[id]||0)+1),t=S.firstElementChild;if(!t)return;var tete=t.classList.contains('tete')?t:null,C=document.createElement('div');C.className='corps';
   if(!tete){tete=document.createElement('div');tete.className='tete';S.insertBefore(tete,t);while(tete.nextSibling&&(tete.nextSibling.tagName==='P'&&tete.nextSibling.classList.contains('kick')||tete.nextSibling.tagName==='H2')){if(!tete.firstChild){var w=document.createElement('div');tete.appendChild(w);}tete.firstChild.appendChild(tete.nextSibling);}}
   while(tete.nextSibling)C.appendChild(tete.nextSibling);S.appendChild(C);
-  var b=document.createElement('button');b.type='button';b.className='plb noimp';tete.appendChild(b);S.dataset.pl=k;
-  var set=function(f){S.classList.toggle('ferme',f);b.textContent=f?'Déplier':'Replier';b.setAttribute('aria-expanded',f?'false':'true');};
+  var b=document.createElement('button');b.type='button';b.className='plb noimp';b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';S.dataset.pl=k;
+  var ic=document.createElement('span');ic.className='sico';ic.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(ICO[id]||ICO.dos)+'" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';tete.insertBefore(ic,tete.firstChild);tete.insertBefore(b,ic);
+  tete.onclick=function(e){if(!e.target.closest('button,input,a,label,select'))b.click();};
+  var set=function(f){S.classList.toggle('ferme',f);b.title=f?'Déplier':'Replier';b.setAttribute('aria-label',(f?'Déplier':'Replier')+' la section');b.setAttribute('aria-expanded',f?'false':'true');};
   set(PLI[k]!=null?!!PLI[k]:!OUV0[id]);b.onclick=function(){var f=!S.classList.contains('ferme');set(f);PLI[k]=f?1:0;try{localStorage.setItem('pg-fiche-plie',JSON.stringify(PLI));}catch(e){}};
   if(DOSS[id]&&n[id]===1){var d=document.createElement('div');d.className='dosh noimp';d.textContent=DOSS[id];S.parentNode.insertBefore(d,S);}});}
 function plierTout(f){[].forEach.call($('doc').querySelectorAll('section.pg[data-pl]'),function(S){if(S.classList.contains('ferme')!==f)S.querySelector('.plb').click();});}
@@ -433,8 +436,10 @@ function rendre(){
  o+='<section class="pg" data-s="regl"><p class="kick">Cadre réglementaire</p><h2>Ce que disent<span>les documents d\'urbanisme</span></h2><div class="deux"><div class="col">'+(RG.length?'<dl class="rg">'+RG.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+esc(r[1].v)+(web(r[1].u)?' <a class="k" href="'+esc(r[1].u)+'" target="_blank" rel="noopener">↗</a>':'')+'</dd>';}).join('')+'</dl>':'')
   +'<div class="enc">Ces éléments sont donnés à titre indicatif. Ce qu\'un projet peut réellement faire ici ne se lit qu\'avec le règlement complet, l\'immeuble lui-même et les services instructeurs.</div></div>'
   +(P.coup.length?'<figure><div class="coupe">'+coupeSvg(P.coup[0],'a')+'</div><div class="lgd">'+lgd(coupLeg([P.coup[0]]))+'</div><figcaption>'+esc(P.coup[0].cap)+'</figcaption></figure>':planFig('Plan de la parcelle'))+'</div></section>';
+ if(P.fac&&/^data:image\/jpeg/.test(P.fac.url)){var RU=(P.sec.filter(function(S){return S.id==='rue';})[0]||{items:[]}).items.filter(function(i){return /Panoramax/.test(i.s||'');})[0];
+  o+='<section class="pg" data-s="rue"><p class="kick">Vue de la rue</p><h2>La façade sur rue<span>photographie redressée, comme une élévation</span></h2><figure style="max-width:640px;margin:0"><img class="plan" src="'+P.fac.url+'" alt="Façade sur rue, vue redressée"><figcaption>Vue redressée d\'après une photographie de rue : les proportions sont approchées, ce n\'est pas un relevé.'+(RU?srcA(RU.s,RU.u,'s'):'')+'</figcaption></figure></section>';}
  /* 5. histoire ; tant que la frise et les coupes ne sont pas calculées, un bouton les demande à la carte */
- if(!P.lourd)o+='<section class="pg noimp" data-s="hist"><p class="kick">Frise historique et coupes sur rue</p><h2>Pas encore calculées<span>pour ouvrir la fiche sans attendre</span></h2><p style="color:var(--txt);max-width:640px">La frise des cartes et photographies anciennes et les coupes perpendiculaires aux façades demandent jusqu\'à une minute de calcul. Elles s\'ajoutent à la fiche, et à son PDF, quand vous les demandez.</p><button class="btn" id="lourdb" type="button">Calculer la frise et les coupes</button><p class="k" id="lourdm" role="status"></p></section>';
+ if(!P.lourd)o+='<section class="pg noimp" data-s="hist"><p class="kick">Frise historique et coupes sur rue</p><h2>Pas encore calculées<span>pour ouvrir la fiche sans attendre</span></h2><p style="color:var(--txt);max-width:640px">La frise des cartes et photographies anciennes et les coupes perpendiculaires aux façades demandent jusqu\'à une minute de calcul. Elles s\'ajoutent à la fiche, et à son PDF, quand vous les demandez.</p><p><label style="display:inline-flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="lidc"> Ajouter le nuage de points LiDAR HD aux coupes (calcul plus long, fiche plus lourde)</label></p><button class="btn" id="lourdb" type="button">Calculer la frise et les coupes</button><p class="k" id="lourdm" role="status"></p></section>';
  if(P.hist.length){var H=P.hist.slice(0,8),ph=H.every(function(h){return h.ign;}),yrs=H.map(function(h){return (h.cap.match(/\d{3,4}/)||[''])[0];}),y0=yrs.filter(Boolean)[0],auj=H.some(function(h){return /^Aujourd/.test(h.cap);}),y1=auj?'aujourd\'hui':yrs.filter(Boolean).pop();
   o+='<section class="pg" data-s="hist"><p class="kick">Histoire de la parcelle</p><h2>'+(ph?'Vu du ciel, de 1950 à aujourd\'hui':y0&&y1&&y0!==y1?'De '+y0+' à '+y1:'Cartes anciennes')+'<span>'+(ph?'au même endroit, à la même échelle':'cartes et photographies du même endroit')+'</span></h2><div class="frise">'
    +H.map(function(h,i){var im=/^data:image\//.test(h.url)?'<img src="'+h.url+'" alt="'+esc(h.cap)+'">':'',lab=yrs[i]?'<b>'+yrs[i]+'</b>':'<b class="t">'+esc(h.cap)+'</b>',in_=im+lab+'<span>'+(h.ign?'Photo aérienne IGN':'Atlas historique')+'</span>';return web(h.u)?'<a href="'+esc(h.u)+'" target="_blank" rel="noopener">'+in_+'</a>':'<a>'+in_+'</a>';}).join('')
@@ -462,7 +467,7 @@ function rendre(){
  /* 8. coupes sur rue */
  if(P.coup.length){var LG=lgd(coupLeg(P.coup));
   o+='<section class="pg long saut" data-s="coup"><p class="kick">Dossier des données · coupes sur rue</p><h2>Coupes perpendiculaires aux façades</h2><div class="coupes">'+P.coup.map(function(c,i){return '<figure><div class="coupe">'+coupeSvg(c,i)+'</div><figcaption>'+esc(c.cap)+'</figcaption></figure>';}).join('')+'</div>'
-   +(LG?'<div class="lgd"><b>Légende</b>'+LG+'</div>':'')+'<p class="k">'+esc(P.coupNote.replace(/ Estimation sans valeur réglementaire\./,''))+' Gabarits indicatifs, sans valeur réglementaire.</p></section>';}
+   +(LG?'<div class="lgd"><b>Légende</b>'+LG+'</div>':'')+'<p class="k">'+esc(P.coupNote.replace(/ Estimation sans valeur réglementaire\./,''))+' Gabarits indicatifs, sans valeur réglementaire.</p>'+(P.lid?'':'<p class="noimp"><button class="btn" id="lidb" type="button">Recalculer les coupes avec le nuage de points LiDAR HD</button> <span class="k" id="lidm" role="status"></span></p>')+'</section>';}
  /* 9. dossier détaillé */
  o+='<section class="pg intro saut" data-s="dos"><p class="kick">Paris-graphie</p><h2>Dossier des données</h2><p>Toutes les données de la fiche, rubrique par rubrique, avec un lien vers chaque source.</p></section>';
  var row=function(i,nolab){var p=nolab?-1:i.t.indexOf(' : '),lab=p>0&&p<60?i.t.slice(0,p):'',v=lab?i.t.slice(p+3):i.t,lk=!i.s&&web(i.u);
@@ -760,10 +765,10 @@ document.addEventListener('click',function(e){var t=e.target;if(!P)return;
  if(t.dataset&&t.dataset.raz){delete V[t.dataset.raz];garde();tout();}
  if(t.id==='raz'){V={};OPT={};if(PIAUTO)OPT.pi=PIAUTO;garde();tout();}
  if(t.id==='impb')window.print();
- if(t.id==='lourdb'){t.disabled=true;ACK=false;lourdMsg('Demande envoyée à la carte…');garde();
+ if(t.id==='lourdb'||t.id==='lidb'){var lid=t.id==='lidb'||($('lidc')&&$('lidc').checked)?1:0;t.disabled=true;ACK=false;lourdMsg('Demande envoyée à la carte…');garde();
   /* la carte est restée ouverte sur cet immeuble : elle calcule et répond ; sinon on repasse par elle dans cet onglet */
-  var va=function(){location.assign(CARTE+'&fiche=2');};if(!bc){va();return;}
-  bc.postMessage({k:KEY,want:1});setTimeout(function(){if(!ACK){lourdMsg('Ouverture de la carte pour le calcul…');va();}},1500);}
+  var va=function(){location.assign(CARTE+'&fiche='+(lid?3:2));};if(!bc){va();return;}
+  bc.postMessage({k:KEY,want:1,lid:lid});setTimeout(function(){if(!ACK){lourdMsg('Ouverture de la carte pour le calcul…');va();}},1500);}
  if(t.id==='lienb'){var u=lienHyp(),c=$('copie');(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){c.textContent='Lien copié';},function(){c.innerHTML='<input value="'+esc(u)+'" readonly style="width:220px" onclick="this.select()">';});}});
 })();
 </script>
