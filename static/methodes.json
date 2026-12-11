@@ -206,5 +206,9 @@
  {
   "indicateur": "Bilan de l'opération",
   "methode": "Dans la fiche HTML. Mise de départ = prix d'achat + frais d'acquisition + coût de l'opération du chiffrage par couches (travaux, honoraires, frais) + retard d'entretien. Chaque année : loyers encaissés (loyer du calculateur de rendement, vacance et indexation saisies, loyers des mois de travaux déduits : travaux de départ, puis chaque année de renouvellement, un nombre de mois par couche au prorata de la part refaite ; valeurs proposées par l'outil, modifiables) − charges et taxes − renouvellements de l'année tirés du calendrier par couches. Solde cumulé, année où il repasse au-dessus de zéro, et taux de rendement interne sur l'horizon avec une revente au prix d'achat revalorisé du taux saisi. Sans emprunt, en euros d'aujourd'hui, sans inflation des coûts ; impôts, TVA et plus-value non comptés."
+ },
+ {
+  "indicateur": "Programme et scénarios de conversion",
+  "methode": "Dans la fiche HTML, l'usage se choisit dans une liste (logements, bureaux, commerce, activité) pour les étages, avec le rez-de-chaussée à part (un niveau sur le nombre de niveaux), ou en mode avancé par parts de la surface. Le loyer devient la moyenne des loyers par usage, pondérée par les surfaces : loyer de référence de l'encadrement pour les logements à Paris, ordre de grandeur posé par l'outil et modifiable pour les autres usages (aucune source ouverte). La taxe annuelle sur les bureaux ne porte que sur la part de bureaux ; le seuil de 1 000 m² du dispositif Éco Énergie Tertiaire se compare à la surface tertiaire. La part de surface qui change d'usage par rapport à l'usage de la BDNB sert de plancher à la part refaite des réseaux et de l'aménagement dans le chiffrage par couches. Les règles de changement de destination et d'usage sont citées par leurs articles, sans être interprétées pour l'immeuble."
  }
 ]

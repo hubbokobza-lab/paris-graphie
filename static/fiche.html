@@ -278,7 +278,7 @@ function champs(){var c=P.calc;
  CH=[
  {id:'annee',z:'f',l:'Année de construction',u:'',d:c.an||null,e:c.an?'src':'vide',o:c.an?'Apur, emprise bâtie. Dates parfois approximatives.':'Inconnue dans les données de l\'Apur.'},
  {id:'niv',z:'f',l:'Niveaux'+(c.nb>1?' du bâtiment principal':''),u:'',d:c.niv||null,e:c.nivFF?'src':'est',o:c.nivFF?'Fichiers fonciers, via la BDNB.':'Estimé : hauteur médiane ÷ 3 m.'},
- {id:'usage',z:'f',l:'Usage principal',u:'',t:1,d:c.usage||null,e:c.usage?'src':'vide',o:c.usage?'BDNB (CSTB).':'Non renseigné dans la BDNB.'},
+ {id:'usage',z:'f',prog:1,l:'Programme'},
  {g:'Bien'},
  {id:'surf',l:'Surface louable',u:'m²',dyn:'surf',e:'est'},
  {g:'Achat'},
@@ -292,7 +292,7 @@ function champs(){var c=P.calc;
  {g:'Charges du propriétaire'},
  {id:'chg',l:'Charges non récupérables',u:'€/an',d:null,e:'vide',o:'Aucune source ouverte. Comptées pour 0 tant que le champ est vide.'},
  {id:'tf',l:'Taxe foncière',u:'€/an',d:null,e:'vide',o:'Aucune source ouverte. Comptée pour 0 tant que le champ est vide.'},
- {id:'tsb',l:'Taxe annuelle sur les bureaux (Île-de-France)',u:'€/an',dyn:'tsb',e:'est',si:tert},
+ {id:'tsb',l:'Taxe annuelle sur les bureaux (Île-de-France)',u:'€/an',dyn:'tsb',e:'est',si:function(){return pgBur()>0;}},
  {g:'Financement'},
  {id:'app',l:'Apport',u:'€',d:null,e:'vide',o:'Vide avec un taux et une durée : tout est emprunté.'},
  {id:'taux',l:'Taux d\'emprunt',u:'%/an',d:null,e:'vide',o:'Vide : achat comptant, sans emprunt.'},
@@ -309,9 +309,48 @@ function champs(){var c=P.calc;
  {id:'echf',z:'e',l:'Contenu carbone du réseau de chaleur',u:'kg CO₂/kWh',d:null,e:'vide',o:'Propre à chaque réseau : valeur publiée par arrêté (annexe de l\'arrêté relatif au diagnostic de performance énergétique). Sans elle, la chaleur du réseau n\'entre pas dans le carbone.'}];}
 var ch=function(id){for(var i=0;i<CH.length;i++)if(CH[i].id===id)return CH[i];};
 var aMoi=function(id){return Object.prototype.hasOwnProperty.call(V,id);};
-function resid(){var u=String(val('usage')||'');return u?/r[ée]sid|logement|habitat/i.test(u):P.calc.nlog>0;}
+function resid(){var G=prog();if(G)return (G.p.log||0)>0;var u=String(P.calc.usage||'');return u?/r[ée]sid|logement|habitat/i.test(u):P.calc.nlog>0;}
 /* usage tertiaire (bureaux, commerces, activités) ; suit la correction de l'utilisateur */
-function tert(){return /tertiaire|bureau|commerc|activit/i.test(String(val('usage')||''));}
+function tert(){return pgTer()>0;}
+/* ---------- programme : usage des étages, rez-de-chaussée à part, ou répartition en % de la surface ---------- */
+var PGU=[['log','Logements'],['bur','Bureaux'],['com','Commerce'],['act','Activité, artisanat'],['nul','Sans loyer (hall, locaux communs)']],PGN={};PGU.forEach(function(x){PGN[x[0]]=x[1];});
+/* loyers hors logements : aucune source ouverte ; ordres de grandeur posés par l'outil, en €/m²/mois hors charges, à remplacer */
+var PGL={'75':{bur:42,com:55,act:22},'92':{bur:30,com:30,act:16},'93':{bur:18,com:20,act:12},'94':{bur:18,com:20,act:12}};
+/* usage actuel d'après la BDNB ; vide s'il est mixte ou inconnu */
+function pgAct(){var u=String(P.calc.usage||''),r=/r[ée]sid|logement|habitat/i.test(u),t=/tertiaire|bureau|commerc|activit/i.test(u);
+ if(r&&t)return '';if(r)return 'log';if(/commerc/i.test(u))return 'com';if(/activit/i.test(u))return 'act';if(t)return 'bur';return !u&&P.calc.nlog>0?'log':'';}
+/* null tant que rien n'est choisi : on garde alors l'usage des données */
+function prog(){var p={},k,tot=0,a=pgAct();
+ if(V.pg_av){PGU.forEach(function(x){var v=+V['pg_p_'+x[0]]||0;if(v>0){p[x[0]]=v;tot+=v;}});if(!(tot>0))return null;for(k in p)p[k]/=tot;}
+ else{var et=V.pg_et||(V.pg_rdc?a:''),rdc=V.pg_rdc||'=',nv=Math.max(1,Math.round(num('niv')||1)),fr=1/nv;if(!et)return null;
+  if(rdc==='='||rdc===et)p[et]=1;else if(nv<2)p[rdc]=1;else{p[rdc]=fr;p[et]=1-fr;}tot=100;}
+ var cv=null;if(a){cv=0;for(k in p)if(k!==a&&k!=='nul')cv+=p[k];}
+ return {p:p,tot:tot,conv:cv,act:a};}
+function pgBur(){var G=prog();return G?(G.p.bur||0):/tertiaire|bureau/i.test(String(P.calc.usage||''))?1:0;}
+function pgTer(){var G=prog();return G?(G.p.bur||0)+(G.p.com||0)+(G.p.act||0):/tertiaire|bureau|commerc|activit/i.test(String(P.calc.usage||''))?1:0;}
+function pgLoy(k){if(k==='nul')return {d:0,o:''};if(V['pg_l_'+k]!=null)return {d:+V['pg_l_'+k],moi:1,o:'saisi par vous'};
+ if(k==='log'){var r=loyLog();return {d:r.d,o:r.d==null?r.o:'loyer de référence des logements'};}
+ var t=PGL[depDe()];return t?{d:t[k],o:'ordre de grandeur posé par l\'outil, sans source ouverte : à remplacer'}:{d:null,o:'aucune source ouverte : à saisir'};}
+function loyProg(G){var s=0,D=[],k,l;for(var i=0;i<PGU.length;i++){k=PGU[i][0];if(!G.p[k])continue;l=pgLoy(k);
+  if(l.d==null)return {d:null,e:'vide',o:'Loyer des surfaces « '+PGN[k]+' » à saisir dans le programme ('+l.o+').'};
+  s+=G.p[k]*l.d;D.push(PGN[k]+' '+nf0.format(G.p[k]*100)+' % × '+nf2.format(l.d)+' €');}
+ return {d:Math.round(s*100)/100,e:'est',o:'Moyenne du programme, pondérée par les surfaces : '+D.join(' ; ')+'.'+(G.p.log?' Pour les logements, c\'est le plafond légal de l\'encadrement, pas un loyer de marché.':'')+(pgTer()>0?' Pour les autres usages, un ordre de grandeur à remplacer dans le tableau du programme.':'')};}
+function progHtml(){var c=P.calc,G=prog(),a=pgAct(),o=function(v,l,cur){return '<option value="'+v+'"'+(v===cur?' selected':'')+'>'+esc(l)+'</option>';},
+  h='<div class="ch" data-id="usage" style="display:block"><label for="pg_et">Programme</label><div class="sel" style="margin:4px 0">';
+ if(!V.pg_av){h+='<select id="pg_et" data-pg="1" aria-label="Usage des étages">'+o('','Étages : d\'après les données ('+(c.usage||'usage non renseigné')+')',V.pg_et||'')+PGU.slice(0,4).map(function(x){return o(x[0],'Étages : '+x[1],V.pg_et||'');}).join('')+'</select>'
+   +'<select id="pg_rdc" data-pg="1" aria-label="Usage du rez-de-chaussée">'+o('=','Rez-de-chaussée : comme les étages',V.pg_rdc||'=')+PGU.map(function(x){return o(x[0],'Rez-de-chaussée : '+x[1],V.pg_rdc||'=');}).join('')+'</select>';}
+ h+='<label style="font-size:12.5px;display:inline-flex;gap:5px;align-items:center"><input type="checkbox" id="pg_av" data-pg="1"'+(V.pg_av?' checked':'')+'> Mode avancé : parts de la surface</label></div>';
+ if(V.pg_av){var tt=0;h+='<table class="t" style="max-width:420px"><tr><th>Usage</th><th class="n">Part de la surface</th></tr>'+PGU.map(function(x){var v=V['pg_p_'+x[0]];tt+=+v||0;return '<tr><td><label for="pg_p_'+x[0]+'">'+x[1]+'</label></td><td class="n"><input type="number" id="pg_p_'+x[0]+'" data-pg="1" min="0" max="100" step="1" style="width:64px" value="'+(v==null?'':v)+'"> %</td></tr>';}).join('')
+   +'<tr><td><b>Total</b></td><td class="n"><b>'+nf0.format(tt)+' %</b></td></tr></table>'+(tt&&Math.round(tt)!==100?'<div class="orig"><span>Le total ne fait pas 100 % : les parts sont ramenées à 100 % dans les calculs.</span></div>':'');}
+ if(G){h+='<table class="t" style="max-width:520px;margin-top:6px"><tr><th>Usage</th><th class="n">Part</th><th class="n">Loyer, €/m²/mois</th><th>Origine</th></tr>'+PGU.filter(function(x){return G.p[x[0]]>0;}).map(function(x){var k=x[0],l=pgLoy(k);
+    return '<tr><td>'+x[1]+'</td><td class="n">'+nf0.format(G.p[k]*100)+' %</td><td class="n">'+(k==='nul'?'–':'<input type="number" id="pg_l_'+k+'" data-pg="1" min="0" step="any" style="width:70px" value="'+(l.d==null?'':l.d)+'">')+'</td><td class="k">'+esc(l.o)+(l.moi?' <button type="button" class="lien noimp" data-pgraz="'+k+'">Rétablir</button>':'')+'</td></tr>';}).join('')+'</table>';}
+ h+='<div class="orig"><span class="pil '+(G?'moi':c.usage?'src':'vide')+'">'+(G?ETAT.moi:c.usage?ETAT.src:ETAT.vide)+'</span><span>'
+  +(G?'Usage d\'origine : <b>'+esc(c.usage||'non renseigné')+'</b> (BDNB, CSTB). '+(V.pg_av?'':'Le rez-de-chaussée compte pour un niveau sur '+Math.max(1,Math.round(num('niv')||1))+'. ')
+    +(G.conv==null?'Usage actuel mixte ou inconnu : la part qui change d\'usage n\'est pas chiffrée. ':G.conv>0?'<b>'+nf0.format(G.conv*100)+' % de la surface change d\'usage</b> : le loyer, la taxe sur les bureaux et le chiffrage des travaux en tiennent compte (réseaux et aménagement refaits sur cette part au moins). ':'')
+    +(G.conv>0||G.conv==null?'Un changement de destination demande une déclaration préalable, ou un permis de construire s\'il s\'accompagne de travaux sur les structures porteuses ou la façade (<a href="https://www.legifrance.gouv.fr/codes/texte_lc/LEGITEXT000006074075/" target="_blank" rel="noopener">Code de l\'urbanisme</a>, art. R*421-17 et R*421-14) ; transformer un logement en un autre usage demande en plus une autorisation de changement d\'usage (<a href="https://www.legifrance.gouv.fr/codes/texte_lc/LEGITEXT000006074096/" target="_blank" rel="noopener">Code de la construction et de l\'habitation</a>, art. L. 631-7). Le PLU peut interdire ou encadrer certaines destinations : voir la section des règles. ':'')
+    :(c.usage?'BDNB (CSTB). ':'Non renseigné dans la BDNB. ')+'Choisissez un programme pour étudier une conversion : loyer, taxes et travaux se recalculent (un loyer saisi à la main est alors remplacé par celui du programme).')
+  +'</span>'+(G||V.pg_av?'<button type="button" class="lien noimp" data-pgraz="*">Revenir aux données</button>':'')+'</div></div>';
+ return h;}
 /* Taxe annuelle sur les bureaux en Île-de-France (CGI, art. 231 ter) : tarifs 2026 des bureaux au tarif normal, en €/m², repris du BOFiP
    (BOI-IF-AUT-50-20, version du 04/02/2026). Paris et Hauts-de-Seine seulement : ailleurs la circonscription dépend de listes de communes
    (unité urbaine de Paris, DSU et FSRIF) qui ne sont pas reprises ici. */
@@ -325,14 +364,7 @@ function tsbZone(){var k=P.calc,com=k.com||P.sub.split(' · ')[0],m=/^Paris (\d+
   if(['bagneux','chatenay malabry','colombes','fontenay aux roses','gennevilliers','malakoff','villeneuve la garenne'].indexOf(n)>=0)return {t:19.80,z:'2e circonscription, tarif réduit de 10 % ('+com+')'};
   return {t:21.99,z:'2e circonscription ('+com+')'};}
  return null;}
-function origine(c){var k=P.calc;
- if(c.dyn==='tsb'){var z=tsbZone(),S=num('surf');
-  if(!z)return {d:null,e:'vide',o:'Hors de Paris et des Hauts-de-Seine, la circonscription tarifaire dépend de listes de communes qui ne sont pas reprises ici : à saisir d\'après le barème du BOFiP. Comptée pour 0 tant que le champ est vide.'};
-  if(!S)return {d:null,e:'vide',o:'Surface inconnue : à saisir.'};
-  return {d:Math.round(S*z.t),e:'est',o:'Surface louable × '+nf2.format(z.t)+' €/m² : tarif '+TSB_AN+' des bureaux, tarif normal, '+z.z+' (BOFiP, BOI-IF-AUT-50-20). Estimation : elle suppose toute la surface en bureaux. Due à partir de 100 m² de bureaux pour un même propriétaire ; commerces, stockage et stationnement ont d\'autres tarifs et d\'autres seuils.'};}
- if(c.dyn==='surf'){var nv=aMoi('niv')&&k.nb===1&&k.niv>0&&+V.niv>0?+V.niv:0,d=nv?Math.round(k.sdp*nv/k.niv):k.sdp;
-  return {d:d||null,e:d?'est':'vide',o:d?'Surface de plancher estimée, milieu de la fourchette '+nf0.format(Math.round(k.sdp0/10)*10)+' à '+nf0.format(Math.round(k.sdp1/10)*10)+' m² (emprise × niveaux, moins 20 à 40 %'+(k.nb>1?', somme des '+k.nb+' bâtiments de la parcelle':'')+')'+(nv?', recalculée pour '+nv+' niveaux':'')+'. Elle dépasse la surface louable : à corriger.':'Surface inconnue : à saisir.'};}
- if(c.dyn==='loy'){
+function loyLog(){
   if(P.gpx)return {d:null,e:'vide',o:'Hors Paris, aucune source ouverte de loyers n\'est reprise ici : à saisir. À Plaine Commune et Est Ensemble, les loyers d\'habitation sont encadrés par arrêté préfectoral.'};
   if(!resid())return {d:null,e:'vide',o:'Aucune source ouverte pour les loyers de bureaux, de commerces ou d\'activité : à saisir.'};
   if(!LOY)return {d:null,e:'vide',o:LOYERR||'Lecture des loyers de référence…'};
@@ -341,10 +373,18 @@ function origine(c){var k=P.calc;
   if(!pi)return {d:null,e:'vide',o:'Choisissez le nombre de pièces : le nombre de logements de l\'immeuble est inconnu.'};
   if(!r)return {d:null,e:'vide',o:'Pas de loyer de référence publié pour ce cas.'};
   return {d:r[OPT.nv==null?1:OPT.nv],e:'src',o:'Loyer '+['de référence minoré','de référence','de référence majoré'][OPT.nv==null?1:OPT.nv]+' '+LOY.an+', quartier '+LOY.q+', '+pi+(pi==4?' pièces et plus':pi==1?' pièce':' pièces')+', '+((OPT.me||'nm')==='m'?'meublé':'non meublé')+', construit '+EPO.filter(function(x){return x[0]===ep;})[0][1]+' (arrêté préfectoral, Open Data de la Ville de Paris). Plafond légal des logements, appliqué ici à toute la surface : pas un loyer de marché.'};}
+function origine(c){var k=P.calc;
+ if(c.dyn==='tsb'){var z=tsbZone(),S=num('surf');
+  if(!z)return {d:null,e:'vide',o:'Hors de Paris et des Hauts-de-Seine, la circonscription tarifaire dépend de listes de communes qui ne sont pas reprises ici : à saisir d\'après le barème du BOFiP. Comptée pour 0 tant que le champ est vide.'};
+  if(!S)return {d:null,e:'vide',o:'Surface inconnue : à saisir.'};
+  var pb=pgBur();return {d:Math.round(S*pb*z.t),e:'est',o:'Surface louable × '+nf0.format(pb*100)+' % de bureaux × '+nf2.format(z.t)+' €/m² : tarif '+TSB_AN+' des bureaux, tarif normal, '+z.z+' (BOFiP, BOI-IF-AUT-50-20). Estimation : elle ne porte que sur la part de bureaux du programme. Due à partir de 100 m² de bureaux pour un même propriétaire ; commerces, stockage et stationnement ont d\'autres tarifs et d\'autres seuils.'};}
+ if(c.dyn==='surf'){var nv=aMoi('niv')&&k.nb===1&&k.niv>0&&+V.niv>0?+V.niv:0,d=nv?Math.round(k.sdp*nv/k.niv):k.sdp;
+  return {d:d||null,e:d?'est':'vide',o:d?'Surface de plancher estimée, milieu de la fourchette '+nf0.format(Math.round(k.sdp0/10)*10)+' à '+nf0.format(Math.round(k.sdp1/10)*10)+' m² (emprise × niveaux, moins 20 à 40 %'+(k.nb>1?', somme des '+k.nb+' bâtiments de la parcelle':'')+')'+(nv?', recalculée pour '+nv+' niveaux':'')+'. Elle dépasse la surface louable : à corriger.':'Surface inconnue : à saisir.'};}
+ if(c.dyn==='loy'){var G=prog();return G?loyProg(G):loyLog();}
  return {d:c.d,e:c.e,o:c.o};}
 function val(id){var c=ch(id);return aMoi(id)?V[id]:origine(c).d;}
 var num=function(id){var v=val(id);return v==null||v===''||isNaN(+v)?null:+v;};
-function champ(c){if(c.si&&!c.si())return '<div class="ch" data-id="'+c.id+'" hidden></div>';var o=origine(c),moi=aMoi(c.id),v=moi?V[c.id]:o.d,et=moi?'moi':o.e;
+function champ(c){if(c.prog)return progHtml();if(c.si&&!c.si())return '<div class="ch" data-id="'+c.id+'" hidden></div>';var o=origine(c),moi=aMoi(c.id),v=moi?V[c.id]:o.d,et=moi?'moi':o.e;
  var h='<div class="ch '+et+'" data-id="'+c.id+'"><label for="f-'+c.id+'">'+esc(c.l)+'</label><div class="sai"><input id="f-'+c.id+'" '+(c.t?'type="text" class="txt"':'type="number" step="any" inputmode="decimal"')+' value="'+(v==null?'':esc(v))+'">'+(c.u?'<span class="u">'+esc(c.u)+'</span>':'')+'</div><div class="orig"><span class="pil '+et+'">'+ETAT[et]+'</span>';
  if(moi)h+='<span>'+(o.d==null?'Pas de valeur d\'origine. ':'Valeur d\'origine : <b>'+esc(c.t?o.d:nf2.format(o.d)+(c.u?' '+c.u:''))+'</b> ('+ETAT[o.e].toLowerCase()+'). ')+esc(o.o)+'</span><button type="button" class="lien noimp" data-raz="'+c.id+'">Rétablir</button>';
  else h+='<span>'+esc(o.o)+'</span>';
@@ -370,7 +410,7 @@ function tri(F){var f=function(r){var s=0;for(var i=0;i<F.length;i++)s+=F[i]/Mat
  for(var i=0;i<80;i++){var m=(a+b)/2;if(f(m)>0)a=m;else b=m;}return (a+b)/2;}
 function calcule(){var S=num('surf'),pm2=num('pm2'),L=num('loy'),man=[];
  if(!S)man.push('la surface louable');if(!pm2)man.push('le prix d\'achat au m²');if(!L)man.push('le loyer');if(man.length)return {man:man};
- var Pz=S*pm2,F=Pz*(num('frais')||0)/100,T=num('trav')||0,cout=Pz+F+T,C=num('chg')||0,TF=(num('tf')||0)+(tert()?num('tsb')||0:0),v=(num('vac')||0)/100,ix=(num('idx')||0)/100,
+ var Pz=S*pm2,F=Pz*(num('frais')||0)/100,T=num('trav')||0,cout=Pz+F+T,C=num('chg')||0,TF=(num('tf')||0)+(pgBur()>0?num('tsb')||0:0),v=(num('vac')||0)/100,ix=(num('idx')||0)/100,
   N=Math.max(1,Math.min(40,Math.round(num('hor')||10))),g=(num('rev')||0)/100,taux=num('taux'),dur=num('dur'),app=num('app'),emprunt=0,mens=0,n=0,rm=0;
  if(taux!=null&&dur){emprunt=Math.max(0,cout-(app||0));n=Math.round(dur*12);rm=taux/100/12;mens=rm>0?emprunt*rm/(1-Math.pow(1+rm,-n)):emprunt/n;}
  var fonds=cout-emprunt,loy1=L*S*12,R=[],flux=[-fonds],crd=emprunt;
@@ -532,7 +572,7 @@ function rendObl(){var k=P.calc,an=+val('annee')||0,S=num('surf')||0,R=[],paris=
 
 /* ---------- énergie et carbone : trajectoire du dispositif Éco Énergie Tertiaire, sur les consommations saisies ---------- */
 var FE={eel:0.064,egaz:0.227,efio:0.324};
-function rendEner(){var E=$('ener'),S=num('surf')||0,ok=tert()&&S>=1000;E.hidden=!ok;if(!ok)return;
+function rendEner(){var E=$('ener'),S=num('surf')||0,ok=S*pgTer()>=1000;E.hidden=!ok;if(!ok)return;
  $('enerpq').textContent='Affiché parce que l\'immeuble est probablement assujetti : usage tertiaire et surface estimée à '+nf0.format(Math.round(S/10)*10)+' m², pour un seuil de 1 000 m². À vérifier : la surface est une estimation et le seuil se compte en surface de plancher d\'activités tertiaires. Aucune consommation n\'est publiée à l\'immeuble : tout est à saisir.';
  var ref=num('eref'),c={eel:num('eel'),egaz:num('egaz'),efio:num('efio'),ech:num('ech')},tot=(c.eel||0)+(c.egaz||0)+(c.efio||0)+(c.ech||0),a=tot>0,fch=num('echf'),
   co2=(c.eel||0)*FE.eel+(c.egaz||0)*FE.egaz+(c.efio||0)*FE.efio+(c.ech&&fch!=null?c.ech*fch:0),T=$('eres'),A=$('ealerte'),G=$('egraf'),B=$('etab');
@@ -612,7 +652,7 @@ function tvCou(S,SU,an,rs,g){var X=$('tvco');if(!X)return;var Y0=new Date().getF
    +'</tbody><tfoot id="tvcf"></tfoot></table></div><div class="res" id="tvcr" style="margin-top:14px"></div><div id="tvcg" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:14px;align-items:start"></div><p class="tvp" id="tvcb" style="margin-top:8px"></p><p class="manque" id="tvcz" style="margin-top:8px"></p>';}
  var y0=V.tv_y0!=null?+V.tv_y0:null,moe=tvg('moe',11),ale=tvg('ale',8),Hz=Math.max(5,Math.min(60,Math.round(tvg('hz',30)))),tot=0,grp={},ev=[],retard=0,R=[],PM={};
  var sync=function(id,v){var e=$(id);if(e&&document.activeElement!==e)e.value=v==null?'':v;};sync('tv_y0',y0);sync('tv_moe',moe);sync('tv_ale',ale);sync('tv_hz',Hz);
- TV_L.forEach(function(L){var k=L[0],p=L[3]?Math.max(0,Math.min(100,g(L[3]))):Math.round(.85*rs+.15*g('fon')),u=tvg('u'+k,L[4]),d=L[5]?Math.max(1,tvg('d'+k,L[5])):0,sup=V['tv_y'+k]==null&&y0==null,y=d?(V['tv_y'+k]!=null?+V['tv_y'+k]:y0!=null?y0:Math.max(an||0,Math.round(Y0-d/2))):0,c=SU*u*p/100;
+ var GP=prog(),CV=GP&&GP.conv?Math.round(GP.conv*100):0;TV_L.forEach(function(L){var k=L[0],p=L[3]?Math.max(0,Math.min(100,g(L[3]))):Math.round(.85*rs+.15*g('fon')),u=tvg('u'+k,L[4]),d=L[5]?Math.max(1,tvg('d'+k,L[5])):0;if(CV&&L[3]&&L[3]!=='pnp'&&(L[1]==='Réseaux'||L[1]==='Aménagement'))p=Math.max(p,CV);var sup=V['tv_y'+k]==null&&y0==null,y=d?(V['tv_y'+k]!=null?+V['tv_y'+k]:y0!=null?y0:Math.max(an||0,Math.round(Y0-d/2))):0,c=SU*u*p/100;
   if(L[3])sync((so.indexOf(L[3])>=0?'tvl_':'tv_')+L[3],p);else $('tvc_p'+k).textContent=p+' %';sync('tv_u'+k,u);if(d){sync('tv_d'+k,d);var e=$('tv_y'+k);if(e&&document.activeElement!==e){e.value=V['tv_y'+k]!=null?y:'';e.placeholder=y;}}
   tot+=c;grp[L[1]]=(grp[L[1]]||0)+c;PM[L[1]]=Math.max(PM[L[1]]||0,p);$('tvc_c'+k).textContent=c?eur(Math.round(c/100)*100):'–';
   var et='',nx='–';if(!d){et='ne se renouvelle pas : se répare';}else{var a=SU*u*p/100,b=SU*u*(1-p/100),t0=y+d-Y0,t;
@@ -643,7 +683,7 @@ function tvCou(S,SU,an,rs,g){var X=$('tvco');if(!X)return;var Y0=new Date().getF
  ca+='<text x="40" y="182" style="font-size:9.5px">Renouvellements par tranche de cinq ans, euros d\'aujourd\'hui</text></svg>';
  $('tvcg').innerHTML='<div>'+an1+'</div><div>'+ca+'</div>';
  $('tvcoh').textContent=y0!=null?'· appliquée à toutes les couches, sauf celles dont vous datez les travaux dans le tableau.':'· vide : chaque couche est supposée à mi-vie, ou neuve à l\'année de construction si elle est plus récente. Les autorisations d\'urbanisme de la fiche aident à la dater.';
- $('tvcb').innerHTML=SU?'Pour le bilan à rebours du dossier financier, ce chiffrage donne <b>'+nf0.format(tot/SU)+' € HT par m²</b> de travaux, honoraires et frais en plus ('+nf1.format(moe+ale)+' %) : la ligne « Votre chiffrage par couches » y est ajoutée.':'';
+ $('tvcb').innerHTML=SU?'Pour le bilan à rebours du dossier financier, ce chiffrage donne <b>'+nf0.format(tot/SU)+' € HT par m²</b> de travaux, honoraires et frais en plus ('+nf1.format(moe+ale)+' %) : la ligne « Votre chiffrage par couches » y est ajoutée.'+(CV?' Le programme change l\'usage de <b>'+CV+' % de la surface</b> : réseaux et aménagement sont comptés refaits sur cette part au moins (les chapes et l\'enveloppe restent à votre main).':''):'';
  $('tvcz').textContent='Ordres de grandeur posés par l\'outil, à remplacer par les vôtres : les coûts à neuf par m² de plancher (sur '+nf0.format(SU)+' m², surface du calculateur de rendement), les durées de vie, les honoraires. La part de structure vient des réglages du haut de ce dossier (85 % porteurs, planchers et toiture, 15 % fondations). Démolition, désamiantage, installation de chantier, TVA, taxes et financement non comptés. Renouvellements en euros d\'aujourd\'hui, sans inflation ni actualisation ; une couche se renouvelle en entier à la fin de sa durée de vie.';
  return {tot:tot,op:op,moe:moe+ale,prov:prov,ev:ev,retard:retard,Hz:Hz,pm:PM};}
 /* bilan de l'opération : recettes (loyers) face aux dépenses (achat, travaux et honoraires, charges, renouvellements par couche), année par année, sans emprunt */
@@ -782,9 +822,12 @@ function tuiles(){var AN=kv('Année de construction'),NV=kv('Niveaux'),HM=kv('Ha
  $('tuiles').innerHTML=T.slice(0,8).map(function(t){return '<div><b'+(t.v.length>9?' class="lg"':'')+'>'+esc(t.v)+'</b><span>'+esc(t.l)+'</span>'+(t.moi?'<span class="pil moi" style="align-self:flex-start">Saisi par vous</span>':srcA(t.s,t.u))+'</div>';}).join('');}
 function tout(){rendSaisie();tuiles();rendRes();rendObl();rendEner();rendTrav();rendSec();}
 document.addEventListener('change',function(e){var t=e.target;if(!P)return;
+ if(t.dataset&&t.dataset.pg){var kp=t.id;if(kp==='pg_av'){if(t.checked){var G0=prog();V.pg_av=1;if(G0&&!PGU.some(function(x){return V['pg_p_'+x[0]]!=null;}))for(var q in G0.p)V['pg_p_'+q]=Math.round(G0.p[q]*100);}else delete V.pg_av;}
+  else if(t.tagName==='SELECT'){if(t.value===''||t.value==='=')delete V[kp];else V[kp]=t.value;}else{var w=t.value===''?null:+String(t.value).replace(',','.');if(w==null||isNaN(w))delete V[kp];else V[kp]=w;}delete V.loy;CHG=true;garde();tout();return;}
  if(t.dataset&&t.dataset.sec){var i=SOFF.indexOf(t.dataset.sec);if(t.checked){if(i>=0)SOFF.splice(i,1);}else if(i<0)SOFF.push(t.dataset.sec);try{localStorage.setItem('pg-fiche-sections',JSON.stringify(SOFF));}catch(e){}rendSec();return;}
  if(t.id==='o-pi'){OPT.pi=t.value?+t.value:0;}else if(t.id==='o-ep'){OPT.ep=t.value;}else if(t.id==='o-me'){OPT.me=t.value;}else if(t.id==='o-nv'){OPT.nv=+t.value;}
  else if(t.closest&&t.closest('.ch')){lit(t);}else return;garde();tout();});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pgraz]');if(!b||!P)return;var z=b.dataset.pgraz;if(z==='*'){Object.keys(V).forEach(function(k){if(k.indexOf('pg_')===0)delete V[k];});}else delete V['pg_l_'+z];CHG=true;garde();tout();});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pt]');if(b)plierTout(b.dataset.pt==='1');});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tv]');if(!b||!P)return;var p=TV_PRE[b.dataset.tv];['fon','mur','pla','toi','fac','pi','pc','pa'].forEach(function(k){V['tv_'+k]=p[k];});TV_SO.forEach(function(x){V['tv_'+x[0]]=p.so;});CHG=true;garde();rendTrav();});
 document.addEventListener('input',function(e){var t=e.target;if(P&&t.id==='tv_hz2'){var z=+t.value;if(z>0)V.tv_hz=z;else delete V.tv_hz;CHG=true;garde();rendTrav();return;}if(P&&t.id&&t.id.indexOf('tvl_')===0){var w=t.value===''?null:+String(t.value).replace(',','.'),kx='tv_'+t.id.slice(4);if(w==null||isNaN(w))delete V[kx];else V[kx]=w;CHG=true;garde();rendTrav();return;}if(P&&t.id&&t.id.indexOf('tv_')===0){var kk=/^tv_k\d$/.test(t.id),ps=kk?t.selectionStart:0;var v=t.value===''?null:+String(t.value).replace(',','.');if(v==null||isNaN(v))delete V[t.id];else V[t.id]=v;CHG=true;garde();rendTrav();if(kk){var n=$(t.id);if(n){n.focus();}}return;}if(P&&t.closest&&t.closest('#saisie .ch,#esaisie .ch')&&t.type==='number'){lit(t);rendRes();rendEner();rendTrav();}});
