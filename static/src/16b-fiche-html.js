@@ -15,11 +15,8 @@ async function fichePayload(msg,lourd,lid){
  const s=PCTX.s,PG=PCTX.pg,SS=PG?PG.S:[s];
  if(PF[s]&3)await loadMhd();
  const {HIST,COUP}=lourd?await ficheParts(msg,lid):{HIST:[],COUP:[]};
- /* la façade redressée et les vues sur les repères y entrent sans attendre un clic dans la carte (8 s au plus pour la photo) */
+ /* les vues sur les repères y entrent sans attendre un clic dans la carte ; la façade redressée n'entre pas dans la fiche HTML (rendu jugé insuffisant) */
  if(PCTX.M){const B=covB(s),k=facKey(B),set=(id,it,n)=>{const x=PCTX.M.find(z=>z.id===id);if(x){x.items=it;if(n!=null)x.n=n;}};
-  if(!FAC.has(k)){msg('Recherche d\'une photo de la façade…');
-   try{const R=await Promise.race([(async()=>{const F=await facFind(B);if(!F.C.length)return null;const R=await facRender(F.C[0],B);R.i=0;R.nc=F.C.length;return R;})(),new Promise(r=>setTimeout(()=>r(null),8000))]);if(R)FAC.set(k,R);}catch(e){console.warn(e);}}
-  const R=FAC.get(k);if(R&&R.url)set('rue',facItems(R));
   if(COV_ON){try{const res=await covCalc(B);set('vue',covItems(res),res.L.filter(z=>z.vis).length);}catch(e){console.warn(e);}}}
  let TOIT=null;try{TOIT=await Promise.race([ficheToit(SS),new Promise(r=>setTimeout(()=>r(null),6000))]);}catch(e){console.warn(e);}
  let RES=null;try{RES=await Promise.race([ficheReseaux(SS),new Promise(r=>setTimeout(()=>r(null),5000))]);}catch(e){console.warn(e);}
@@ -31,7 +28,7 @@ async function fichePayload(msg,lourd,lid){
  return {v:1,lourd:lourd?1:0,lid:lourd&&lid?1:0,t:Date.now(),date:new Date().toLocaleDateString('fr-FR'),carte:CARTE,gpx:GPX,
   carteUrl:new URL((GPX?'':'./')+'?b='+lo.toFixed(6)+','+la.toFixed(6),location.href).href,
   siteUrl:'https://paris-graphie.bouchaudarchitectes.com/'+(GPX?CARTE+'/':'')+'?b='+lo.toFixed(6)+','+la.toFixed(6),
-  title:M_.title,sub:M_.sub,pg:M_.pg||null,sec:M_.sec,fam:FAM,sect,sne:SNE[s]||0,fac:(()=>{const R=FAC.get(facKey(covB(s)));return R&&R.url?{url:R.url}:null;})(),cta:CTA_URL+'&utm_medium=fiche-html',
+  title:M_.title,sub:M_.sub,pg:M_.pg||null,sec:M_.sec,fam:FAM,sect,sne:SNE[s]||0,cta:CTA_URL+'&utm_medium=fiche-html',
   img:IMG?{url:IMG.url,w:IMG.w,h:IMG.h,lg:IMG.lg||[],layer:IMG.layer||''}:null,
   hist:(HIST||[]).map(h=>({url:h.url,cap:h.cap,u:h.u||'',ign:h.ign?1:0})),
   coup:COUP.map(c=>({svg:c.svg,cap:c.cap,leg:c.leg||[],st:c.st||''})),coupNote:COUP.note||'',
