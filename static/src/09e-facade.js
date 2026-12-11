@@ -61,8 +61,68 @@ async function facRender(c,B){const {G,f}=c,p=f.properties,im=await facImg(isMob
  return {url:out.toDataURL('image/jpeg',.9),w:ow,h:oh,id:f.id,date:d,aut:ex['Exif.Image.Artist']||p['geovisio:producer']||'contributeur de Panoramax',lic:p.license==='etalab-2.0'?'Licence Ouverte 2.0':(p.license||''),lo:f.geometry.coordinates[0],la:f.geometry.coordinates[1],az:Math.round(azn*180/Math.PI+360)%360,dist:Math.round(G.dn)};}
 const facKey=B=>B.slice().sort((a,b)=>a-b).join(',');
 const facSV=(lo,la,az)=>'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+la.toFixed(6)+','+lo.toFixed(6)+(az!=null?'&heading='+az:'');
-/* bouton « Rue » de la barre d'outils : Street View sur l'immeuble sélectionné, sinon au centre de la carte */
-{const b=$('#zsv');if(b)b.onclick=()=>{const kx=111320*Math.cos(H.lat0*Math.PI/180),[lo,la]=sel>=0?bldLonLat(sel):[H.lon0+view.cx/kx,H.lat0+view.cy/110574];window.open(facSV(lo,la),'_blank','noopener');};}
+/* bouton « Rue » de la barre d'outils : on fait glisser le bonhomme sur la carte (ou on clique le bouton, puis la rue) ;
+   la photo à 360° la plus proche (Panoramax) s'ouvre dans une fenêtre de l'application, où l'on tourne et avance sans quitter la carte */
+let RUE=false;
+const rueOff=()=>{RUE=false;const b=$('#zsv');if(b)b.classList.remove('on');cv.style.cursor='';xMsg('');};
+function rueWin(){let w=$('#ruew');if(w)return w;w=document.createElement('div');w.id='ruew';w.setAttribute('role','dialog');w.setAttribute('aria-label','Vue de la rue');
+ w.style.cssText='position:fixed;z-index:40;right:76px;bottom:18px;width:min(620px,calc(100vw - 96px));height:min(460px,calc(100vh - 120px));min-width:260px;min-height:220px;display:flex;flex-direction:column;background:#0d1722;color:#fff;border:1px solid #52758e;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:hidden;resize:both';
+ if(innerWidth<700)w.style.cssText+=';left:8px;right:8px;bottom:8px;width:auto;height:55vh;resize:none';
+ w.innerHTML='<div style="display:flex;gap:10px;align-items:center;padding:7px 10px;font-size:12.5px;background:#13283a"><b style="flex:1;font-weight:600" id="ruet">Vue de la rue</b><a id="ruesv" target="_blank" rel="noopener" style="color:#cfdbe5">Street View ↗</a><button type="button" id="ruex" aria-label="Fermer la vue de la rue" title="Fermer" style="background:none;border:1px solid #52758e;border-radius:5px;color:#fff;padding:2px 9px;cursor:pointer;font-size:14px">×</button></div><div id="rueb" style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;font-size:13px;padding:0;text-align:center"></div>';
+ document.body.appendChild(w);w.querySelector('#ruex').onclick=()=>w.remove();return w;}
+/* visionneuse à 360° : la photo équirectangulaire est projetée par un nuanceur ; glisser pour tourner, molette pour le champ, flèches pour passer à la photo voisine de la même série */
+const RV={gl:null,yaw:0,pit:0,fov:1.25,cur:null,tok:0};
+function rueDraw(){const g=RV.gl;if(!g)return;const c=g.canvas,w=c.clientWidth*(devicePixelRatio||1)|0,h=c.clientHeight*(devicePixelRatio||1)|0;if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
+ g.viewport(0,0,c.width,c.height);g.uniform4f(RV.u,RV.yaw,RV.pit,Math.tan(RV.fov/2),c.width/Math.max(1,c.height));g.drawArrays(g.TRIANGLE_STRIP,0,4);}
+function rueGl(B){B.style.padding='0';B.innerHTML='<div style="position:relative;width:100%;height:100%"><canvas style="width:100%;height:100%;display:block;cursor:grab;touch-action:none" aria-label="Photo de rue à 360° : glisser pour tourner"></canvas><div id="ruen" style="position:absolute;left:0;right:0;bottom:10px;display:flex;gap:8px;justify-content:center"></div><div id="ruem" style="position:absolute;left:10px;top:8px;font-size:12px;text-shadow:0 1px 3px #000"></div></div>';
+ const c=B.querySelector('canvas'),g=c.getContext('webgl',{antialias:false});if(!g)return false;
+ const sh=(t,src)=>{const o=g.createShader(t);g.shaderSource(o,src);g.compileShader(o);return o;},pr=g.createProgram();
+ g.attachShader(pr,sh(g.VERTEX_SHADER,'attribute vec2 p;varying vec2 q;void main(){q=p;gl_Position=vec4(p,0.,1.);}'));
+ g.attachShader(pr,sh(g.FRAGMENT_SHADER,'precision highp float;varying vec2 q;uniform vec4 u;uniform sampler2D t;void main(){vec3 d=normalize(vec3(q.x*u.z*u.w,q.y*u.z,-1.));float cp=cos(u.y),sp=sin(u.y);d=vec3(d.x,d.y*cp-d.z*sp,d.y*sp+d.z*cp);float cy=cos(u.x),sy=sin(u.x);d=vec3(d.x*cy-d.z*sy,d.y,d.x*sy+d.z*cy);gl_FragColor=texture2D(t,vec2(atan(d.x,-d.z)/6.2831853+.5,.5-asin(clamp(d.y,-1.,1.))/3.1415927));}'));
+ g.linkProgram(pr);g.useProgram(pr);const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);
+ const a=g.getAttribLocation(pr,'p');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);RV.u=g.getUniformLocation(pr,'u');
+ g.bindTexture(g.TEXTURE_2D,g.createTexture());g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);
+ RV.gl=g;let d=null;
+ c.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId);c.style.cursor='grabbing';});
+ c.addEventListener('pointermove',e=>{if(!d)return;const k=RV.fov/c.clientHeight;RV.yaw-=(e.clientX-d.x)*k;RV.pit=Math.max(-1.4,Math.min(1.4,RV.pit+(e.clientY-d.y)*k));d={x:e.clientX,y:e.clientY};rueDraw();});
+ const up=()=>{d=null;c.style.cursor='grab';};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+ c.addEventListener('wheel',e=>{e.preventDefault();RV.fov=Math.max(.5,Math.min(1.9,RV.fov*(e.deltaY>0?1.1:.9)));rueDraw();},{passive:false});
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(rueDraw).observe(c);return true;}
+/* affiche une photo (élément STAC de Panoramax) ; vers : cap à regarder, en degrés depuis le nord, ou null pour garder le regard */
+async function rueShow(f,vers){const w=$('#ruew');if(!w)return;const tok=++RV.tok,p=f.properties||{},T=w.querySelector('#ruet'),M=w.querySelector('#ruem'),N=w.querySelector('#ruen'),t=(p.datetime||'').slice(0,10),az=+p['view:azimuth']||0;
+ if(M)M.textContent='Chargement de la photo…';const im=new Image();im.crossOrigin='anonymous';
+ await new Promise((ok,ko)=>{im.onload=ok;im.onerror=()=>ko(new Error('image'));im.src=(f.assets.sd||f.assets.hd).href;});if(tok!==RV.tok||!RV.gl)return;
+ const g=RV.gl,cap=RV.cur?RV.yaw+RV.az*Math.PI/180:null;g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,im);
+ /* le regard garde son cap géographique d'une photo à l'autre */
+ RV.yaw=(vers!=null?vers*Math.PI/180:cap!=null?cap:az*Math.PI/180)-az*Math.PI/180;if(vers!=null)RV.pit=0;RV.az=az;RV.cur=f;rueDraw();if(M)M.textContent='';
+ const ex=p.exif||{},aut=ex['Exif.Image.Artist']||p['geovisio:producer']||'contributeur de Panoramax',lic=p.license==='etalab-2.0'?'Licence Ouverte 2.0':(p.license||'');
+ T.innerHTML='Vue de la rue · '+(t?t.slice(8,10)+'/'+t.slice(5,7)+'/'+t.slice(0,4):'date inconnue')+' · photo : '+esc(aut)+(lic?', '+esc(lic):'')+', via <a href="https://api.panoramax.xyz/#focus=pic&pic='+f.id+'" target="_blank" rel="noopener" style="color:#cfdbe5">Panoramax</a>';
+ const c=f.geometry.coordinates;w.querySelector('#ruesv').href=facSV(c[0],c[1],Math.round(((RV.yaw*180/Math.PI+az)%360+360)%360));
+ const L=r=>(f.links||[]).find(l=>l.rel===r),bt=(l,lab,ti)=>l?'<button type="button" data-rue="'+esc(l.href)+'" title="'+ti+'" aria-label="'+ti+'" style="background:rgba(13,23,34,.75);border:1px solid #8aa3b5;border-radius:18px;color:#fff;padding:5px 14px;cursor:pointer;font-size:13px">'+lab+'</button>':'';
+ N.innerHTML=bt(L('prev'),'← Reculer','Photo précédente de la série')+bt(L('next'),'Avancer →','Photo suivante de la série');
+ N.querySelectorAll('button').forEach(b=>b.onclick=async()=>{b.disabled=true;try{rueShow(await (await fetch(b.dataset.rue)).json(),null);}catch(e){if(M)M.textContent='Photo voisine illisible.';}});}
+async function rueOpen(wx,wy){const kx=111320*Math.cos(H.lat0*Math.PI/180),lo=H.lon0+wx/kx,la=H.lat0+wy/110574,w=rueWin(),B=w.querySelector('#rueb'),T=w.querySelector('#ruet');
+ const sv='<a href="'+facSV(lo,la)+'" target="_blank" rel="noopener" style="color:#cfdbe5">Ouvrir Google Street View dans un nouvel onglet</a>';
+ w.querySelector('#ruesv').href=facSV(lo,la);T.textContent='Vue de la rue';RV.gl=null;RV.cur=null;RV.tok++;B.style.padding='18px';B.textContent='Recherche de la photo la plus proche…';
+ try{const j=await (await fetch(PNX+'?place_position='+lo.toFixed(6)+','+la.toFixed(6)+'&place_distance=0-60&limit=200')).json();
+  const F=(j.features||[]).filter(f=>f.geometry&&f.geometry.coordinates&&f.assets&&((f.properties['pers:interior_orientation']||{}).field_of_view||0)>=360).map(f=>{const c=f.geometry.coordinates;return {f,d:Math.hypot((c[0]-lo)*kx,(c[1]-la)*110574),t:(f.properties.datetime||'').slice(0,10)};});
+  if(!F.length){B.innerHTML='<span>Pas de photo de rue à 360° libre de droits à moins de 60 m de ce point. '+sv+'</span>';return;}
+  const dm=Math.min(...F.map(x=>x.d)),x=F.filter(z=>z.d<=dm+6).sort((a,b)=>a.t<b.t?1:-1)[0],c=x.f.geometry.coordinates;
+  if(!rueGl(B)){B.innerHTML='<span>Ce navigateur n\'affiche pas les vues à 360°. '+sv+'</span>';return;}
+  /* regard tourné vers le point déposé s'il est à plus de 3 m de la photo, sinon dans le sens de la marche */
+  await rueShow(x.f,x.d>3?(Math.atan2((lo-c[0])*kx,(la-c[1])*110574)*180/Math.PI+360)%360:null);
+ }catch(e){B.style.padding='18px';B.innerHTML='<span>La photo de rue n\'a pas pu être chargée. '+sv+'</span>';}}
+{const b=$('#zsv');if(b){let st=null,gh=null,skip=false;
+ b.addEventListener('pointerdown',e=>{st={x:e.clientX,y:e.clientY,id:e.pointerId};try{b.setPointerCapture(e.pointerId);}catch(_){}});
+ b.addEventListener('pointermove',e=>{if(!st)return;if(!gh&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>8){gh=document.createElement('div');gh.innerHTML=b.querySelector('svg').outerHTML;gh.style.cssText='position:fixed;z-index:60;pointer-events:none;color:#fff;background:#1a486a;border:2px solid #fff;border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.5);transform:translate(-50%,-100%)';document.body.appendChild(gh);xMsg('Déposez le repère dans la rue à voir.');}
+  if(gh){gh.style.left=e.clientX+'px';gh.style.top=e.clientY+'px';}});
+ const fin=e=>{if(!st)return;try{b.releasePointerCapture(st.id);}catch(_){}st=null;if(!gh)return;gh.remove();gh=null;skip=true;setTimeout(()=>{skip=false;},300);xMsg('');
+  if(e.type==='pointerup'&&document.elementFromPoint(e.clientX,e.clientY)===cv){const p=s2w(e.clientX,e.clientY);rueOff();rueOpen(p[0],p[1]);}};
+ b.addEventListener('pointerup',fin);b.addEventListener('pointercancel',fin);
+ b.onclick=()=>{if(skip)return;if(RUE){rueOff();return;}if(typeof XC!=='undefined'&&XC)xcOff();if(typeof XP!=='undefined'&&XP)xpOff();if(typeof MS!=='undefined'&&MS)msOff();RUE=true;b.classList.add('on');cv.style.cursor='crosshair';xMsg('Cliquez la rue à voir, ou faites glisser le bouton « Rue » jusqu\'à elle. Échap pour annuler.');};
+ cv.addEventListener('pointerdown',e=>{if(!RUE)return;e.stopImmediatePropagation();e.preventDefault();},true);
+ cv.addEventListener('pointerup',e=>{if(!RUE)return;e.stopImmediatePropagation();const p=s2w(e.clientX,e.clientY);rueOff();rueOpen(p[0],p[1]);},true);
+ addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(RUE)rueOff();else{const w=$('#ruew');if(w)w.remove();}});}}
 function facHtml(R,s){const [lo,la]=bldLonLat(s);
  if(!R)return '<button type="button" class="shb" id="facb">Chercher une vue de la façade</button> <a class="k" href="'+facSV(lo,la)+'" target="_blank" rel="noopener">Ouvrir dans Street View</a>';
  if(R.err)return '<div class="k">'+esc(R.err)+' <a href="'+facSV(lo,la)+'" target="_blank" rel="noopener">Ouvrir dans Street View</a></div>';
