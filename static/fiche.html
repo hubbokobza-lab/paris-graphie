@@ -619,7 +619,7 @@ function rendTrav(){var T=$('trav'),S=P.calc&&P.calc.struct;if(!T)return;T.hidde
   var sl=function(id,l){return '<label style="display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) 54px;gap:10px;align-items:center;font-size:13px;margin:3px 0"><span>'+l+'</span><input type="range" min="0" max="100" step="5" id="tv_'+id+'"><b id="tvv_'+id+'" style="text-align:right"></b></label>';};
   $('tvs').innerHTML='<p class="tvp" style="margin:14px 0 6px"><button type="button" data-tv="reno">Rénovation</button> <button type="button" data-tv="rehab">Réhabilitation lourde</button> <button type="button" data-tv="demo">Démolition-reconstruction</button> <span>trois points de départ, à ajuster : part de chaque ouvrage refaite à neuf</span></p>'
    +sl('fon','Fondations')+sl('mur','Mitoyens, pignons et refends')+sl('pla','Planchers porteurs')+sl('toi','Charpente ou toiture-terrasse')+sl('fac','Façades déposées et refaites')+TV_SO.map(function(x){return sl(x[0],x[1]);}).join('');}
- var g=function(id){return tvg(id,TV_PRE.reno[id]!=null?TV_PRE.reno[id]:TV_PRE.reno.so);},ids=['fon','mur','pla','toi','fac'].concat(TV_SO.map(function(x){return x[0];}));
+ var g=function(id){return tvg(id,0);}/* curseurs à zéro par défaut : rien n'est refait tant que l'utilisateur ne règle rien */,ids=['fon','mur','pla','toi','fac'].concat(TV_SO.map(function(x){return x[0];}));
  ids.forEach(function(id){var e=$('tv_'+id);if(e&&document.activeElement!==e)e.value=g(id);$('tvv_'+id).textContent=g(id)+' %';});
  [['ss',ss],['lr',lr],['kt',kt]].forEach(function(x){var e=$('tv_'+x[0]);if(e&&document.activeElement!==e)e.value=x[1];});
  var m2=function(v){return nf0.format(Math.round(v/10)*10)+' m²';},row=function(a,b,c){return '<tr><td>'+a+'</td><td class="n">'+b+'</td><td>'+c+'</td></tr>';};
@@ -751,124 +751,235 @@ function tv3d(p,S,h,niv){if(S.fp&&S.fp.b&&S.fp.b.length)try{return tv3dR(p,S);}c
  return o+'<text x="'+lx+'" y="'+(ly+5*20+6)+'" style="font-size:9.5px">Schéma de principe, proportions approchées : ce n\'est pas le bâtiment.</text></svg>';}
 /* ==== coupe-détail des couches (prototype) ====
    Vue axonométrique depuis l'intérieur d'une pièce, coupée sur la façade (plan x = 150) et sur les planchers (plan y = 120, en gradins).
-   Le dessin est entièrement décrit par TD_V : chaque élément est une boîte (ou un tube) en centimètres, avec sa matière et la ligne de TV_L
-   à laquelle il appartient. Une autre époque ou un autre programme = une autre entrée de TD_V, sans toucher au code de dessin.
-   Repère : x le long de la façade, y de la façade vers la pièce (façade en y < 0), z vertical (0 = sol fini). */
-var TD_M={/* matière : teinte de base, hachure de coupe */
- pierre:['#ebebe9','mou'],enduit:['#f4f4f2','pt'],isolant:['#f9f9f9','zig'],plaque:['#f2f2f2',''],bois:['#f0eee9','x'],parquet:['#f0eee9','fil'],
- platras:['#eeeeec','mou'],chape:['#eeeeee','diag'],platre:['#f5f5f4','pt'],metal:['#e9e9e9',''],verre:['#f4f7f9',''],tole:['#ededed','']};
-var TD_V={
- av1914_log:{t:'immeuble de logements d\'avant 1914, réhabilité',
-  c:'mur de façade en pierre enduit, planchers en solives de bois et entrevous de plâtre, plafonds en plâtre sur lattis, parquet, porte-fenêtre en bois ; réhabilitation courante : isolant et doublage intérieurs, chape sèche, faux-plafond avec réseaux dans le plénum',
-  X:150,Y:120,
-  /* b : [x0,x1,y0,y1,z0,z1] ; c : faces coupées ('x' : face x1, 'y' : face y1) ; l : étiquette ; r : [pas en x, nombre] répétition */
-  e:[
-   /* plancher bas : plafond de l'étage du dessous, solives et entrevous, chape, parquet */
-   {k:'cl',l:'pla',m:'platre',b:[0,150,0,120,-34,-31],c:'xy'},
-   {k:'st',l:'sol',m:'bois',b:[10,18,0,120,-31,-8],c:'y',r:[40,4]},
-   {k:'st',l:'sol',m:'platras',b:[18,50,0,120,-23,-8],c:'y',r:[40,3]},{k:'st',l:'sol',m:'platras',b:[0,10,0,120,-23,-8],c:'y'},{k:'st',l:'sol',m:'platras',b:[138,150,0,120,-23,-8],c:'xy'},
-   {k:'ch',l:'cha',m:'chape',b:[0,150,0,112,-8,-3],c:'xy'},
-   {k:'am',l:'par',m:'parquet',b:[7,150,12,104,-3,0],c:'xy'},
-   /* façade : allège pleine sous la porte-fenêtre, trumeaux, linteau ; enduit extérieur ; isolant et doublage intérieurs */
-   {k:'st',l:'mur',m:'pierre',b:[0,150,-47,0,-34,0],c:'x'},{k:'st',l:'mur',m:'pierre',b:[0,15,-47,0,0,85]},{k:'st',l:'mur',m:'pierre',b:[75,150,-47,0,0,85],c:'x'},{k:'st',l:'mur',m:'pierre',b:[0,118,-47,0,85,135],c:'z'},{k:'st',l:'mur',m:'pierre',b:[118,150,-47,0,85,166],c:'xz'},
-   {k:'fa',l:'end',m:'enduit',b:[0,150,-50,-47,-34,0],c:'x'},{k:'fa',l:'end',m:'enduit',b:[0,15,-50,-47,0,85]},{k:'fa',l:'end',m:'enduit',b:[75,150,-50,-47,0,85],c:'x'},{k:'fa',l:'end',m:'enduit',b:[0,118,-50,-47,85,135],c:'z'},{k:'fa',l:'end',m:'enduit',b:[118,150,-50,-47,85,166],c:'xz'},
-   {k:'fa',l:'iso',m:'isolant',b:[0,15,0,10,-3,132],c:'z'},{k:'fa',l:'iso',m:'isolant',b:[75,150,0,10,-3,132],c:'xz'},{k:'fa',l:'iso',m:'isolant',b:[15,75,0,10,85,132],c:'z'},
-   {k:'cl',l:'dou',m:'plaque',b:[7,15,10,12,-3,132]},{k:'cl',l:'dou',m:'plaque',b:[75,150,10,12,-3,132],c:'x'},{k:'cl',l:'dou',m:'plaque',b:[15,75,10,12,85,132]},
-   /* porte-fenêtre : dormant, meneau, vitrage */
-   {k:'fe',l:'fen',m:'bois',b:[15,21,-14,-6,0,85]},{k:'fe',l:'fen',m:'bois',b:[69,75,-14,-6,0,85]},{k:'fe',l:'fen',m:'bois',b:[21,69,-14,-6,79,85]},{k:'fe',l:'fen',m:'bois',b:[21,69,-14,-6,0,6]},
-   {k:'fe',l:'fen',m:'bois',b:[43,47,-14,-6,6,79]},{k:'fe',l:'fen',m:'verre',b:[21,43,-11,-10,6,79]},{k:'fe',l:'fen',m:'verre',b:[47,69,-11,-10,6,79]},
-   /* cloison et radiateur */
-   {k:'cl',l:'clo',m:'plaque',b:[0,7,12,120,-3,100],c:'y'},
-   {k:'cv',l:'rad',m:'tole',b:[90,125,16,22,12,52],s:'rad'},
-   /* plancher haut, tranche de 32 cm contre le plan de coupe : faux-plafond, suspente, réseaux du plénum (parallèles à la façade), ancien plafond, solives et entrevous, chape et parquet de l'étage */
-   {k:'cl',l:'fpl',m:'plaque',b:[118,150,12,64,100,102],c:'xy'},
-   {k:'cl',l:'fpl',m:'metal',b:[126,127,59,60,102,132]},
+   Tout le dessin vient des données : TD_M (matières), TD_P (pièces : façades, baies, planchers, finitions, aménagements), TD_V (variantes :
+   une époque et un programme = une liste de pièces placées). Repère en centimètres : x le long de la façade, y de la façade vers la pièce
+   (façade en y < 0), z vertical (0 = sol fini). Hauteur sous plafond réduite à 1 m, couches minces épaissies : schéma, pas relevé.
+   Élément : b [x0,x1,y0,y1,z0,z1] (nombres ou cotes de la variante : B bas de façade, T haut, C coupe horizontale au-dessus de la baie,
+   H tête de baie, A allège, Q dessus de chape, P haut du plénum, S début de la tranche du plancher haut ; « H-6 » se lit H moins 6) ;
+   k ligne de TV_L ; l étiquette ; m matière ; c faces coupées (x, y, z) ; r [pas en x, nombre] ; f 'o' tube, 'p' prisme de section
+   quelconque s (avec ['arc',u0,u1,w0,wc,n]), 'mur' mur percé d'une baie (o), réparti automatiquement autour de la baie. */
+var TD_M={pierre:['#ebebe9','ass'],moellon:['#ebebe9','mou'],beton:['#ebebeb','mou'],brique:['#efe9e6','bri'],enduit:['#f4f4f2','pt'],isolant:['#f9f9f9','zig'],
+ plaque:['#f2f2f2',''],bois:['#f0eee9','x'],parquet:['#f0eee9','fil'],platras:['#eeeeec','mou'],chape:['#eeeeee','diag'],platre:['#f5f5f4','pt'],metal:['#e9e9e9',''],
+ acier:['#e2e2e0','plein'],verre:['#f4f7f9',''],tole:['#ededed',''],hourdis:['#efe9e6','alv'],carrelage:['#f2f2f2','car'],moquette:['#eeeeee','moq'],souple:['#efefef','']};
+var TD_P={
+ /* façades : la structure (st), l'enduit et l'isolant (fa), le doublage (cl) */
+ F_pierre:{e:[{f:'mur',k:'st',l:'mur',m:'pierre',y:[-47,0],o:[15,75]},{f:'mur',k:'fa',l:'end',m:'enduit',y:[-50,-47],o:[15,75]},
+   {f:'mur',k:'fa',l:'iso',m:'isolant',y:[0,10],o:[15,75],i:1},{f:'mur',k:'cl',l:'dou',m:'plaque',y:[10,12],o:[15,75],i:1,x:[7,150]}],
+  l:{end:['Enduit extérieur',[150,-48.5,28],'g'],mur:['Mur de façade en pierre',[150,-24,28],'g'],iso:['Isolant intérieur',[150,5,28],'g'],dou:['Doublage, plaque de plâtre',[150,11,28],'g']}},
+ F_brique:{e:[{f:'mur',k:'st',l:'mur',m:'brique',y:[-34,0],o:[15,75],a:1},{f:'mur',k:'fa',l:'end',m:'enduit',y:[-36,-34],o:[15,75],a:1},
+   {f:'mur',k:'fa',l:'iso',m:'isolant',y:[0,10],o:[15,75],a:1,i:1},{f:'mur',k:'cl',l:'dou',m:'plaque',y:[10,12],o:[15,75],a:1,i:1,x:[7,150]}],
+  l:{end:['Enduit ciment',[150,-35,28],'g'],mur:['Mur en brique pleine',[150,-17,28],'g'],iso:['Isolant intérieur',[150,5,28],'g'],dou:['Doublage, plaque de plâtre',[150,11,28],'g']}},
+ F_beton:{e:[{f:'mur',k:'st',l:'mur',m:'beton',y:[-18,0],o:[15,75],a:1},{f:'mur',k:'fa',l:'iso',m:'isolant',y:[-30,-18],o:[15,75],a:1},{f:'mur',k:'fa',l:'end',m:'enduit',y:[-31,-30],o:[15,75],a:1}],
+  l:{end:['Enduit mince',[150,-30.5,28],'g'],iso:['Isolant extérieur',[150,-24,28],'g'],mur:['Voile en béton banché',[150,-9,28],'g']}},
+ F_prefa:{e:[{f:'mur',k:'fa',l:'pan',m:'beton',y:[-20,-14],o:[15,135],a:1},{f:'mur',k:'fa',l:'pan',m:'isolant',y:[-14,-10],o:[15,135],a:1},{f:'mur',k:'fa',l:'pan',m:'beton',y:[-10,0],o:[15,135],a:1},
+   {f:'mur',k:'fa',l:'iso',m:'isolant',y:[0,8],o:[15,135],a:1,i:1},{f:'mur',k:'cl',l:'dou',m:'plaque',y:[8,10],o:[15,135],a:1,i:1,x:[7,150]}],
+  l:{pan:['Panneau béton préfabriqué',[150,-12,28],'g'],iso:['Isolant intérieur',[150,4,28],'g'],dou:['Doublage, plaque de plâtre',[150,9,28],'g']}},
+ F_rideau:{e:[{k:'fe',l:'fen',m:'metal',b:[0,5,-20,-6,'B','C']},{k:'fe',l:'fen',m:'metal',b:[72,77,-20,-6,'B','C']},{k:'fe',l:'fen',m:'metal',b:[145,150,-20,-6,'B','T'],c:'x'},
+   {k:'fe',l:'fen',m:'metal',b:[5,72,-20,-6,-4,0]},{k:'fe',l:'fen',m:'metal',b:[77,145,-20,-6,-4,0]},{k:'fe',l:'fen',m:'metal',b:[5,72,-20,-6,'H','H+4']},{k:'fe',l:'fen',m:'metal',b:[77,145,-20,-6,'H','H+4']},
+   {k:'fe',l:'fen',m:'verre',b:[5,72,-14,-13,0,'H']},{k:'fe',l:'fen',m:'verre',b:[77,145,-14,-13,0,'H']},
+   {k:'fa',l:'all',m:'tole',b:[5,72,-14,-12,'H+4','C']},{k:'fa',l:'all',m:'tole',b:[77,145,-14,-12,'H+4','C']},{k:'fa',l:'all',m:'tole',b:[5,72,-14,-12,'B',-4]},{k:'fa',l:'all',m:'tole',b:[77,145,-14,-12,'B',-4]},
+   {k:'fa',l:'all',m:'isolant',b:[5,72,-12,-4,'H+4','C'],c:'z'},{k:'fa',l:'all',m:'isolant',b:[77,145,-12,-4,'H+4','C'],c:'z'}],
+  l:{fen:['Mur-rideau aluminium',[40,-13,45],'d'],all:['Allège opaque isolée',[110,-4,95],'d']}},
+ F_dev:{e:[{k:'st',l:'mur',m:'pierre',b:[0,150,-47,0,'B',0],c:'x'},{k:'st',l:'mur',m:'pierre',b:[0,10,-47,0,0,'H']},{k:'st',l:'mur',m:'pierre',b:[140,150,-47,0,0,'H'],c:'x'},
+   {k:'st',l:'poi',m:'acier',b:[0,150,-30,0,'H','H+14'],c:'x'},{k:'st',l:'mur',m:'pierre',b:[0,150,-47,-30,'H','H+14'],c:'x'},{k:'st',l:'mur',m:'pierre',b:[0,'S',-47,0,'H+14','C'],c:'z'},{k:'st',l:'mur',m:'pierre',b:['S',150,-47,0,'H+14','T'],c:'xz'},
+   {k:'fa',l:'end',m:'enduit',b:[0,150,-50,-47,'B',0],c:'x'},{k:'fa',l:'end',m:'enduit',b:[0,10,-50,-47,0,'H']},{k:'fa',l:'end',m:'enduit',b:[140,150,-50,-47,0,'H'],c:'x'},{k:'fa',l:'end',m:'enduit',b:[0,150,-50,-47,'H','H+14'],c:'x'},
+   {k:'fa',l:'end',m:'enduit',b:[0,'S',-50,-47,'H+14','C'],c:'z'},{k:'fa',l:'end',m:'enduit',b:['S',150,-50,-47,'H+14','T'],c:'xz'},
+   {k:'fa',l:'iso',m:'isolant',b:[0,150,0,10,'H+14','C'],c:'xz'},{k:'cl',l:'dou',m:'plaque',b:[7,150,10,12,'H+14','C'],c:'x'},
+   {k:'fe',l:'fen',m:'tole',b:[10,140,-30,-26,0,20]},{k:'fe',l:'fen',m:'metal',b:[10,140,-30,-24,20,23]},{k:'fe',l:'fen',m:'metal',b:[10,140,-30,-24,'H-4','H']},
+   {k:'fe',l:'fen',m:'metal',b:[10,13,-30,-24,0,'H']},{k:'fe',l:'fen',m:'metal',b:[73,77,-30,-24,0,'H']},{k:'fe',l:'fen',m:'metal',b:[137,140,-30,-24,0,'H']},
+   {k:'fe',l:'fen',m:'verre',b:[13,73,-27,-26,23,'H-4']},{k:'fe',l:'fen',m:'verre',b:[77,137,-27,-26,23,'H-4']}],
+  l:{end:['Enduit extérieur',[150,-48.5,28],'g'],mur:['Trumeau en pierre',[150,-24,28],'g'],poi:['Poitrail en fer',[150,-15,92],'g'],iso:['Isolant intérieur',[150,5,112],'g'],dou:['Doublage, plaque de plâtre',[150,11,108],'g'],
+   fen:['Devanture vitrée métallique',[44,-26,50],'d']}},
+ /* baies */
+ W_pf:{e:[{k:'fe',l:'fen',m:'bois',b:[15,21,-14,-6,0,'H']},{k:'fe',l:'fen',m:'bois',b:[69,75,-14,-6,0,'H']},{k:'fe',l:'fen',m:'bois',b:[21,69,-14,-6,'H-6','H']},{k:'fe',l:'fen',m:'bois',b:[21,69,-14,-6,0,6]},
+   {k:'fe',l:'fen',m:'bois',b:[43,47,-14,-6,6,'H-6']},{k:'fe',l:'fen',m:'verre',b:[21,43,-11,-10,6,'H-6']},{k:'fe',l:'fen',m:'verre',b:[47,69,-11,-10,6,'H-6']}],l:{fen:['Porte-fenêtre en bois',[45,-6,45],'d']}},
+ W_bois:{e:[{k:'fe',l:'fen',m:'bois',b:[15,21,-14,-6,'A','H']},{k:'fe',l:'fen',m:'bois',b:[69,75,-14,-6,'A','H']},{k:'fe',l:'fen',m:'bois',b:[21,69,-14,-6,'H-6','H']},{k:'fe',l:'fen',m:'bois',b:[21,69,-14,-6,'A','A+6']},
+   {k:'fe',l:'fen',m:'bois',b:[43,47,-14,-6,'A+6','H-6']},{k:'fe',l:'fen',m:'verre',b:[21,43,-11,-10,'A+6','H-6']},{k:'fe',l:'fen',m:'verre',b:[47,69,-11,-10,'A+6','H-6']}],l:{fen:['Fenêtre en bois',[45,-6,60],'d']}},
+ W_alu:{e:[{k:'fe',l:'fen',m:'metal',b:[15,19,-14,-8,'A','H']},{k:'fe',l:'fen',m:'metal',b:[71,75,-14,-8,'A','H']},{k:'fe',l:'fen',m:'metal',b:[19,71,-14,-8,'H-4','H']},{k:'fe',l:'fen',m:'metal',b:[19,71,-14,-8,'A','A+4']},
+   {k:'fe',l:'fen',m:'metal',b:[43,47,-14,-8,'A+4','H-4']},{k:'fe',l:'fen',m:'verre',b:[19,43,-12,-11,'A+4','H-4']},{k:'fe',l:'fen',m:'verre',b:[47,71,-12,-11,'A+4','H-4']}],l:{fen:['Fenêtre en aluminium',[45,-8,60],'d']}},
+ W_bande:{e:[{k:'fe',l:'fen',m:'metal',b:[15,19,-14,-8,'A','H'],r:[40,3]},{k:'fe',l:'fen',m:'metal',b:[131,135,-14,-8,'A','H']},{k:'fe',l:'fen',m:'metal',b:[19,131,-14,-8,'H-4','H']},{k:'fe',l:'fen',m:'metal',b:[19,131,-14,-8,'A','A+4']},
+   {k:'fe',l:'fen',m:'verre',b:[19,55,-12,-11,'A+4','H-4'],r:[40,3]}],l:{fen:['Fenêtres en bande',[57,-8,60],'d']}},
+ /* planchers porteurs : dessus de la structure en z = 0 */
+ S_bois:{e:[{k:'cl',l:'pla',m:'platre',b:[0,150,0,120,-26,-23],c:'xy'},{k:'st',l:'sol',m:'bois',b:[10,18,0,120,-23,0],c:'y',r:[40,4]},
+   {k:'st',l:'sol',m:'platras',b:[18,50,0,120,-15,0],c:'y',r:[40,3]},{k:'st',l:'sol',m:'platras',b:[0,10,0,120,-15,0],c:'y'},{k:'st',l:'sol',m:'platras',b:[138,150,0,120,-15,0],c:'xy'}],
+  l:{pla:['Plafond plâtre sur lattis',[150,60,-24.5],'g'],sol:['Solives, entrevous plâtre',[150,60,-7],'g']}},
+ S_fer:{e:[{k:'st',l:'fer',f:'p',ax:'y',a:[0,120],c:'y',r:[40,4],m:'acier',s:[[2.5,-18],[9.5,-18],[9.5,-16.8],[6.5,-16.8],[6.5,-1.2],[9.5,-1.2],[9.5,0],[2.5,0],[2.5,-1.2],[5.5,-1.2],[5.5,-16.8],[2.5,-16.8]]},
+   {k:'st',l:'fer',f:'p',ax:'y',a:[0,120],c:'y',r:[40,3],m:'brique',s:[['arc',9.5,42.5,-16.8,-11,8],['arc',42.5,9.5,-11.8,-6,8]]},
+   {k:'st',l:'fer',f:'p',ax:'y',a:[0,120],c:'y',r:[40,3],m:'platras',s:[['arc',9.5,42.5,-11.8,-6,8],[42.5,0],[9.5,0]]},{k:'st',l:'fer',m:'platras',b:[129.5,150,0,120,-18,0],c:'xy'}],l:{}},
+ S_hourdis:{e:[{k:'cl',l:'pla',m:'platre',b:[0,150,0,120,-21.5,-20],c:'xy'},{k:'st',l:'sol',m:'beton',b:[6,12,0,120,-20,-4],c:'y',r:[60,3]},
+   {k:'st',l:'sol',m:'hourdis',b:[12,66,0,120,-20,-4],c:'y',r:[60,2]},{k:'st',l:'sol',m:'hourdis',b:[132,150,0,120,-20,-4],c:'xy'},{k:'st',l:'sol',m:'beton',b:[0,150,0,120,-4,0],c:'xy'}],
+  l:{pla:['Plafond enduit plâtre',[150,60,-20.7],'g'],sol:['Poutrelles et hourdis',[150,60,-11],'g']}},
+ S_dalle15:{e:[{k:'cl',l:'pla',m:'platre',b:[0,150,0,120,-16.5,-15],c:'xy'},{k:'st',l:'sol',m:'beton',b:[0,150,0,120,-15,0],c:'xy'}],
+  l:{pla:['Plafond enduit',[150,60,-15.7],'g'],sol:['Dalle pleine en béton armé',[150,60,-7],'g']}},
+ S_dalle20:{e:[{k:'st',l:'sol',m:'beton',b:[0,150,-4,120,-20,0],c:'xy'}],l:{sol:['Dalle pleine en béton armé',[150,60,-10],'g']}},
+ S_voute:{e:[{k:'st',l:'sol',f:'p',ax:'x',a:[0,150],c:'x',m:'moellon',s:[[0,0],[120,0],['arc',120,0,-40,-14,14]]}],l:{sol:['Voûte de cave',[150,60,-7],'g']}},
+ /* finitions des sols : dessus en z = 0 */
+ Fn_parquet:{e:[{k:'ch',l:'cha',m:'chape',b:[0,150,0,112,-8,-3],c:'xy'},{k:'am',l:'par',m:'parquet',b:[7,150,12,104,-3,0],c:'xy'}],l:{cha:['Chape sèche',[150,60,-5.5],'g'],par:['Parquet',[40,80,0],'d']}},
+ Fn_carrelage:{e:[{k:'ch',l:'cha',m:'chape',b:[0,150,0,112,-7,-1.5],c:'xy'},{k:'am',l:'par',m:'carrelage',b:[7,150,12,104,-1.5,0],c:'xy'}],l:{cha:['Chape ciment',[150,60,-4],'g'],par:['Carrelage',[40,80,0],'d']}},
+ Fn_souple:{e:[{k:'ch',l:'cha',m:'chape',b:[0,150,0,112,-6,-1],c:'xy'},{k:'am',l:'par',m:'souple',b:[7,150,12,104,-1,0],c:'xy'}],l:{cha:['Chape ciment',[150,60,-3.5],'g'],par:['Sol souple (amiante ?)',[40,80,0],'d']}},
+ Fn_moquette:{e:[{k:'ch',l:'cha',m:'chape',b:[0,150,0,112,-3,-1.5],c:'xy'},{k:'am',l:'par',m:'moquette',b:[7,150,12,104,-1.5,0],c:'xy'}],l:{cha:['Ragréage',[150,60,-2.2],'g'],par:['Moquette en dalles',[40,80,0],'d']}},
+ Fn_ptech:{e:[{k:'ch',l:'cha',m:'metal',b:[27,29,30,32,-18,-4],r:[40,3]},{k:'ch',l:'cha',m:'metal',b:[27,29,80,82,-18,-4],r:[40,3]},{k:'el',l:'cps',f:'o',ax:'x',o:[50,-15.5],d:3,a:[7,150],c:'x'},
+   {k:'ch',l:'cha',m:'chape',b:[7,150,12,110,-4,-1],c:'xy'},{k:'am',l:'par',m:'moquette',b:[7,150,12,102,-1,0],c:'xy'}],
+  l:{cha:['Plancher technique',[150,60,-2.5],'g'],cps:['Câbles sous plancher',[150,50,-15],'g'],par:['Moquette en dalles',[40,80,0],'d']}},
+ /* aménagement et réseaux du plénum (tranche du plancher haut à partir de x = 118, ou de S) */
+ G_log:{e:[{k:'cl',l:'fpl',m:'plaque',b:[118,150,12,64,100,102],c:'xy'},{k:'cl',l:'fpl',m:'metal',b:[126,127,59,60,102,'P']},
    {k:'pl',l:'tuy',f:'o',ax:'x',o:[22,108.5],d:5,a:[118,150],c:'x'},{k:'pl',l:'tuy',f:'o',ax:'x',o:[31,108],d:3.5,a:[118,150],c:'x'},
    {k:'el',l:'cdc',m:'metal',b:[118,150,16,40,116,117],c:'x'},{k:'el',l:'cdc',m:'metal',b:[118,150,16,17,117,122],c:'x'},{k:'el',l:'cdc',m:'metal',b:[118,150,39,40,117,122],c:'x'},
    {k:'el',l:'cdc',f:'o',ax:'x',o:[22,118.1],d:2.2,a:[118,150],c:'x'},{k:'el',l:'cdc',f:'o',ax:'x',o:[28,118.1],d:2.2,a:[118,150],c:'x'},{k:'el',l:'cdc',f:'o',ax:'x',o:[34,118.1],d:2.2,a:[118,150],c:'x'},
-   {k:'cv',l:'vmc',m:'tole',b:[118,150,42,57,106,126],c:'x'},
-   {k:'cl',l:'pla',m:'platre',b:[118,150,0,52,132,135],c:'xy'},
-   {k:'st',l:'sol',m:'bois',b:[130,138,0,46,135,158],c:'y'},
-   {k:'st',l:'sol',m:'platras',b:[118,130,0,46,143,158],c:'y'},{k:'st',l:'sol',m:'platras',b:[138,150,0,46,143,158],c:'xy'},
-   {k:'ch',l:'cha',m:'chape',b:[118,150,0,40,158,163],c:'xy'},
-   {k:'am',l:'par',m:'parquet',b:[118,150,12,34,163,166],c:'xy'}],
-  /* étiquettes : texte, point d'accroche (x,y,z), côté (g ou d) */
-  l:{end:['Enduit extérieur',[150,-48.5,28],'g'],mur:['Mur de façade en pierre',[150,-24,28],'g'],iso:['Isolant intérieur',[150,5,28],'g'],dou:['Doublage, plaque de plâtre',[150,11,28],'g'],
-   pla:['Plafond plâtre sur lattis',[150,30,133.5],'g'],sol:['Solives, entrevous plâtre',[150,60,-15],'g'],cha:['Chape sèche',[150,60,-5.5],'g'],
-   cdc:['Chemin de câbles',[150,28,116.5],'g'],vmc:['Gaine de ventilation',[150,50,116],'g'],tuy:['Tuyaux d\'eau',[150,22,108.5],'g'],fpl:['Faux-plafond suspendu',[150,45,101],'g'],
-   par:['Parquet',[40,80,0],'d'],fen:['Porte-fenêtre en bois',[45,-6,45],'d'],clo:['Cloison',[7,70,50],'d'],rad:['Radiateur',[107,22,40],'d']}}};
-function tdVar(an,GP){/* une seule variante dessinée pour l'instant */
- var m=null,k;if(GP&&GP.p)for(k in GP.p)if(!m||GP.p[k]>GP.p[m])m=k;
- return {v:'av1914_log',ok:(!an||an<1914)&&(!m||m==='log'),an:an,m:m};}
-function tvDet(R,an,GP,nar){var Q=tdVar(an,GP),D=TD_V[Q.v],ST={};
+   {k:'cv',l:'vmc',m:'tole',b:[118,150,42,57,106,126],c:'x'},{k:'cl',l:'clo',m:'plaque',b:[0,7,12,120,'Q',100],c:'y'},{k:'cv',l:'rad',m:'tole',b:[90,125,16,22,12,52],s:'rad'}],
+  l:{cdc:['Chemin de câbles',[150,28,116.5],'g'],vmc:['Gaine de ventilation',[150,50,116],'g'],tuy:['Tuyaux d\'eau',[150,22,108.5],'g'],fpl:['Faux-plafond suspendu',[150,45,101],'g'],
+   clo:['Cloison',[7,70,50],'d'],rad:['Radiateur',[107,22,40],'d']}},
+ G_bur:{e:[{k:'cl',l:'fpl',m:'plaque',b:[118,150,12,64,100,102.5],c:'xy'},{k:'cl',l:'fpl',m:'metal',b:[126,127,61,62,102.5,'P']},
+   {k:'cv',l:'vc',m:'tole',b:[118,150,14,40,104,122],c:'x'},{k:'cv',l:'vmc',m:'tole',b:[118,150,44,58,110,140],c:'x'},
+   {k:'pl',l:'tuy',f:'o',ax:'x',o:[30,130],d:5,a:[118,150],c:'x'},
+   {k:'el',l:'cdc',m:'metal',b:[118,150,14,38,141,142],c:'x'},{k:'el',l:'cdc',m:'metal',b:[118,150,14,15,142,147],c:'x'},{k:'el',l:'cdc',m:'metal',b:[118,150,37,38,142,147],c:'x'},
+   {k:'el',l:'cdc',f:'o',ax:'x',o:[20,143.1],d:2.2,a:[118,150],c:'x'},{k:'el',l:'cdc',f:'o',ax:'x',o:[26,143.1],d:2.2,a:[118,150],c:'x'},{k:'el',l:'cdc',f:'o',ax:'x',o:[32,143.1],d:2.2,a:[118,150],c:'x'},
+   {k:'cl',l:'clo',m:'plaque',b:[0,7,12,120,'Q',100],c:'y'}],
+  l:{cdc:['Chemin de câbles',[150,26,141.5],'g'],vmc:['Gaine double flux',[150,51,125],'g'],tuy:['Sprinkleurs',[150,30,130],'g'],vc:['Ventilo-convecteur',[150,27,113],'g'],
+   fpl:['Faux-plafond en dalles',[150,45,101.2],'g'],clo:['Cloison démontable',[7,70,50],'d']}},
+ G_com:{e:[{k:'cl',l:'fpl',m:'plaque',b:[82,150,12,64,100,102],c:'xy'},{k:'cl',l:'fpl',m:'metal',b:[100,101,59,60,102,'P'],r:[30,2]},
+   {k:'cv',l:'vmc',m:'tole',b:[82,150,40,62,106,128],c:'x'},{k:'pl',l:'tuy',f:'o',ax:'x',o:[24,108],d:5,a:[82,150],c:'x'},
+   {k:'el',l:'cdc',m:'metal',b:[82,150,14,36,118,119],c:'x'},{k:'el',l:'cdc',m:'metal',b:[82,150,14,15,119,124],c:'x'},{k:'el',l:'cdc',m:'metal',b:[82,150,35,36,119,124],c:'x'},
+   {k:'el',l:'cdc',f:'o',ax:'x',o:[20,120.1],d:2.2,a:[82,150],c:'x'},{k:'el',l:'cdc',f:'o',ax:'x',o:[26,120.1],d:2.2,a:[82,150],c:'x'},
+   {k:'cl',l:'clo',m:'plaque',b:[0,7,12,120,'Q',100],c:'y'}],
+  l:{cdc:['Chemin de câbles',[150,25,118.5],'g'],vmc:['Gaine d\'extraction',[150,51,117],'g'],tuy:['Sprinkleurs',[150,24,108],'g'],fpl:['Faux-plafond suspendu',[150,45,101],'g'],clo:['Cloison de la réserve',[7,70,50],'d']}}};
+/* variantes : K cotes, s tranche du plancher haut, p pièces placées ([nom, {z : décalage, u : plancher haut, coupé à la tranche}]), l étiquettes en plus, R traits de rupture */
+var TD_V={
+ av1914_log:{t:'immeuble de logements d\'avant 1914, réhabilité',c:'mur de façade en pierre enduit, planchers en solives de bois et entrevous de plâtre, plafonds en plâtre sur lattis, parquet, porte-fenêtre en bois ; réhabilitation courante : isolant et doublage intérieurs, chape sèche, faux-plafond avec réseaux dans le plénum',
+  K:{B:-34,T:166,C:132,H:85,A:0,Q:-3,P:132,S:118},p:[['F_pierre'],['W_pf'],['S_bois',{z:-8}],['Fn_parquet'],['S_bois',{z:158,u:1}],['Fn_parquet',{z:166,u:1}],['G_log']],R:[['x',150,-50,12,55],['y',120,0,7,55]]},
+ av1914_bur:{t:'immeuble d\'avant 1914 aménagé en bureaux',c:'même structure que les logements de l\'époque (pierre, solives de bois, plafonds en plâtre sur lattis) ; aménagement de bureaux : isolant et doublage intérieurs, ragréage et moquette en dalles, faux-plafond démontable sous un plénum de 50 cm (ventilo-convecteur, gaine double flux, sprinkleurs, chemin de câbles), cloison démontable',
+  K:{B:-29,T:179,C:150,H:85,A:0,Q:-1.5,P:150,S:118},p:[['F_pierre'],['W_pf'],['S_bois',{z:-3}],['Fn_moquette'],['S_bois',{z:176,u:1}],['Fn_moquette',{z:179,u:1}],['G_bur']],R:[['x',150,-50,12,55],['y',120,0,7,55]]},
+ av1914_com:{t:'rez-de-chaussée commercial d\'un immeuble d\'avant 1914',c:'devanture vitrée en menuiserie métallique sous un poitrail en fer, trumeaux en pierre ; plancher haut en poutrelles de fer et voûtains de brique ; sol carrelé sur chape, au-dessus d\'une cave voûtée en maçonnerie ; faux-plafond avec gaine d\'extraction, sprinkleurs et chemin de câbles',
+  K:{B:-47,T:161,C:135,H:85,A:0,Q:-1.5,P:135,S:82},s:[82,150],p:[['F_dev'],['S_voute',{z:-7}],['Fn_carrelage'],['S_fer',{z:153,u:1}],['Fn_parquet',{z:161,u:1}],['G_com']],
+  l:{fer:['Fers en I, voûtains de brique',[126,46,144],'g','st']},R:[['x',150,-50,0,55],['y',120,0,7,55]]},
+ e1914_log:{t:'immeuble de logements de 1914 à 1945, réhabilité',c:'mur de façade en brique pleine enduit, planchers en poutrelles de béton et hourdis céramique, plafond enduit, fenêtre en bois sur allège ; réhabilitation courante : isolant et doublage intérieurs, chape sèche et parquet, faux-plafond avec réseaux dans le plénum',
+  K:{B:-29.5,T:161.5,C:132,H:85,A:35,Q:-3,P:132,S:118},p:[['F_brique'],['W_bois'],['S_hourdis',{z:-8}],['Fn_parquet'],['S_hourdis',{z:153.5,u:1}],['Fn_parquet',{z:161.5,u:1}],['G_log']],R:[['x',150,-36,12,55],['y',120,0,7,55]]},
+ e1945_log:{t:'immeuble de logements de 1946 à 1975, réhabilité',c:'voile de façade en béton banché, dalle pleine en béton armé, plafond enduit, sol souple collé d\'origine (amiante possible, à faire diagnostiquer avant travaux), fenêtre en aluminium sur allège ; réhabilitation courante : isolation par l\'extérieur sous enduit mince, faux-plafond avec réseaux dans le plénum',
+  K:{B:-22.5,T:154.5,C:132,H:85,A:35,Q:-1,P:132,S:118},p:[['F_beton'],['W_alu'],['S_dalle15',{z:-6}],['Fn_souple'],['S_dalle15',{z:148.5,u:1}],['Fn_souple',{z:154.5,u:1}],['G_log']],R:[['x',150,-31,0,55],['y',120,0,7,55]]},
+ e1945_bur:{t:'immeuble de bureaux de 1946 à 1975, réhabilité',c:'façade en panneaux préfabriqués de béton à isolant incorporé, fenêtres en bande en aluminium sur allège, dalle pleine en béton armé ; réhabilitation courante : doublage intérieur isolé, moquette en dalles sur ragréage, faux-plafond démontable avec ventilo-convecteur, gaine double flux, sprinkleurs et chemin de câbles',
+  K:{B:-19.5,T:169.5,C:150,H:85,A:35,Q:-1.5,P:150,S:118},p:[['F_prefa'],['W_bande'],['S_dalle15',{z:-3}],['Fn_moquette'],['S_dalle15',{z:166.5,u:1}],['Fn_moquette',{z:169.5,u:1}],['G_bur']],R:[['x',150,-20,10,55],['y',120,0,7,55]]},
+ e1975_bur:{t:'immeuble de bureaux d\'après 1975',c:'mur-rideau en aluminium à double vitrage et allèges opaques isolées, dalle pleine en béton armé de 20 cm, plancher technique sur vérins, faux-plafond démontable avec ventilo-convecteur, gaine double flux, sprinkleurs et chemin de câbles',
+  K:{B:-38,T:188,C:150,H:85,A:0,Q:0,P:150,S:118},p:[['F_rideau'],['S_dalle20',{z:-18}],['Fn_ptech'],['S_dalle20',{z:170,u:1}],['Fn_ptech',{z:188,u:1}],['G_bur']],R:[['y',120,0,7,55]]}};
+var TD_FB={e1914_bur:'e1945_bur',e1914_com:'av1914_com',e1945_com:'e1945_bur',e1975_log:'e1945_log',e1975_com:'e1975_bur'};
+function tdVar(an,GP){var m=null,k;if(GP&&GP.p)for(k in GP.p)if(k!=='nul'&&(!m||GP.p[k]>GP.p[m]))m=k;
+ var ep=!an||an<1914?'av1914':an<1946?'e1914':an<=1975?'e1945':'e1975',pg=m==='bur'||m==='act'?'bur':m==='com'?'com':'log',w=ep+'_'+pg,v=TD_V[w]?w:TD_FB[w];
+ if(V.tdv&&TD_V[V.tdv])return {v:V.tdv,ok:V.tdv===w,ch:1,an:an,m:m,w:w};
+ return {v:v,ok:v===w,an:an,m:m,w:w,rdc:GP&&GP.p&&GP.p.com>0&&pg!=='com'};}
+/* déplie les pièces d'une variante en éléments (boîtes, tubes, prismes) et étiquettes */
+function tdEls(D){var K=D.K,S=D.s||[K.S||118,150],E=[],LB={},
+  sy=function(v){if(typeof v==='number')return v;var m=/^([A-Z])([+-][\d.]+)?$/.exec(v);return K[m[1]]+(m[2]?+m[2]:0);},
+  arc=function(s){var o=[];s.forEach(function(p){if(p[0]!=='arc'){o.push(p.slice());return;}var u0=p[1],u1=p[2],w0=p[3],wc=p[4],n=p[5],um=(u0+u1)/2,hu=(u1-u0)/2;
+   for(var i=0;i<=n;i++){var u=u0+(u1-u0)*i/n,q=(u-um)/hu;o.push([u,w0+(wc-w0)*(1-q*q)]);}});return o;},
+  mur=function(e){/* mur percé d'une baie : les morceaux autour de la baie, coupés au plan x = 150 et, au-dessus de la baie, à la cote C (ou T dans la tranche) */
+   var x0=e.x?e.x[0]:0,x1=e.x?e.x[1]:150,y0=e.y[0],y1=e.y[1],o0=e.o[0],o1=e.o[1],z0=e.i?'Q':0,P=[];
+   if(!e.i)P.push([x0,x1,'B',0,'x']);P.push([x0,o0,z0,'H',e.i?'z':''],[o1,x1,z0,'H','x'+(e.i?'z':'')]);if(e.a)P.push([o0,o1,z0,'A',e.i?'z':'']);
+   if(e.i){P[0][3]='C';P[1][3]='C';P.push([o0,o1,'H','C','z']);}else P.push([x0,S[0],'H','C','z'],[S[0],x1,'H','T','xz']);
+   return P.filter(function(p){return sy(p[1])>sy(p[0]);}).map(function(p){return {k:e.k,l:e.l,m:e.m,b:[p[0],p[1],y0,y1,p[2],p[3]],c:p[4]};});};
+ D.p.forEach(function(pp){var Pc=TD_P[pp[0]],o=pp[1]||{},dz=o.z||0,up=o.u;
+  var src=[];Pc.e.forEach(function(e){if(e.f==='mur')src=src.concat(mur(e));else src.push(e);});
+  src.forEach(function(e0){var n=e0.r?e0.r[1]:1;for(var i=0;i<n;i++){var e={},q,sh=e0.r?i*e0.r[0]:0;for(q in e0)e[q]=e0[q];
+   if(e.f==='p'){e.s=arc(e0.s).map(function(p){return [p[0]+(e.ax==='y'?sh:0),p[1]+dz];});e.a=e0.a.slice();
+    var us=e.s.map(function(p){return p[0];}),ws=e.s.map(function(p){return p[1];}),u0=Math.min.apply(null,us),u1=Math.max.apply(null,us);
+    if(up){if(e.ax==='y'&&(u0<S[0]-.01||u1>S[1]+.01))continue;if(e.ax==='x'){e.a=[Math.max(e.a[0],S[0]),Math.min(e.a[1],S[1])];}if(e.ax==='y'&&e.a[1]>=100)e.a[1]-=74;}
+    e.b=e.ax==='y'?[u0,u1,e.a[0],e.a[1],Math.min.apply(null,ws),Math.max.apply(null,ws)]:[e.a[0],e.a[1],u0,u1,Math.min.apply(null,ws),Math.max.apply(null,ws)];}
+   else if(e.f==='o'){e.o=[e0.o[0],e0.o[1]+dz];e.a=e0.a.slice();if(up&&e.ax==='x')e.a=[Math.max(e.a[0],S[0]),Math.min(e.a[1],S[1])];var r=e.d/2;
+    e.b=e.ax==='y'?[e.o[0]-r,e.o[0]+r,e.a[0],e.a[1],e.o[1]-r,e.o[1]+r]:[e.a[0],e.a[1],e.o[0]-r,e.o[0]+r,e.o[1]-r,e.o[1]+r];}
+   else{e.b=e0.b.map(sy);e.b[0]+=sh;e.b[1]+=sh;e.b[4]+=dz;e.b[5]+=dz;if(up){e.b[0]=Math.max(e.b[0],S[0]);e.b[1]=Math.min(e.b[1],S[1]);if(e.b[3]>=100)e.b[3]-=74;}}
+   if(e.b[1]-e.b[0]<=.01)continue;E.push(e);}});
+  if(!up)Object.keys(Pc.l||{}).forEach(function(id){if(LB[id])return;var l=Pc.l[id],k=null;Pc.e.forEach(function(e){if(e.l===id&&!k)k=e.k;});LB[id]={t:l[0],a:[l[1][0],l[1][1],l[1][2]+dz],s:l[2],k:k};});});
+ Object.keys(D.l||{}).forEach(function(id){var l=D.l[id];LB[id]={t:l[0],a:l[1],s:l[2],k:l[3]};});
+ return {E:E,L:LB};}
+function tvDet(R,an,GP,nar,vk){var D=TD_V[vk],ST={},X=tdEls(D),EL=X.E;
  R.forEach(function(r){var k=r.L[0];ST[k]={p:r.p,d:r.L[5]?Math.max(1,tvg('d'+k,r.L[5])):0,g:r.L[1]};});
- var A=45*Math.PI/180,E=30*Math.PI/180,sa=Math.sin(A),ca=Math.cos(A),se=Math.sin(E),ce=Math.cos(E),
+ var A=45*Math.PI/180,Ev=30*Math.PI/180,sa=Math.sin(A),ca=Math.cos(A),se=Math.sin(Ev),ce=Math.cos(Ev),VV=[sa*ce,ca*ce,se],
   pj=function(x,y,z){return [-ca*x+sa*y,(sa*x+ca*y)*se-z*ce];},
   mix=function(a,b,t){var h=function(s,i){return parseInt(s.substr(1+2*i,2),16);};return 'rgb('+[0,1,2].map(function(i){return Math.round(h(a,i)+(h(b,i)-h(a,i))*t);}).join(',')+')';},
   dk=function(c,f){return c.replace(/\d+/g,function(n){return Math.round(n*f);});};
- /* éléments : répétitions dépliées, boîtes englobantes */
- var EL=[];D.e.forEach(function(e){var n=e.r?e.r[1]:1;for(var i=0;i<n;i++){var o={},q;for(q in e)o[q]=e[q];if(e.b){o.b=e.b.slice();if(e.r){o.b[0]+=i*e.r[0];o.b[1]+=i*e.r[0];}}
-   if(e.f==='o'){var r=e.d/2;o.b=e.ax==='y'?[e.o[0]-r,e.o[0]+r,e.a[0],e.a[1],e.o[1]-r,e.o[1]+r]:[e.a[0],e.a[1],e.o[0]-r,e.o[0]+r,e.o[1]-r,e.o[1]+r];}EL.push(o);}});
- /* projection et cadrage */
- var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;EL.forEach(function(e){var b=e.b;[0,1].forEach(function(i){[2,3].forEach(function(j){[4,5].forEach(function(k){var p=pj(b[i],b[j],b[k]);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});});});});
- var LW=nar?26:176,DW=nar?340:330,sc=DW/(x1-x0),H=Math.round((y1-y0)*sc+28),W=LW*2+DW,ox=LW-x0*sc,oy=14-y0*sc,
+ var cs=function(b,f){[0,1].forEach(function(i){[2,3].forEach(function(j){[4,5].forEach(function(k){f(pj(b[i],b[j],b[k]));});});});};
+ var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;EL.forEach(function(e){cs(e.b,function(p){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});});
+ var LW=nar?26:186,DW=nar?340:330,sc=Math.min(DW/(x1-x0),440/(y1-y0)),H=Math.round((y1-y0)*sc+28),W=LW*2+DW,ox=LW+(DW-(x1-x0)*sc)/2-x0*sc,oy=14-y0*sc,
   P=function(x,y,z){var p=pj(x,y,z);return [p[0]*sc+ox,p[1]*sc+oy];},f1=function(v){return v.toFixed(1);},pt=function(p){return f1(p[0])+','+f1(p[1]);};
- /* ordre du peintre : un élément plus loin sur un axe séparateur est dessiné d'abord (le regard vient des x, y et z croissants) */
+ /* ordre du peintre : entre deux éléments qui se recouvrent à l'écran, le plus loin sur un axe séparateur d'abord (regard venant des x, y et z croissants) */
  var n=EL.length,ad=[],deg=[],i,j;for(i=0;i<n;i++){ad.push([]);deg.push(0);}
- var sep=function(a,b){for(var t=0;t<3;t++){if(a[2*t+1]<=b[2*t]+1e-6)return -1;if(b[2*t+1]<=a[2*t]+1e-6)return 1;}return 0;};
- var bb=EL.map(function(e){var b=e.b,q=[1e9,-1e9,1e9,-1e9];[0,1].forEach(function(i){[2,3].forEach(function(j){[4,5].forEach(function(k){var p=pj(b[i],b[j],b[k]);q[0]=Math.min(q[0],p[0]);q[1]=Math.max(q[1],p[0]);q[2]=Math.min(q[2],p[1]);q[3]=Math.max(q[3],p[1]);});});});return q;});
+ var bb=EL.map(function(e){var q=[1e9,-1e9,1e9,-1e9];cs(e.b,function(p){q[0]=Math.min(q[0],p[0]);q[1]=Math.max(q[1],p[0]);q[2]=Math.min(q[2],p[1]);q[3]=Math.max(q[3],p[1]);});return q;}),
+  sep=function(a,b){for(var t=0;t<3;t++){if(a[2*t+1]<=b[2*t]+1e-6)return -1;if(b[2*t+1]<=a[2*t]+1e-6)return 1;}return 0;};
  for(i=0;i<n;i++)for(j=i+1;j<n;j++){if(bb[i][1]<=bb[j][0]||bb[j][1]<=bb[i][0]||bb[i][3]<=bb[j][2]||bb[j][3]<=bb[i][2])continue;var s=sep(EL[i].b,EL[j].b);if(s<0){ad[i].push(j);deg[j]++;}else if(s>0){ad[j].push(i);deg[i]++;}}
  var ord=[],fait=[],cle=function(e){var b=e.b;return b[0]+b[1]+b[2]+b[3]+b[4]+b[5];};
  while(ord.length<n){var c=-1;for(i=0;i<n;i++)if(!fait[i]&&deg[i]===0&&(c<0||cle(EL[i])<cle(EL[c])))c=i;
-  if(c<0)for(i=0;i<n;i++)if(!fait[i]&&(c<0||cle(EL[i])<cle(EL[c])))c=i;/* cycle : le plus lointain d'abord */
+  if(c<0)for(i=0;i<n;i++)if(!fait[i]&&(c<0||cle(EL[i])<cle(EL[c])))c=i;
   fait[c]=1;ord.push(c);ad[c].forEach(function(k){deg[k]--;});}
- /* hachures dans le plan d'une face coupée : u, w coordonnées locales, renvoie du SVG */
+ /* hachures dans le plan d'une face coupée : u, w coordonnées locales (w vertical sur les faces verticales) */
  var gr=1,rnd=function(){gr=(gr*16807)%2147483647;return gr/2147483647;};
- var hach=function(h,u0,u1,w0,w1,F,col){var o='',L=function(a,b,c,d){var p=F(a,b),q=F(c,d);o+='M'+pt(p)+'L'+pt(q);},du=u1-u0,dw=w1-w0,dots='',k,m;
+ var hach=function(h,u0,u1,w0,w1,F,col){var o='',L=function(a,b,c,d){o+='M'+pt(F(a,b))+'L'+pt(F(c,d));},du=u1-u0,dw=w1-w0,dots='',k,m,t;
   if(h==='x'){L(u0,w0,u1,w1);L(u0,w1,u1,w0);}
   else if(h==='fil'){m=Math.max(1,Math.round(Math.min(du,dw)/1.6)-1);for(k=1;k<=m;k++){if(du>=dw)L(u0,w0+dw*k/(m+1),u1,w0+dw*k/(m+1));else L(u0+du*k/(m+1),w0,u0+du*k/(m+1),w1);}}
-  else if(h==='diag'){var st=2.6;for(var t=-dw;t<du;t+=st){var a1=Math.max(u0,u0+t),b1=w0+(a1-u0-t),a2=Math.min(u1,u0+t+dw),b2=w0+(a2-u0-t);if(a2>a1)L(a1,b1,a2,b2);}}
-  else if(h==='zig'){var lg=du>=dw,S=lg?dw:du,Lg=lg?du:dw,pa=S*.55,q=[];for(k=0;k*pa<=Lg+1e-6;k++){var a=k*pa,b=(k%2?.85:.15)*S;q.push(F(lg?u0+a:u0+b,lg?w0+b:w0+a));}o+='M'+q.map(pt).join('L');}
+  else if(h==='diag'||h==='bri'){var st=h==='bri'?1.5:2.6;for(t=-dw;t<du;t+=st){var a1=Math.max(u0,u0+t),b1=w0+(a1-u0-t),a2=Math.min(u1,u0+t+dw),b2=w0+(a2-u0-t);if(a2>a1)L(a1,b1,a2,b2);}}
+  else if(h==='zig'){var lg=du>=dw,S2=lg?dw:du,Lg=lg?du:dw,pa=S2*.55,q=[];for(k=0;k*pa<=Lg+1e-6;k++){var a=k*pa,b=(k%2?.85:.15)*S2;q.push(F(lg?u0+a:u0+b,lg?w0+b:w0+a));}o+='M'+q.map(pt).join('L');}
+  else if(h==='ass'){var ha=11,rg=0;for(t=w0+ha;t<w1-.5;t+=ha)L(u0,t,u1,t);for(t=w0;t<w1-.5;t+=ha,rg++){for(var uu=u0+(rg%2?9:21);uu<u1-2;uu+=24)L(uu,t,uu,Math.min(w1,t+ha));}}
+  else if(h==='alv'){var nc=Math.max(1,Math.round(du/12)),nr=Math.max(1,Math.round(dw/5)),cu=du/nc,cw=dw/nr;for(k=0;k<nc;k++)for(m=0;m<nr;m++){var p0=F(u0+k*cu+1,w0+m*cw+.8),p1=F(u0+(k+1)*cu-1,w0+m*cw+.8),p2=F(u0+(k+1)*cu-1,w0+(m+1)*cw-.8),p3=F(u0+k*cu+1,w0+(m+1)*cw-.8);o+='M'+pt(p0)+'L'+pt(p1)+'L'+pt(p2)+'L'+pt(p3)+'Z';}}
+  else if(h==='car'){for(t=u0+15;t<u1;t+=15)L(t,w0,t,w1);}
+  else if(h==='moq'){for(t=u0+.8;t<u1;t+=1.6)L(t,w0+dw*.35,t,w1);}
   else if(h==='mou'||h==='pt'){m=Math.round(du*dw/(h==='mou'?16:34));for(k=0;k<m;k++){var p=F(u0+rnd()*du,w0+rnd()*dw);
     if(h==='mou'&&k%3===0){var z=1.1;o+='M'+f1(p[0])+','+f1(p[1]-z)+'l'+f1(z)+','+f1(z*1.6)+'h'+f1(-2*z)+'z';}else dots+='M'+pt(p)+'h.01';}}
   return (o?'<path d="'+o+'" fill="none" stroke="'+col+'" stroke-width=".4"/>':'')+(dots?'<path d="'+dots+'" stroke="'+col+'" stroke-width="1.1" stroke-linecap="round"/>':'');};
- /* dessin */
- var sv='',RED='#e8a1a8',RL='#b3303f';
- ord.forEach(function(ix){var e=EL[ix],b=e.b,S=ST[e.k]||{p:0},t=Math.max(0,Math.min(1,S.p/100)),M=TD_M[e.m||'metal'],fc=mix(M[0],RED,t*.85),lc=mix('#1e1e1c',RL,t),hc=mix('#8a8a86',RL,t),cut=e.c||'';
+ /* dessin : gris gardé, rose puis rouge à mesure que la ligne est refaite (traits et hachures en rouge franc) */
+ var sv='',RED='#e8a1a8',RL='#b3303f',pid=nar?'n':'w';
+ ord.forEach(function(ix){var e=EL[ix],b=e.b,S=ST[e.k]||{p:0},t=Math.max(0,Math.min(1,S.p/100)),M=TD_M[e.m||'metal'],fc=mix(M[0],RED,t*.6),lc=mix('#1e1e1c',RL,t),hc=mix('#8a8a86',RL,t),
+   pc=M[1]==='plein'?mix('#8f8f8b',RL,t):fc,cut=e.c||'';
   gr=ix*7919+13;var g='<g data-k="'+e.k+'" data-l="'+(e.l||'')+'">';
-  if(e.f==='o'){/* tube : silhouette des deux bouts, bout coupé avec sa paroi */
-   var r=e.d/2,C=function(a,an){return e.ax==='y'?P(e.o[0]+r*Math.cos(an),a,e.o[1]+r*Math.sin(an)):P(a,e.o[0]+r*Math.cos(an),e.o[1]+r*Math.sin(an));},
+  if(e.f==='o'){var r=e.d/2,C=function(a,an){return e.ax==='y'?P(e.o[0]+r*Math.cos(an),a,e.o[1]+r*Math.sin(an)):P(a,e.o[0]+r*Math.cos(an),e.o[1]+r*Math.sin(an));},
     pts=[],cap=[],cap2=[],k;for(k=0;k<24;k++){var an=k/24*2*Math.PI;pts.push(C(e.a[0],an));pts.push(C(e.a[1],an));cap.push(C(e.a[1],an));}
    pts.sort(function(p,q){return p[0]-q[0]||p[1]-q[1];});var cr=function(o,a,b){return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);},lo=[],up=[];
    pts.forEach(function(p){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);});pts.slice().reverse().forEach(function(p){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p);});
    g+='<polygon points="'+lo.concat(up).map(pt).join(' ')+'" fill="'+fc+'" stroke="'+lc+'" stroke-width=".5"/><polygon points="'+cap.map(pt).join(' ')+'" fill="#fff" stroke="'+lc+'" stroke-width=".8"/>';
    if(e.l==='tuy'){r*=.72;for(k=0;k<24;k++)cap2.push(C(e.a[1],k/24*2*Math.PI));g+='<polygon points="'+cap2.map(pt).join(' ')+'" fill="'+fc+'" stroke="'+lc+'" stroke-width=".4"/>';}
    sv+=g+'</g>';return;}
+  if(e.f==='p'){/* prisme de section quelconque : faces latérales vues, de la plus lointaine à la plus proche, puis la section au bout */
+   var s=e.s.slice(),ar=0,k2;for(k2=0;k2<s.length;k2++){var p1=s[k2],p2=s[(k2+1)%s.length];ar+=p1[0]*p2[1]-p2[0]*p1[1];}if(ar<0)s.reverse();
+   var T3=function(u,w,a){return e.ax==='y'?P(u,a,w):P(a,u,w);},a0=e.a[0],a1=e.a[1],fs=[];
+   for(k2=0;k2<s.length;k2++){var pa=s[k2],pb=s[(k2+1)%s.length],nu=pb[1]-pa[1],nw=-(pb[0]-pa[0]),n3=e.ax==='y'?[nu,0,nw]:[0,nu,nw];
+    if(n3[0]*VV[0]+n3[1]*VV[1]+n3[2]*VV[2]>1e-9){var um=(pa[0]+pb[0])/2,wm=(pa[1]+pb[1])/2,am=(a0+a1)/2,c3=e.ax==='y'?[um,am,wm]:[am,um,wm];
+     fs.push({d:c3[0]*VV[0]+c3[1]*VV[1]+c3[2]*VV[2],q:[T3(pa[0],pa[1],a0),T3(pb[0],pb[1],a0),T3(pb[0],pb[1],a1),T3(pa[0],pa[1],a1)],z:Math.abs(nw)>Math.abs(nu)});}}
+   fs.sort(function(u,v){return u.d-v.d;});fs.forEach(function(f){g+='<polygon points="'+f.q.map(pt).join(' ')+'" fill="'+dk(fc,f.z?1:.95)+'" stroke="'+lc+'" stroke-width=".4" stroke-linejoin="round"/>';});
+   var cp=s.map(function(p){return pt(T3(p[0],p[1],a1));}).join(' '),co=cut.indexOf(e.ax)>=0;
+   g+='<polygon points="'+cp+'" fill="'+(co?pc:fc)+'" stroke="'+lc+'" stroke-width="'+(co?.85:.45)+'" stroke-linejoin="round"/>';
+   if(co&&M[1]&&M[1]!=='plein'){var us=s.map(function(p){return p[0];}),ws=s.map(function(p){return p[1];}),id='tdc'+pid+ix;
+    g+='<clipPath id="'+id+'"><polygon points="'+cp+'"/></clipPath><g clip-path="url(#'+id+')">'+hach(M[1],Math.min.apply(null,us),Math.max.apply(null,us),Math.min.apply(null,ws),Math.max.apply(null,ws),function(u,w){return T3(u,w,a1);},hc)+'</g>';}
+   sv+=g+'</g>';return;}
   var F={z:[[b[0],b[2],b[5]],[b[1],b[2],b[5]],[b[1],b[3],b[5]],[b[0],b[3],b[5]]],y:[[b[0],b[3],b[4]],[b[1],b[3],b[4]],[b[1],b[3],b[5]],[b[0],b[3],b[5]]],x:[[b[1],b[2],b[4]],[b[1],b[3],b[4]],[b[1],b[3],b[5]],[b[1],b[2],b[5]]]};
-  ['z','y','x'].forEach(function(f){var co=cut.indexOf(f)>=0,col=co?fc:dk(fc,f==='z'?1:f==='y'?.965:.93);
+  ['z','y','x'].forEach(function(f){var co=cut.indexOf(f)>=0,col=co?pc:dk(fc,f==='z'?1:f==='y'?.965:.93);
    g+='<polygon points="'+F[f].map(function(q){return pt(P(q[0],q[1],q[2]));}).join(' ')+'" fill="'+col+'" stroke="'+lc+'" stroke-width="'+(co?.85:.45)+'" stroke-linejoin="round"/>';
-   if(co&&M[1])g+=f==='x'?hach(M[1],b[2],b[3],b[4],b[5],function(u,w){return P(b[1],u,w);},hc):f==='y'?hach(M[1],b[0],b[1],b[4],b[5],function(u,w){return P(u,b[3],w);},hc):hach(M[1],b[0],b[1],b[2],b[3],function(u,w){return P(u,w,b[5]);},hc);
+   if(co&&M[1]&&M[1]!=='plein')g+=f==='x'?hach(M[1],b[2],b[3],b[4],b[5],function(u,w){return P(b[1],u,w);},hc):f==='y'?hach(M[1],b[0],b[1],b[4],b[5],function(u,w){return P(u,b[3],w);},hc):hach(M[1],b[0],b[1],b[2],b[3],function(u,w){return P(u,w,b[5]);},hc);
    if(!co&&f==='y'&&e.s==='rad'){var o2='';for(var u=b[0]+3;u<b[1];u+=3)o2+='M'+pt(P(u,b[3],b[4]+2))+'L'+pt(P(u,b[3],b[5]-2));g+='<path d="'+o2+'" stroke="'+hc+'" stroke-width=".4"/>';}
    if(!co&&f==='y'&&e.m==='verre'){var w0=b[4]+(b[5]-b[4])*.55,uu=b[0]+(b[1]-b[0])*.25;g+='<path d="M'+pt(P(uu,b[3],w0))+'L'+pt(P(uu+6,b[3],w0+9))+'M'+pt(P(uu+4,b[3],w0-2))+'L'+pt(P(uu+12,b[3],w0+10))+'" stroke="'+hc+'" stroke-width=".4"/>';}});
   sv+=g+'</g>';});
+ /* traits de rupture : la hauteur sous plafond est réduite */
+ (D.R||[]).forEach(function(r){var Q3=function(u){return r[0]==='x'?P(r[1],u,r[4]):P(u,r[1],r[4]);},a=r[2],b2=r[3],m=(a+b2)/2,d=Math.max(1.5,(b2-a)*.08),
+   q=[Q3(a-3),Q3(m-d),[Q3(m-d/2)[0],Q3(m-d/2)[1]-5],[Q3(m+d/2)[0],Q3(m+d/2)[1]+5],Q3(m+d),Q3(b2+3)],pl=q.map(pt).join(' ');
+  sv+='<polyline points="'+pl+'" fill="none" stroke="#fff" stroke-width="3.2"/><polyline points="'+pl+'" fill="none" stroke="#1e1e1c" stroke-width=".6"/>';});
  /* étiquettes : point d'accroche, filet, nom en petites capitales, couche, durée de vie et état */
- var LB=[];Object.keys(D.l).forEach(function(id){var l=D.l[id],k=null;D.e.forEach(function(e){if(e.l===id&&!k)k=e.k;});var p=P(l[1][0],l[1][1],l[1][2]);LB.push({id:id,t:l[0],k:k,p:p,s:l[2]});});
+ var LB=[];Object.keys(X.L).forEach(function(id){var l=X.L[id],p=P(l.a[0],l.a[1],l.a[2]);LB.push({id:id,t:l.t,k:l.k,p:p,s:l.s});});
  var tx='',num=0,lst=[];['g','d'].forEach(function(cote){var G=LB.filter(function(l){return l.s===cote;}).sort(function(a,b){return a.p[1]-b.p[1];}),gap=nar?17:25,top=14,bot=H-10,y=top-gap;
   G.forEach(function(l){l.y=Math.max(l.p[1],y+gap);y=l.y;});y=bot+gap;for(var i=G.length-1;i>=0;i--){G[i].y=Math.min(G[i].y,y-gap);y=G[i].y;}
   G.forEach(function(l){var S=ST[l.k]||{p:0,d:0,g:''},ex=cote==='g'?LW-6:LW+DW+6,red=S.p>0;num++;l.n=num;
    tx+='<circle cx="'+f1(l.p[0])+'" cy="'+f1(l.p[1])+'" r="1.4" fill="#1e1e1c"/><path d="M'+pt(l.p)+'L'+f1(ex)+','+f1(l.y)+'h'+(cote==='g'?-4:4)+'" fill="none" stroke="#1e1e1c" stroke-width=".45"/>';
    var etat=S.p>0?'refait '+S.p+' %':'gardé',du=S.d?S.d+' ans':'plus d\'un siècle',xx=cote==='g'?ex-6:ex+6,an2=cote==='g'?'end':'start';
-   if(nar){tx+='<text x="'+f1(xx)+'" y="'+f1(l.y+3.5)+'" text-anchor="'+an2+'" class="tdn"'+(red?' style="fill:'+RL+'"':'')+'>'+num+'</text>';}
-   else tx+='<text x="'+f1(xx)+'" y="'+f1(l.y-1)+'" text-anchor="'+an2+'" class="tdl">'+l.t.toUpperCase()+'</text><text x="'+f1(xx)+'" y="'+f1(l.y+9)+'" text-anchor="'+an2+'" class="tds"'+(red?' style="fill:'+RL+'"':'')+'>'+S.g+' · '+du+' · '+etat+'</text>'
+   if(nar)tx+='<text x="'+f1(xx)+'" y="'+f1(l.y+3.5)+'" text-anchor="'+an2+'" class="tdn"'+(red?' style="fill:'+RL+'"':'')+'>'+num+'</text>';
+   else tx+='<text x="'+f1(xx)+'" y="'+f1(l.y-1)+'" text-anchor="'+an2+'" class="tdl">'+esc(l.t.toUpperCase())+'</text><text x="'+f1(xx)+'" y="'+f1(l.y+9)+'" text-anchor="'+an2+'" class="tds"'+(red?' style="fill:'+RL+'"':'')+'>'+S.g+' · '+du+' · '+etat+'</text>'
      +'<rect x="'+f1(cote==='g'?xx+1:xx-5)+'" y="'+f1(l.y-6.5)+'" width="4" height="4" fill="'+(TV_LC[S.g]||'#999')+'"/>';
    lst.push([num,l.t,S,etat,du]);});});
  var svg='<svg class="graf tdet" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Coupe type axonométrique des couches : en rouge, ce que le scénario refait">'+sv+tx+'</svg>';
- return {svg:svg,lst:lst.sort(function(a,b){return a[0]-b[0];}),Q:Q,D:D};}
-function tdRend(R,an,GP){var X=$('tvdet');if(!X)return;var w=tvDet(R,an,GP,0),n=tvDet(R,an,GP,1),M={log:'logements',bur:'bureaux',com:'commerce',act:'activité'};
+ return {svg:svg,lst:lst.sort(function(a,b){return a[0]-b[0];}),D:D};}
+function tdRend(R,an,GP){var X=$('tvdet');if(!X)return;var Q=tdVar(an,GP),w=tvDet(R,an,GP,0,Q.v),n=tvDet(R,an,GP,1,Q.v),M={log:'logements',bur:'bureaux',com:'commerce',act:'activité'},
+  EP={av1914:'avant 1914',e1914:'1914-1945',e1945:'1946-1975',e1975:'après 1975'};
+ var sel='<select id="tdsel" style="font:inherit;margin-left:6px"><option value="">selon l\'époque et le programme</option>'+Object.keys(TD_V).map(function(k){return '<option value="'+k+'"'+(V.tdv===k?' selected':'')+'>'+esc(TD_V[k].t)+'</option>';}).join('')+'</select>';
+ var why=Q.ch?(Q.ok?'':' <span style="color:var(--vide)">Coupe choisie à la main : elle ne correspond pas à l\'époque ou au programme de cet immeuble.</span>')
+  :Q.ok?'':' <span style="color:var(--vide)">Pas encore de coupe pour '+(M[Q.m]||'ce programme')+', '+EP[Q.w.split('_')[0]]+' : la plus proche est montrée.</span>';
  X.innerHTML='<h3 style="margin:22px 0 4px">Les couches en coupe<span style="font-weight:400;color:var(--bleu2)"> · coupe type, en rouge ce que le scénario refait</span></h3>'
-  +'<div class="tdw">'+w.svg+'</div><div class="tdnw">'+n.svg+'<ol class="tdol">'+n.lst.map(function(x){return '<li value="'+x[0]+'"'+(x[2].p>0?' class="r"':'')+'><b>'+x[1]+'</b> · '+(x[2].g||'')+' · '+x[4]+' · '+x[3]+'</li>';}).join('')+'</ol></div>'
-  +'<p class="k" style="margin-top:6px"><b>Coupe type d\'un '+w.D.t+', pas le relevé de cet immeuble</b> : '+w.D.c+'. Chaque élément suit la ligne du tableau à laquelle il appartient ; la teinte passe du gris au rouge avec la part refaite. Proportions non respectées : couches minces épaissies, hauteur sous plafond réduite. Toiture non dessinée (étage courant).'
-  +(w.Q.ok?'':' <span style="color:var(--vide)">Seule cette variante est dessinée pour l\'instant'+(w.Q.an&&w.Q.an>=1914?' : cet immeuble date de '+w.Q.an:'')+(w.Q.m&&w.Q.m!=='log'?(w.Q.an&&w.Q.an>=1914?', et son':' : son')+' programme principal est '+(M[w.Q.m]||w.Q.m):'')+'.</span>')+'</p>';}
+  +'<p class="tvp noimp">Coupe '+sel+(Q.rdc&&!Q.ch?' · le rez-de-chaussée commercial a sa propre coupe dans cette liste':'')+'</p>'
+  +'<div class="tdw">'+w.svg+'</div><div class="tdnw">'+n.svg+'<ol class="tdol">'+n.lst.map(function(x){return '<li value="'+x[0]+'"'+(x[2].p>0?' class="r"':'')+'><b>'+esc(x[1])+'</b> · '+(x[2].g||'')+' · '+x[4]+' · '+x[3]+'</li>';}).join('')+'</ol></div>'
+  +'<p class="k" style="margin-top:6px"><b>Coupe type d\'un '+esc(w.D.t)+', pas le relevé de cet immeuble</b> : '+esc(w.D.c)+'. Chaque élément suit la ligne du tableau à laquelle il appartient ; la teinte passe du gris au rouge avec la part refaite. Proportions non respectées (traits de rupture) : couches minces épaissies, hauteur sous plafond réduite. Toiture non dessinée (étage courant).'+why+'</p>';
+ $('tdsel').onchange=function(){if(this.value)V.tdv=this.value;else delete V.tdv;if(typeof garde==='function')garde();rendTrav();};}
 /* ==== fin de la coupe-détail des couches ==== */
 /* suites du calculateur : forme et enveloppe, bilan à rebours, surélévation, carbone, déchets, réemploi. Tous les ratios sont des hypothèses modifiables. */
 function tvx(S,q,h,niv,an,rs,g,CO){var X=$('tvxt'),SU=num('surf')||P.calc.sdp||0,pm=num('pm2')||0,old=!an||an<1975,mid=an>=1975&&an<2001;
