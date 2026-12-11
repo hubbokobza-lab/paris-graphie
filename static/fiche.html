@@ -943,7 +943,7 @@ function tvDet(R,an,GP,nar,D){var ST={},X=tdEls(D),EL=X.E;
  /* dessin : gris gardé, rose puis rouge à mesure que la ligne est refaite (traits et hachures en rouge franc) */
  var sv='',RED='#e8a1a8',RL='#b3303f',pid=nar?'n':'w';
  ord.forEach(function(ix){var e=EL[ix],b=e.b,S=ST[e.k]||{p:0},t=Math.max(0,Math.min(1,S.p/100)),M=TD_M[e.m||'metal'],fc=mix(M[0],RED,t*.6),lc=mix('#1e1e1c',RL,t),hc=mix('#8a8a86',RL,t),
-   pc=M[1]==='plein'?mix('#8f8f8b',RL,t):fc,cut=e.c||'';
+   pc=M[1]==='plein'?mix('#b8b8b4',RL,t):fc,cut=e.c||'';
   gr=ix*7919+13;var g='<g data-k="'+e.k+'" data-l="'+(e.l||'')+'">';
   if(e.f==='o'){var r=e.d/2,C=function(a,an){return e.ax==='y'?P(e.o[0]+r*Math.cos(an),a,e.o[1]+r*Math.sin(an)):P(a,e.o[0]+r*Math.cos(an),e.o[1]+r*Math.sin(an));},
     pts=[],cap=[],cap2=[],k;for(k=0;k<24;k++){var an=k/24*2*Math.PI;pts.push(C(e.a[0],an));pts.push(C(e.a[1],an));cap.push(C(e.a[1],an));}
