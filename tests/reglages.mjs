@@ -59,8 +59,8 @@ for (const m of src.matchAll(/id="(tv_[a-zA-Z0-9]+)"/g)) if (m[1] !== 'tv_hz2' &
 const non = [...lit].filter(k => !k.endsWith('_') && !R.KV.test(k));   // « V.tv_* » des commentaires : préfixes, pas des clés
 eq(non, [], 'clés de V écrites par la fiche, toutes déclarées dans KV');
 // valeurs hors bornes écartées à la lecture (lien ou fichier), lien suivi d'un caractère parasite encore lu
-{ const m = R.migre({ v: R.FV, V: { tv_pi: 500, pl_d0: 999901, sk_h_reno: -5, pl_d: 12, annee: 1900, niv: 1000 }, O: {} });
-  eq(Object.keys(m.V).sort(), ['annee', 'pl_d'], 'valeurs hors bornes écartées'); eq(m.perdus.sort(), ['niv', 'pl_d0', 'sk_h_reno', 'tv_pi'], 'valeurs hors bornes signalées');
-  const l = R.lienLit('#h=' + R.lienDe({ pl_d: 12 }, {}) + ').'); eq(l && l.V, { pl_d: 12 }, 'lien suivi de « ). » encore lu'); }
+{ const m = R.migre({ v: R.FV, V: { tv_pi: 500, pl_d0: 999901, sk_h_reno: -5, pl_ins: 12, annee: 1900, niv: 1000 }, O: {} });
+  eq(Object.keys(m.V).sort(), ['annee', 'pl_ins'], 'valeurs hors bornes écartées'); eq(m.perdus.sort(), ['niv', 'pl_d0', 'sk_h_reno', 'tv_pi'], 'valeurs hors bornes signalées');
+  const l = R.lienLit('#h=' + R.lienDe({ pl_ins: 12 }, {}) + ').'); eq(l && l.V, { pl_ins: 12 }, 'lien suivi de « ). » encore lu'); }
 console.log((n - ko) + '/' + n + ' contrôles des réglages conformes');
 process.exit(ko ? 1 : 0);
