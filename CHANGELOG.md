@@ -11,6 +11,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ### Ajouté
 - **Fiche HTML : confidentialité des réglages.** Une mention dit, près des champs de saisie et en pied de fiche (imprimée aussi), que les réglages et les saisies restent dans le navigateur, que Paris-graphie ne les reçoit pas, et qu'ils n'en sortent que par le lien « avec mes hypothèses » partagé par l'utilisateur. Nouveau bouton « Effacer mes réglages pour cet immeuble ». Mentions légales complétées.
 - **Fiche HTML : plus de menu « Sections ».** Une section dépliée s'imprime, une section repliée non : c'est le seul réglage. « Tout déplier » et « Tout replier » passent dans la barre du haut, avec la mention « Seules les sections dépliées s'impriment ». Les sections décochées dans l'ancien menu réapparaissent.
+- **Fiche HTML : travaux réglés en mots.** Trois scénarios en tête (Rafraîchir, Réhabiliter lourdement, Démolir et reconstruire), puis pour chaque ouvrage « On garde », « On répare », « On refait » ou « On démolit » ; la part refaite devient un résultat affiché, et des compteurs désignent les planchers (« 2 planchers sur 7 ») et les façades par orientation. Les curseurs en pourcentage passent en mode avancé. Mêmes résultats qu'avant à réglages égaux ; une ligne rappelle que le chiffrage est un ordre de grandeur pour décider de lancer une étude avec un architecte.
 
 ## 2026-12-10
 
