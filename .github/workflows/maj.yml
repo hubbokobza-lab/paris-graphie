@@ -75,7 +75,7 @@ jobs:
           done
 
       - name: Navigateur
-        run: pip install -r requirements-controle.txt && python -m playwright install --with-deps chromium
+        run: pip install -r requirements-controle.txt && bash .github/scripts/navigateur.sh
 
       - name: Accès pour les IA de chaque carte (api/)
         run: |
@@ -146,7 +146,7 @@ jobs:
           done
 
       - name: Navigateur de contrôle
-        run: pip install -r requirements-controle.txt && python -m playwright install --with-deps chromium
+        run: pip install -r requirements-controle.txt && bash .github/scripts/navigateur.sh
 
       - name: Contrôle du site avant publication
         run: python pipeline/smoke.py ../site_neuf
