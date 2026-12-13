@@ -8,6 +8,9 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ## 2026-12-13
 
+### Modifié
+- **Fiche HTML : le tableau de bord devient un diagramme de décision en lignes fines.** Chaque scénario est une ligne qui passe par sa stratégie, ses travaux, son programme, puis par un nœud « atteint », « non calculé » ou « manqué » pour chaque objectif : on voit où un scénario échoue. À gauche, les données du site (zone du PLU, plafond de hauteur, protections, risques), du bâtiment (époque, épaisseur, façades libres, DPE, obligations) et les hypothèses financières (prix, loyer, durée, emprunt), reliées aux choix sur lesquels elles pèsent ; ce sont des faits relevés, chaque nœud ouvre la section qui les détaille. Le diagramme règle la fiche : un nœud de travaux ou de programme s'applique partout, une ligne applique le scénario entier, une stratégie isole ses chemins. Deux conversions sont évaluées d'office : tout en logements, tout en bureaux.
+
 ### Corrigé
 - **Fiche HTML : relecture des ajouts du jour.** Dégagements : l'effectif à retenir compte le public admis (Code du travail, R. 4227-3), un commerce n'est donc plus calculé sur le seul personnel ; en construction neuve, les largeurs restent en unités de passage, sans conversion en mètres ; le nombre et la largeur des escaliers ne sont plus déduits, la fiche renvoie au texte ; le lien de l'arrêté du 31 janvier 1986 pointait vers un autre texte. Tableau de bord : un scénario dont le rendement n'a pas pu être calculé (prix ou loyer manquant) s'affiche « non calculé » et non plus « objectifs atteints » ; ses limites sont écrites. Réglages : un nombre de niveaux décimal ne casse plus la fiche, un champ vidé reste vide au rechargement, un fichier CSV réenregistré par un tableur en Windows-1252 est relu. Alertes d'urbanisme et de TVA formulées comme probables, puisqu'elles reposent sur des quantités estimées.
 
