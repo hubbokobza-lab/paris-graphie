@@ -18,8 +18,9 @@ async function fichePayload(msg,lourd,lid){
  /* les vues sur les repères y entrent sans attendre un clic dans la carte ; la façade redressée n'entre pas dans la fiche HTML (rendu jugé insuffisant) */
  if(PCTX.M){const B=covB(s),k=facKey(B),set=(id,it,n)=>{const x=PCTX.M.find(z=>z.id===id);if(x){x.items=it;if(n!=null)x.n=n;}};
   if(COV_ON){try{const res=await covCalc(B);set('vue',covItems(res),res.L.filter(z=>z.vis).length);}catch(e){console.warn(e);}}}
- let TOIT=null;try{TOIT=await Promise.race([ficheToit(SS),new Promise(r=>setTimeout(()=>r(null),6000))]);}catch(e){console.warn(e);}
- let RES=null;try{RES=await Promise.race([ficheReseaux(SS),new Promise(r=>setTimeout(()=>r(null),5000))]);}catch(e){console.warn(e);}
+ /* relevé de toiture (IGN) et réseaux de chaleur : interrogés en même temps, chacun avec son délai, pour ne pas additionner les attentes */
+ const borne=(p,ms)=>Promise.race([Promise.resolve().then(p),new Promise(r=>setTimeout(()=>r(null),ms))]).catch(e=>{console.warn(e);return null;});
+ const [TOIT,RES]=await Promise.all([borne(()=>ficheToit(SS),6000),borne(()=>ficheReseaux(SS),5000)]);
  msg('Assemblage de la fiche…');
  const M_=docModel(s,PCTX),IMG=ficheImg(),[lo,la]=bldLonLat(s),B=PCTX.D&&PCTX.D.n&&PCTX.D.n[s];
  let sect='';if(!GPX){const SB=secteurBureaux(lo,la),POLE=ARR[s]?poleMarche(ARR[s]):'';
