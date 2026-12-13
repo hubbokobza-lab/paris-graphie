@@ -42,7 +42,11 @@ eq(csv.includes('frais;"Frais d\'acquisition ; notaire ""compris""";7,5;%'), tru
 r = R.csvLit(csv);
 eq([r.V, r.O, r.perdus, r.meta.position], [{ frais: 7.5, pg_et: 'bur', tv_facs: '02', vac: 0 }, { pi: 2 }, [], '2.370938,48.853245'], 'CSV : aller-retour');
 r = R.csvLit('Paris-graphie;réglages\nformat;2\n\nclé;libellé;valeur;unité\nfrais;x;7.5;%\nloy;x;1 234,5;€\ninconnue;x;3;\nhor;x;;ans\nO.me;x;nm;\n');
-eq([r.V, r.O, r.perdus], [{ frais: 7.5, loy: 1234.5 }, { me: 'nm' }, ['inconnue', 'hor']], 'CSV : point décimal, espaces, lignes inconnues ou vides');
+eq([r.V, r.O, r.perdus], [{ frais: 7.5, loy: 1234.5, hor: null }, { me: 'nm' }, ['inconnue']], 'CSV : point décimal, espaces, ligne inconnue ; une valeur vide reste « vidée par moi »');
+r = R.migre({ v: 2, V: { pm2: null, pg_et: 'bureaux', niv: 6 }, O: {} });
+eq([r.V, r.perdus], [{ pm2: null, niv: 6 }, ['pg_et']], 'champ vidé conservé, usage hors liste écarté');
+r = R.csvLit('Paris-graphie;r\nformat;2\ncl\uFFFD;lib;valeur;u\nfrais;x;7;%\n');
+eq(r.V, { frais: 7 }, 'CSV : en-tête à l\'accent abîmé reconnu');
 r = R.csvLit('Paris-graphie;réglages\n\nclé;libellé;valeur;unité\ntv_mur;x;35;%\n');
 eq([r.v, r.V], [1, { tv_mur: 35 }], 'CSV sans numéro de format : version d\'origine');
 eq(!!R.csvLit('Nom;Prénom\nA;B\n').err, true, 'fichier qui n\'est pas un export Paris-graphie');

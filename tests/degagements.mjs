@@ -13,8 +13,9 @@ const ex = N => { const r = dgCT(N, 'ex'); return [r.nb, r.m]; }, nf = N => { co
 eq(ex(19), [1, .8], 'existant, 19 personnes'); eq(ex(20), [1, 1.5], 'existant, 20'); eq(ex(100), [1, 1.5], 'existant, 100'); eq(ex(101), [2, 2], 'existant, 101');
 eq(ex(300), [2, 2], 'existant, 300'); eq(ex(301), [2, 2.5], 'existant, 301'); eq(ex(500), [2, 2.5], 'existant, 500'); eq(ex(501), [3, 3], 'existant, 501'); eq(ex(1001), [4, 5.5], 'existant, 1001');
 // R. 4216-8 : unités de passage 1, 2 (dégagement seul), 2, 3, 4, 5, 6 ; R. 4216-5 : 0,90 m pour une unité, 1,40 m pour deux, 0,60 m par unité au-delà
-eq(nf(19), [1, .9], 'neuf, 19'); eq(nf(50), [1, 1.4], 'neuf, 50 (dégagement seul)'); eq(nf(51), [2, 1.4], 'neuf, 51'); eq(nf(150), [2, 1.8], 'neuf, 150');
-eq(nf(250), [2, 2.4], 'neuf, 250'); eq(nf(350), [2, 3], 'neuf, 350'); eq(nf(500), [2, 3.6], 'neuf, 500'); eq(nf(501), [3, null], 'neuf, 501 : largeur renvoyée au texte');
+eq(nf(19), [1, .9], 'neuf, 19'); eq(nf(50), [1, 1.4], 'neuf, 50 (dégagement seul)'); eq(nf(51), [2, null], 'neuf, 51 : unités seulement'); eq(nf(150), [2, null], 'neuf, 150');
+eq(nf(250), [2, null], 'neuf, 250'); eq(nf(350), [2, null], 'neuf, 350'); eq(nf(500), [2, null], 'neuf, 500');
+eq([150, 250, 350, 500].map(N => parseInt(dgCT(N, 'nf').w)), [3, 4, 5, 6], 'neuf : unités de passage du tableau'); eq(nf(501), [3, null], 'neuf, 501 : largeur renvoyée au texte');
 eq(dgCT(0, 'ex'), null, 'effectif nul');
 console.log((n - ko) + '/' + n + ' contrôles des dégagements conformes');
 process.exit(ko ? 1 : 0);

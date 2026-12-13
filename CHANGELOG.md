@@ -8,6 +8,9 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ## 2026-12-13
 
+### Corrigé
+- **Fiche HTML : relecture des ajouts du jour.** Dégagements : l'effectif à retenir compte le public admis (Code du travail, R. 4227-3), un commerce n'est donc plus calculé sur le seul personnel ; en construction neuve, les largeurs restent en unités de passage, sans conversion en mètres ; le nombre et la largeur des escaliers ne sont plus déduits, la fiche renvoie au texte ; le lien de l'arrêté du 31 janvier 1986 pointait vers un autre texte. Tableau de bord : un scénario dont le rendement n'a pas pu être calculé (prix ou loyer manquant) s'affiche « non calculé » et non plus « objectifs atteints » ; ses limites sont écrites. Réglages : un nombre de niveaux décimal ne casse plus la fiche, un champ vidé reste vide au rechargement, un fichier CSV réenregistré par un tableur en Windows-1252 est relu. Alertes d'urbanisme et de TVA formulées comme probables, puisqu'elles reposent sur des quantités estimées.
+
 ### Ajouté
 - **Fiche HTML : confidentialité des réglages.** Une mention dit, près des champs de saisie et en pied de fiche (imprimée aussi), que les réglages et les saisies restent dans le navigateur, que Paris-graphie ne les reçoit pas, et qu'ils n'en sortent que par le lien « avec mes hypothèses » partagé par l'utilisateur. Nouveau bouton « Effacer mes réglages pour cet immeuble ». Mentions légales complétées.
 - **Fiche HTML : plus de menu « Sections ».** Une section dépliée s'imprime, une section repliée non : c'est le seul réglage. « Tout déplier » et « Tout replier » passent dans la barre du haut, avec la mention « Seules les sections dépliées s'impriment ». Les sections décochées dans l'ancien menu réapparaissent.
