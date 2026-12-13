@@ -38,6 +38,9 @@ jobs:
       - name: Tests des réglages de la fiche HTML (format versionné, lien partagé, fichier CSV)
         run: node tests/reglages.mjs
 
+      - name: Tests des dégagements de la fiche HTML (Code du travail)
+        run: node tests/degagements.mjs
+
       - run: pip install -r requirements.txt -r requirements-controle.txt && python -m playwright install --with-deps chromium
 
       - name: Tests unitaires du pipeline (encodage des flux)
