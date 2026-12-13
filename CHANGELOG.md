@@ -8,6 +8,19 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ## 2026-12-13
 
+### Ajouté
+- **Fiche HTML : planning prévisionnel, études et chantier.** Une nouvelle section du dossier travaux déroule douze phases, du diagnostic à la levée des réserves, sur un calendrier daté : études et autorisations, chantier, marge pour aléas, avec les jalons (dépôt de la demande, autorisation purgée, début du chantier, livraison). Les durées sont proposées par l'outil selon la lourdeur des travaux et la surface, **volontairement prudentes**, et se règlent une à une ; ce ne sont pas des délais réglementaires, renvoyés au Code de l'urbanisme. La durée totale s'affiche aussi sous chaque scénario du tableau de bord.
+- **Fiche HTML : la stratégie thermique entre dans le tableau de bord.** Une colonne « Thermique » propose trois niveaux d'intervention sur l'enveloppe (entretien seul, fenêtres et toiture, enveloppe complète) ; chaque scénario est évalué à chacun, et cliquer un niveau règle les façades, la toiture et les fenêtres de toute la fiche.
+- **Fiche HTML : hausse de loyer après travaux.** À saisir par scénario dans le tableau de bord (nulle par défaut, la fiche ne la devine pas) ; elle majore le loyer et la valeur de revente, pour ne plus avantager d'office les travaux légers.
+- **Fiche HTML : coupe-détail du plancher et de la façade** sous le chiffrage par couches : coupe axonométrique selon l'époque, ce qui est refait, variantes de façade, de plancher et de sol.
+
+### Modifié
+- **Fiche HTML : la rentabilité suit le tableau de bord.** Rendement locatif, bilan de l'opération et bilan à rebours viennent juste après le diagramme de décision, avant les obligations et taxes.
+- Fiche HTML : sur téléphone, le diagramme de décision s'affiche et défile horizontalement au lieu d'être masqué.
+
+### Corrigé
+- Fiche HTML : l'avis « un réglage n'est plus utilisé » ne revient plus à chaque ouverture ; un fichier de réglages séparé par des virgules est accepté ; les façades désignées s'exportent en lettres (n, e, s, o), qu'un tableur n'abîme pas ; un texte commençant par « = » est neutralisé à l'export ; tous les champs ont un nom lisible par un lecteur d'écran ; le pied de fiche ne cite plus l'IGN, que la fiche n'interroge pas.
+
 ### Modifié
 - **Fiche HTML : le tableau de bord devient un diagramme de décision en lignes fines.** Chaque scénario est une ligne qui passe par sa stratégie, ses travaux, son programme, puis par un nœud « atteint », « non calculé » ou « manqué » pour chaque objectif : on voit où un scénario échoue. À gauche, les données du site (zone du PLU, plafond de hauteur, protections, risques), du bâtiment (époque, épaisseur, façades libres, DPE, obligations) et les hypothèses financières (prix, loyer, durée, emprunt), reliées aux choix sur lesquels elles pèsent ; ce sont des faits relevés, chaque nœud ouvre la section qui les détaille. Le diagramme règle la fiche : un nœud de travaux ou de programme s'applique partout, une ligne applique le scénario entier, une stratégie isole ses chemins. Deux conversions sont évaluées d'office : tout en logements, tout en bureaux.
 

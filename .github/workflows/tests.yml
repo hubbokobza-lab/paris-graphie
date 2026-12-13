@@ -40,6 +40,8 @@ jobs:
 
       - name: Tests des dégagements de la fiche HTML (Code du travail)
         run: node tests/degagements.mjs
+      - name: Planning prévisionnel de la fiche HTML
+        run: node tests/planning.mjs
 
       - run: pip install -r requirements.txt -r requirements-controle.txt && python -m playwright install --with-deps chromium
 

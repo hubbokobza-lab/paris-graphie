@@ -1,0 +1,21 @@
+// Planning prévisionnel de la fiche HTML (static/fiche.html, fonction plCalc) : durées de convention, enchaînées sans recouvrement. node tests/planning.mjs
+import { readFileSync } from 'node:fs';
+const src = readFileSync(new URL('../static/fiche.html', import.meta.url), 'utf8');
+const a = src.indexOf('var PL=['), b = src.indexOf('function plGet(');
+if (a < 0 || b < a) throw new Error('fonction plCalc introuvable dans static/fiche.html');
+const plCalc = new Function(src.slice(a, b) + '\nreturn plCalc;')();
+let n = 0, ko = 0;
+const eq = (v, w, t) => { n++; if (JSON.stringify(v) !== JSON.stringify(w)) { ko++; console.log('ÉCHEC', t, ': obtenu', JSON.stringify(v), ', attendu', JSON.stringify(w)); } };
+const T = (c, s, g) => { const r = plCalc(c, s, g); return [r.et, r.ch, r.mg, r.tot]; };
+eq(T(0, 1000), [15, 8, 3, 26], 'travaux légers, 1 000 m²');
+eq(T(1, 1000), [26, 22, 5, 53], 'réhabilitation lourde, 1 000 m²');
+eq(T(2, 1000), [30, 33, 7, 70], 'démolition et reconstruction, 1 000 m²');
+eq(T(1, 6000), [26, 33, 6, 65], 'réhabilitation lourde, 6 000 m² : chantier × 1,5, réception inchangée');
+const r = plCalc(1, 1000); let t = 0, suite = true; r.R.forEach(p => { if (p.s !== t) suite = false; t += p.d; });
+eq(suite, true, 'phases enchaînées sans recouvrement'); eq(r.R.length, 12, 'douze phases');
+eq([0, 1, 2].map(c => plCalc(c, 1000).tot).every((x, i, A) => !i || x > A[i - 1]), true, 'plus les travaux sont lourds, plus c\'est long');
+const g = (k, d) => k === 'd' ? 12 : k === 'al' ? 0 : d;
+eq(T(1, 1000, g), [32, 22, 0, 54], 'instruction portée à 12 mois, sans marge');
+eq(plCalc(1, 1000, (k, d) => k === 'j' ? -5 : d).R[8].d, 0, 'durée négative ramenée à zéro');
+console.log((n - ko) + '/' + n + ' contrôles du planning conformes');
+process.exit(ko ? 1 : 0);
