@@ -6,6 +6,11 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
+## 2026-12-13
+
+### Ajouté
+- **Fiche HTML : confidentialité des réglages.** Une mention dit, près des champs de saisie et en pied de fiche (imprimée aussi), que les réglages et les saisies restent dans le navigateur, que Paris-graphie ne les reçoit pas, et qu'ils n'en sortent que par le lien « avec mes hypothèses » partagé par l'utilisateur. Nouveau bouton « Effacer mes réglages pour cet immeuble ». Mentions légales complétées.
+
 ## 2026-12-10
 
 ### Ajouté

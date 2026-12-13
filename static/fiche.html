@@ -125,6 +125,7 @@ figcaption{font-size:11.5px;color:var(--txt)}
 .res div{border:1px solid var(--trait);padding:11px 13px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .res b{font-weight:300;font-size:28px;line-height:1.15;color:var(--bleu);font-variant-numeric:tabular-nums}.res b.neg{color:var(--vide)}
 .res span{font-size:11.5px;color:var(--bleu2)}.res em{font-style:normal;font-size:10.5px;color:var(--src)}
+.conf{font-size:12px;line-height:1.5;color:var(--txt);background:var(--moi-f);border-left:2px solid var(--moi);padding:8px 12px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.conf b{color:var(--moi)}.conf .lien{font-size:11.5px}
 .manque{font-size:12.5px;padding:9px 12px;background:var(--vide-f);color:var(--vide)}
 .tvp{font-size:11.5px;line-height:1.7;color:var(--bleu2);margin:8px 0}.tvp input[type=number]{font:inherit;font-variant-numeric:tabular-nums;color:var(--nuit);background:#f6f8fa;border:1px solid var(--trait);border-radius:5px;padding:2px 6px;text-align:right}.tvp button{font:inherit;cursor:pointer;border:1px solid var(--trait);border-radius:5px;background:#fff;padding:3px 9px;color:var(--nuit)}#tvs label input{width:100%}
 .graf{width:100%;height:auto;display:block}.graf text{font:11px var(--f);fill:var(--bleu2)}
@@ -258,6 +259,13 @@ function charge(){try{var m=/^#h=([\w-]+)$/.exec(location.hash),j=m?JSON.parse(d
 function garde(){try{localStorage.setItem(CLE,JSON.stringify({V:V,O:OPT}));}catch(e){}}
 function lienHyp(){var s=btoa(unescape(encodeURIComponent(JSON.stringify({V:V,O:OPT,S:SOFF})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
  return location.origin+location.pathname+'?b='+B+(CA?'&c='+CA:'')+'#h='+s;}
+
+/* ---------- confidentialité : texte vérifié dans le code (13/12/2026). Les saisies vont dans localStorage (clé CLE, plus le pliage des sections) ;
+   IndexedDB « pg-fiche » ne garde que le dossier préparé par la carte (données ouvertes), BroadcastChannel ne relie que les onglets du même navigateur.
+   Seul appel réseau de la fiche : les loyers de référence de la Ville de Paris, interrogés avec la position de l'immeuble. Le lien partagé porte
+   les réglages dans le fragment #h=, que le navigateur n'envoie jamais au serveur. Pas de mesure d'audience dans la fiche. À relire si l'une de ces choses change. ---------- */
+var CONF='<b>Confidentialité.</b> Vos réglages et vos saisies sont enregistrés uniquement dans ce navigateur : Paris-graphie ne les reçoit pas et ne les conserve pas. Ils n\'en sortent que si vous partagez vous-même le lien « avec mes hypothèses » (ils y sont écrits après le signe #, partie de l\'adresse que le navigateur n\'envoie jamais au serveur).';
+var confHtml=function(){return '<div class="conf"><span>'+CONF+' Pour les supprimer : <button type="button" class="lien noimp" data-eff="1">Effacer mes réglages pour cet immeuble</button><span class="noimp">, ou effacer les données du site dans votre navigateur</span>.</span></div>';};
 
 /* ---------- lecture des rubriques, comme le PDF : « Libellé : valeur » ---------- */
 var items=[];
@@ -455,7 +463,7 @@ function rendre(){
  items=[];P.sec.forEach(function(S){S.items.forEach(function(i){items.push({sec:S.id,t:i.t,s:i.s,u:i.u});});});
  document.title=P.title+' · fiche Paris-graphie';$('btitre').textContent=P.title;$('retour').href=CARTE;
  var G=P.pg,mA=/^(\d+\s?(?:bis|ter|quater|[A-Z])?)\s+(.*)$/i.exec(P.title),NUM=mA?mA[1]:'',VOIE=mA?mA[2]:P.title,QU=kv('Quartier administratif'),img=P.img&&/^data:image\//.test(P.img.url)?P.img.url:'';
- var o='',pied='<p class="pied">Document généré automatiquement à partir de données ouvertes, non relu par un architecte · Paris-graphie, Bouchaud Architectes</p>';
+ var o='',pied='<p class="pied">'+CONF+' Pour remplir la fiche, le navigateur n\'interroge des services publics (Ville de Paris, IGN…) qu\'avec la position de l\'immeuble, jamais avec vos saisies. <a href="mentions-legales.html">Mentions légales</a></p><p class="pied">Document généré automatiquement à partir de données ouvertes, non relu par un architecte · Paris-graphie, Bouchaud Architectes</p>';
  /* 1. couverture */
  o+='<section class="pg couv"><div class="g"><div class="mq">PARIS·GRAPHIE</div>'+(NUM?'<div class="num">'+esc(NUM)+'</div>':'<div style="margin-top:38px"></div>')+'<div class="voie">'+esc(VOIE.charAt(0).toUpperCase()+VOIE.slice(1))+'</div><div class="ss">'+esc(P.sub)+(QU?' · '+esc(QU.v.replace(/\s*\(.*$/,'')):'')+'</div><div class="fil"></div>'
   +'<div class="bas">'+(G?'Fiche parcelle':'Fiche immeuble')+' établie le '+esc(P.date)+' à partir des données ouvertes<br><a href="'+esc(web(P.siteUrl))+'">paris-graphie.bouchaudarchitectes.com</a></div></div><div class="d"'+(img?' style="background-image:url('+img+')"':'')+'></div></section>';
@@ -471,7 +479,7 @@ function rendre(){
  /* 3. l'immeuble en bref : tuiles (remplies par tuiles()) et corrections */
  o+='<section class="pg" data-s="imm"><p class="kick">'+(G&&G.n>1?'Le bâtiment principal (n° 1) en bref':'L\'immeuble en bref')+'</p><h2 id="bref"></h2><div class="tu" id="tuiles"></div>'+(G?'':planFig('Plan de l\'immeuble et de ses voisins'))
   +'<div class="tete"><h3>Corriger une donnée</h3><div class="lgd"><span class="pil src">Source</span><span class="pil est">Estimation</span><span class="pil hyp">Hypothèse</span><span class="pil vide">À saisir</span><span class="pil moi">Saisi par vous</span></div></div>'
-  +'<p class="k">Une donnée fausse ? Corrigez-la ici : la valeur d\'origine et sa source restent affichées. Vos corrections restent dans ce navigateur et ne modifient pas la carte.</p><div class="col" id="corr" style="max-width:520px"></div></section>';
+  +'<p class="k">Une donnée fausse ? Corrigez-la ici : la valeur d\'origine et sa source restent affichées. Vos corrections ne modifient pas la carte.</p>'+confHtml()+'<div class="col" id="corr" style="max-width:520px"></div></section>';
  /* 4. cadre réglementaire, avec la première coupe */
  var RG=[['Zone du PLU',kv('Zone du PLU')],['Plafond de hauteur',kv('Plafond de hauteur du PLU')],['Protection',kv('Périmètres')],['Secteur de risque',kv('Secteur de risque')],['Fouilles',kv('Fouille')]].filter(function(r){return r[1];});
  o+='<section class="pg" data-s="regl"><p class="kick">Cadre réglementaire</p><h2>Ce que disent<span>les documents d\'urbanisme</span></h2><div class="deux"><div class="col">'+(RG.length?'<dl class="rg">'+RG.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+esc(r[1].v)+(web(r[1].u)?' <a class="k" href="'+esc(r[1].u)+'" target="_blank" rel="noopener">↗</a>':'')+'</dd>';}).join('')+'</dl>':'')
@@ -492,7 +500,7 @@ function rendre(){
   +'<div class="enc">Liste indicative, non exhaustive, établie automatiquement à partir de l\'usage, de l\'année de construction et de surfaces estimées : elle dit « probablement », jamais « certainement ». Seuils et dates repris des pages officielles citées, consultées le 10/12/2026. Ce n\'est ni un conseil juridique ni un conseil fiscal.</div></section>';
  /* 7. simulation de rendement */
  o+='<section class="pg long saut" data-s="rend"><div class="tete"><div><p class="kick">Dossier financier · simulation</p><h2>Rendement locatif<span>à partir de vos hypothèses</span></h2></div><button class="btn noimp" id="raz" type="button">Rétablir toutes les valeurs d\'origine</button></div>'
-  +'<div class="enc">Simulation à partir de vos hypothèses, avant impôt : ce n\'est pas un conseil d\'investissement. Les valeurs de départ sont des sources ou des estimations, signalées une à une ; les champs vides sont à saisir.</div>'
+  +confHtml()+'<div class="enc">Simulation à partir de vos hypothèses, avant impôt : ce n\'est pas un conseil d\'investissement. Les valeurs de départ sont des sources ou des estimations, signalées une à une ; les champs vides sont à saisir.</div>'
   +'<div class="calc"><div class="col" id="saisie"></div><div class="col"><div class="res" id="res"></div><div id="alerte"></div><h3 id="fluxh">Flux de trésorerie par année</h3><div id="graf"></div><div class="tabw"><table id="tabflux"></table></div></div></div></section>';
  /* 7 bis. énergie et carbone : affichée seulement pour un immeuble tertiaire probablement assujetti (rendEner) */
  o+='<section class="pg long saut" id="s_bop" data-s="bop" hidden><p class="kick">Dossier financier · bilan</p><h2>Bilan de l\'opération<span>les loyers face à l\'achat, aux travaux et aux renouvellements</span></h2><div id="tvbo"></div></section>';
@@ -828,6 +836,10 @@ document.addEventListener('change',function(e){var t=e.target;if(!P)return;
  if(t.id==='o-pi'){OPT.pi=t.value?+t.value:0;}else if(t.id==='o-ep'){OPT.ep=t.value;}else if(t.id==='o-me'){OPT.me=t.value;}else if(t.id==='o-nv'){OPT.nv=+t.value;}
  else if(t.closest&&t.closest('.ch')){lit(t);}else return;garde();tout();});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pgraz]');if(!b||!P)return;var z=b.dataset.pgraz;if(z==='*'){Object.keys(V).forEach(function(k){if(k.indexOf('pg_')===0)delete V[k];});}else delete V['pg_l_'+z];CHG=true;garde();tout();});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-eff]');if(!b||!P)return;
+ if(!confirm('Effacer vos réglages et vos saisies pour cet immeuble ? La fiche revient aux valeurs d\'origine. Cela ne peut pas être annulé.'))return;
+ try{localStorage.removeItem(CLE);}catch(x){}V={};OPT={};if(PIAUTO)OPT.pi=PIAUTO;if(/^#h=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
+ tout();var c=$('copie');if(c)c.textContent='Réglages effacés';});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pt]');if(b)plierTout(b.dataset.pt==='1');});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tv]');if(!b||!P)return;var p=TV_PRE[b.dataset.tv];['fon','mur','pla','toi','fac','pi','pc','pa'].forEach(function(k){V['tv_'+k]=p[k];});TV_SO.forEach(function(x){V['tv_'+x[0]]=p.so;});CHG=true;garde();rendTrav();});
 document.addEventListener('input',function(e){var t=e.target;if(P&&t.id==='tv_hz2'){var z=+t.value;if(z>0)V.tv_hz=z;else delete V.tv_hz;CHG=true;garde();rendTrav();return;}if(P&&t.id&&t.id.indexOf('tvl_')===0){var w=t.value===''?null:+String(t.value).replace(',','.'),kx='tv_'+t.id.slice(4);if(w==null||isNaN(w))delete V[kx];else V[kx]=w;CHG=true;garde();rendTrav();return;}if(P&&t.id&&t.id.indexOf('tv_')===0){var kk=/^tv_k\d$/.test(t.id),ps=kk?t.selectionStart:0;var v=t.value===''?null:+String(t.value).replace(',','.');if(v==null||isNaN(v))delete V[t.id];else V[t.id]=v;CHG=true;garde();rendTrav();if(kk){var n=$(t.id);if(n){n.focus();}}return;}if(P&&t.closest&&t.closest('#saisie .ch,#esaisie .ch')&&t.type==='number'){lit(t);rendRes();rendEner();rendTrav();}});
