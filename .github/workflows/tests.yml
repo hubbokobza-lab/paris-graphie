@@ -35,6 +35,9 @@ jobs:
       - name: Tests unitaires des calculs de la page (niveaux, surface, vacance, marge PLU)
         run: node tests/calculs.mjs
 
+      - name: Tests des réglages de la fiche HTML (format versionné, lien partagé, fichier CSV)
+        run: node tests/reglages.mjs
+
       - run: pip install -r requirements.txt -r requirements-controle.txt && python -m playwright install --with-deps chromium
 
       - name: Tests unitaires du pipeline (encodage des flux)

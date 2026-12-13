@@ -20,6 +20,7 @@ button{font:inherit;cursor:pointer}
 .barre button{background:transparent;color:#fff;border:1px solid #52758e;border-radius:5px;padding:5px 11px}.barre button:hover{background:#1a486a}
 .barre #copie{font-size:12px;color:var(--clair)}
 .barre .pli{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.barre .pli button{padding:5px 9px}.barre .pnote{font-size:11.5px;color:var(--clair)}
+#impp{max-width:1080px;margin:14px auto 0;padding:16px 18px;background:#fff;border:2px solid var(--bleu2);display:flex;flex-direction:column;gap:10px;font-size:13px}#impp .btn{margin-right:8px}#impp table{max-width:760px}#perte{margin:0}
 @media (max-width:700px){.barre{position:static;gap:6px 8px;padding:6px 10px}.barre button{padding:6px 9px;font-size:12.5px}.barre .pnote{flex-basis:100%}}
 .pg>.tete{display:flex;justify-content:flex-start;align-items:flex-start;gap:10px;cursor:pointer}.pg>.tete>.btn{margin-left:auto}.sico{flex:none;width:30px;height:30px;color:var(--bleu2);margin-top:6px}.sico svg{width:100%;height:100%;display:block}.pg>.corps{display:flex;flex-direction:column;gap:16px;min-width:0}.pg.ferme>.corps{display:none}.pg.ferme>.tete .btn{display:none}.pg.ferme{padding-top:20px;padding-bottom:20px}
 .plb{flex:none;border:0;background:none;padding:4px;margin:8px 0 0 -8px;cursor:pointer;color:var(--bleu2);border-radius:5px;line-height:0}.plb:hover{background:var(--trait)}.plb svg{transform:rotate(90deg);transition:transform .15s}.pg.ferme .plb svg{transform:none}@media (prefers-reduced-motion:reduce){.plb svg{transition:none}}
@@ -194,9 +195,9 @@ table.obl td{vertical-align:top}table.obl td:first-child{width:27%}table.obl td:
 @media print{table.obl{font-size:10px}table.obl td{padding:3px 8px}}
 </style></head>
 <body>
-<div class="barre noimp" id="barre" hidden><a id="retour" href="./">← Carte</a><b id="btitre"></b><span id="copie"></span><span class="pli"><button type="button" data-pt="0">Tout déplier</button><button type="button" data-pt="1">Tout replier</button></span><button type="button" id="lienb">Copier le lien avec mes hypothèses</button><button type="button" id="impb">Imprimer ou enregistrer en PDF</button><span class="pnote">Seules les sections dépliées s'impriment.</span></div>
+<div class="barre noimp" id="barre" hidden><a id="retour" href="./">← Carte</a><b id="btitre"></b><span id="copie"></span><span class="pli"><button type="button" data-pt="0">Tout déplier</button><button type="button" data-pt="1">Tout replier</button></span><span class="pli" role="group" aria-label="Réglages"><button type="button" id="lienb">Copier le lien avec mes hypothèses</button><button type="button" id="expb">Exporter mes réglages (CSV)</button><button type="button" id="impr">Importer des réglages</button><input type="file" id="impf" accept=".csv,text/csv" hidden></span><button type="button" id="impb">Imprimer ou enregistrer en PDF</button><span class="pnote">Seules les sections dépliées s'impriment.</span></div>
 <div class="att" id="att"><h1>Préparation de la fiche</h1><p id="attm">Lecture du dossier…</p></div>
-<main id="doc" hidden></main>
+<div id="impp" class="noimp" hidden role="region" aria-label="Import de réglages"></div><main id="doc" hidden></main>
 <script>
 (function(){
 "use strict";
@@ -230,7 +231,7 @@ if(NEUF){$('attm').textContent='La carte prépare la fiche…';
  /* la carte a pu disparaître (onglet remplacé, fenêtre fermée) : sans réponse d'elle, on repasse par elle dans cet onglet */
  if(bc)bc.postMessage({k:KEY,ping:1});setTimeout(function(){if(!fait&&!PONG){$('attm').textContent='Ouverture de la carte pour préparer la fiche…';location.replace(CARTE+'&fiche=1');}},2000);
  var n=0,iv=setInterval(function(){essai().then(function(ok){if(ok||++n>120)clearInterval(iv);});},1200);}
-else essai().then(function(ok){if(!ok){$('attm').textContent='Ouverture de la carte pour préparer la fiche…';charge();if(/^#h=/.test(location.hash))garde();location.replace(CARTE+'&fiche=1');}});
+else essai().then(function(ok){if(!ok){$('attm').textContent='Ouverture de la carte pour préparer la fiche…';charge();if(/^#h=/.test(location.hash)){garde();try{if(PERTE)sessionStorage.setItem('pg-fiche-perte:'+KEY,JSON.stringify(PERTE));}catch(e){}}location.replace(CARTE+'&fiche=1');}});
 
 /* ---------- hypothèses de l'utilisateur : stockage local par parcelle, ou fragment #h= d'un lien partagé ---------- */
 var CLE='pg-fiche-h:'+KEY,V={},OPT={},CHG=false;
@@ -258,17 +259,84 @@ function plier(){var n={};[].forEach.call($('doc').querySelectorAll('section.pg[
 /* la page de garde du dossier des données ne s'imprime que si l'une de ses sections est dépliée */
 function garde0(){var I=$('doc').querySelector('.intro[data-s="dos"]');if(I)I.classList.toggle('sansimp',!$('doc').querySelector('.pg[data-s="dos"][data-pl]:not(.ferme)'));}
 function plierTout(f){[].forEach.call($('doc').querySelectorAll('section.pg[data-pl]'),function(S){if(S.classList.contains('ferme')!==f)S.querySelector('.plb').click();});}
-function charge(){try{var m=/^#h=([\w-]+)$/.exec(location.hash),j=m?JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))))):JSON.parse(localStorage.getItem(CLE)||'null');
- if(j&&typeof j==='object'){V=j.V&&typeof j.V==='object'?j.V:{};OPT=j.O&&typeof j.O==='object'?j.O:{};}}catch(e){}}
-function garde(){try{localStorage.setItem(CLE,JSON.stringify({V:V,O:OPT}));}catch(e){}}
-function lienHyp(){var s=btoa(unescape(encodeURIComponent(JSON.stringify({V:V,O:OPT})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
- return location.origin+location.pathname+'?b='+B+(CA?'&c='+CA:'')+'#h='+s;}
+/* <reglages> ---------- format des réglages de l'utilisateur (V, OPT), versionné. Bloc sans DOM, relu tel quel par tests/reglages.mjs. ----------
+   Version 1 : format d'origine, sans numéro : {V,O} enregistré dans ce navigateur, {V,O,S} dans le lien partagé (S : sections masquées par l'ancien menu).
+   Version 2 (13/12/2026) : numéro « v » dans l'enregistrement, le lien et le fichier CSV ; S abandonnée avec le menu « Sections ».
+   RÈGLE POUR LA SUITE : toute modification qui renomme une clé de V ou d'OPT, en change le sens ou l'unité, ou l'abandonne, ajoute ici une migration
+   MIG[N] (de la version N à N+1), incrémente FV et ajoute un cas à tests/reglages.mjs. Une clé nouvelle se déclare dans KV (ou KO) : sinon elle est
+   écartée à la relecture d'un lien ou d'un fichier (le test le vérifie pour les clés écrites en clair dans la fiche). */
+var FV=2;
+var MIG={1:function(j,R){if(j.S!=null){R.abandon.push('S');delete j.S;}return j;}};
+var KU='log|bur|com|act|nul',KS='fon|mur|pla|toi|fac|pi|pc|pa|pnp|hui|clo|san|ele|chf',KC='st|fa|co|fe|pl|el|cv|cl|ch|am';
+var KV=new RegExp('^(?:annee|niv|usage|surf|pm2|frais|trav|loy|vac|idx|chg|tf|tsb|app|taux|dur|hor|rev|eref|eel|egaz|efio|ech|echf|pg_av|pg_et|pg_rdc|pg_[pl]_(?:'+KU+')'
+  +'|tv_(?:'+KS+'|r_(?:'+KS+')|facs|ss|lr|kt|y0|moe|ale|hz|bm|m[ERA]|[udy](?:'+KC+')|c[123]|fr|mg|aq|px|um|ut|uw|pv|dj|cs|ins|fs|k[1-7]))$'),
+    KO=/^(?:pi|ep|me|nv)$/,KTXT=/^(?:usage|pg_et|pg_rdc|tv_facs|ep|me)$/;
+/* réglages relus (lien, enregistrement local, fichier) : migrés jusqu'à FV ; clés inconnues et valeurs invalides écartées, sans faire perdre les autres */
+function migre(j){var R={V:{},O:{},perdus:[],abandon:[],v:1,futur:false};if(!j||typeof j!=='object')return R;
+ var v=+j.v>=1?Math.floor(+j.v):1;R.v=v;j={v:v,V:j.V&&typeof j.V==='object'?Object.assign({},j.V):{},O:j.O&&typeof j.O==='object'?Object.assign({},j.O):{},S:j.S};if(j.S===undefined)delete j.S;
+ while(v<FV){if(MIG[v])j=MIG[v](j,R)||j;v++;}R.futur=R.v>FV;
+ var ok=function(k,x,re){if(!re.test(k))return false;if(KTXT.test(k))return typeof x==='string'&&x.length<=200;return typeof x==='number'&&isFinite(x);};
+ Object.keys(j.V).forEach(function(k){var x=j.V[k];if(ok(k,x,KV))R.V[k]=x;else R.perdus.push(k);});
+ Object.keys(j.O).forEach(function(k){var x=j.O[k];if(ok(k,x,KO))R.O[k]=x;else R.perdus.push('O.'+k);});
+ return R;}
+var b64e=function(t){return btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');},
+    b64d=function(t){return decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));};
+/* lien partagé : réglages dans le fragment #h=, que le navigateur n'envoie jamais au serveur */
+function lienDe(V,O){return b64e(JSON.stringify({v:FV,V:V,O:O}));}
+function lienLit(h){var m=/^#h=([\w-]+)$/.exec(h||'');if(!m)return null;try{return migre(JSON.parse(b64d(m[1])));}catch(e){var R=migre(null);R.illisible=true;return R;}}
+/* fichier CSV pour un tableur en français : séparateur point-virgule, UTF-8 avec BOM, virgule décimale ; à la relecture, virgule ou point */
+var csvCel=function(x){x=String(x==null?'':x);return /[;"\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;};
+function csvDe(V,O,M,lib){var L=[['Paris-graphie','réglages de la fiche d\'immeuble'],['format',FV],['immeuble',M.immeuble||''],['position',M.position||''],['carte',M.carte||''],['parcelle',M.parcelle||''],['date',M.date||''],[],['clé','libellé','valeur','unité']],
+  val=function(x){return typeof x==='number'?String(x).replace('.',','):x;};
+ Object.keys(V).sort().forEach(function(k){var l=lib(k)||['',''];L.push([k,l[0],val(V[k]),l[1]]);});
+ Object.keys(O).sort().forEach(function(k){var l=lib('O.'+k)||['',''];L.push(['O.'+k,l[0],val(O[k]),l[1]]);});
+ return '﻿'+L.map(function(r){return r.map(csvCel).join(';');}).join('\r\n')+'\r\n';}
+function csvLignes(t){var R=[],r=[],c='',q=false;for(var i=0;i<t.length;i++){var x=t[i];
+  if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++;}else q=false;}else c+=x;}
+  else if(x==='"')q=true;else if(x===';'){r.push(c);c='';}else if(x==='\n'||x==='\r'){if(x==='\r'&&t[i+1]==='\n')i++;r.push(c);R.push(r);r=[];c='';}else c+=x;}
+ if(c!==''||r.length){r.push(c);R.push(r);}return R;}
+function csvLit(t){var R=csvLignes(String(t||'').replace(/^﻿/,'')),M={},i=1,j={V:{},O:{}},inc=[];
+ if(!R.length||String(R[0][0]).trim()!=='Paris-graphie')return {err:'Ce fichier n\'est pas un export de réglages Paris-graphie : sa première ligne devrait commencer par « Paris-graphie ».'};
+ for(;i<R.length&&String(R[i][0]).trim()!=='clé';i++)if(R[i][0])M[String(R[i][0]).trim()]=String(R[i][1]==null?'':R[i][1]).trim();
+ if(i>=R.length)return {err:'Ce fichier n\'a pas la ligne d\'en-tête « clé;libellé;valeur;unité » : il n\'est pas au format des réglages Paris-graphie.'};
+ j.v=+M.format>=1?+M.format:1;
+ for(i++;i<R.length;i++){var k=String(R[i][0]||'').trim();if(!k)continue;var raw=String(R[i][2]==null?'':R[i][2]).trim(),o=k.indexOf('O.')===0,kk=o?k.slice(2):k,
+   x=KTXT.test(kk)?raw:raw===''?NaN:+raw.replace(/[\s  ]/g,'').replace(',','.');
+  if(x===''||(typeof x==='number'&&isNaN(x))){inc.push(k);continue;}(o?j.O:j.V)[kk]=x;}
+ var Z=migre(j);Z.perdus=Z.perdus.concat(inc);Z.meta=M;return Z;}
+/* </reglages> */
+var PERTE=null;
+function charge(){var R=lienLit(location.hash),src='lien';if(!R){src='enregistrement';try{R=migre(JSON.parse(localStorage.getItem(CLE)||'null'));}catch(e){R=migre(null);}}
+ V=R.V;OPT=R.O;if(R.perdus.length||R.abandon.length||R.futur||R.illisible){PERTE=R;PERTE.src=src;}
+ /* lien ouvert à froid : la fiche est repassée par la carte ; l'avis sur les réglages non repris a été gardé pour cet onglet */
+ if(src!=='lien')try{var pk='pg-fiche-perte:'+KEY,ps=sessionStorage.getItem(pk);if(ps){sessionStorage.removeItem(pk);PERTE=JSON.parse(ps);}}catch(e){}}
+function garde(){try{localStorage.setItem(CLE,JSON.stringify({v:FV,V:V,O:OPT}));}catch(e){}}
+function lienHyp(){return location.origin+location.pathname+'?b='+B+(CA?'&c='+CA:'')+'#h='+lienDe(V,OPT);}
+/* libellés en clair des réglages, pour le fichier CSV et l'aperçu d'un import */
+function tvNom(id){var n='';TV_LN.forEach(function(G){G[1].forEach(function(x){if(x[0]===id)n=x[1];});});return n;}
+function libCle(k){var o=k.indexOf('O.')===0,kk=o?k.slice(2):k,c,m;
+ if(o)return {pi:['Loyer de référence : nombre de pièces','pièces'],ep:['Loyer de référence : époque de construction',''],me:['Loyer de référence : meublé (m) ou non (nm)',''],nv:['Loyer de référence : niveau (0 minoré, 1 de référence, 2 majoré)','']}[kk]||null;
+ if(kk==='usage')return ['Usage (ancienne saisie)',''];
+ if(CH&&(c=ch(kk))&&c.l)return [c.l,c.u||''];
+ if(kk==='pg_av')return ['Programme : mode avancé, parts de surface','1 = oui'];if(kk==='pg_et')return ['Programme : usage des étages (log, bur, com, act)',''];if(kk==='pg_rdc')return ['Programme : usage du rez-de-chaussée (log, bur, com, act, nul)',''];
+ if((m=/^pg_p_(\w+)$/.exec(kk)))return ['Programme : part de la surface, '+String(PGN[m[1]]||m[1]).toLowerCase(),'%'];
+ if((m=/^pg_l_(\w+)$/.exec(kk)))return ['Programme : loyer, '+String(PGN[m[1]]||m[1]).toLowerCase(),'€/m²/mois'];
+ if((m=/^tv_r_(\w+)$/.exec(kk)))return ['« On répare » vaut, pour : '+tvNom(m[1]).toLowerCase(),'% refait'];
+ if((m=/^tv_(\w+)$/.exec(kk))){var n=tvNom(m[1]);if(n)return ['Part refaite : '+n.toLowerCase(),'%'];
+  var T={facs:['Façades désignées (0 nord, 1 est, 2 sud, 3 ouest)',''],ss:['Niveaux de sous-sol',''],lr:['Refends par niveau','m'],kt:['Surface de toiture ÷ emprise',''],y0:['Derniers travaux d\'ensemble','année'],moe:['Honoraires de maîtrise d\'œuvre','% des travaux'],ale:['Frais annexes et aléas','% des travaux'],hz:['Horizon du plan de renouvellement et du bilan','ans'],
+   bm:['Mois sans loyer pendant les travaux de départ','mois'],mE:['Mois sans loyer par renouvellement : enveloppe','mois'],mR:['Mois sans loyer par renouvellement : réseaux','mois'],mA:['Mois sans loyer par renouvellement : aménagement','mois'],
+   c1:['Bilan à rebours : travaux de rénovation','€ HT/m²'],c2:['Bilan à rebours : travaux de réhabilitation lourde','€ HT/m²'],c3:['Bilan à rebours : démolition-reconstruction','€ HT/m²'],fr:['Bilan à rebours : honoraires et frais','% des travaux'],mg:['Bilan à rebours : marge','% du prix de sortie'],aq:['Bilan à rebours : frais d\'acquisition','%'],px:['Bilan à rebours : prix de sortie','€/m²'],
+   um:['U des murs','W/m²·K'],ut:['U du toit','W/m²·K'],uw:['U des fenêtres','W/m²·K'],pv:['Part vitrée des façades','%'],dj:['Degrés-jours',''],cs:['Part de la structure dans le carbone d\'une construction neuve','%'],ins:['Part du soleil de ciel clair réellement reçue','%'],fs:['Facteur solaire des fenêtres',''],
+   k1:['Coût unitaire : raccordement au réseau de chaleur','€ HT/m² de plancher'],k2:['Coût unitaire : isolation des murs','€ HT/m²'],k3:['Coût unitaire : isolation de la toiture','€ HT/m²'],k4:['Coût unitaire : remplacement des fenêtres','€ HT/m² de baie'],k5:['Coût unitaire : protections solaires','€ HT/m² de baie'],k6:['Coût unitaire : brasseur d\'air','€ HT pièce'],k7:['Coût unitaire : chauffage (pompe à chaleur)','€ HT/m² de plancher']}[m[1]];
+  if(T)return T;if((m=/^([udy])(\w\w)$/.exec(m[1]))){var L=TV_L.filter(function(x){return x[0]===m[2];})[0];if(L)return [{u:'Coût à neuf',d:'Durée de vie',y:'Derniers travaux'}[m[1]]+' : '+L[2].toLowerCase(),{u:'€ HT/m²',d:'ans',y:'année'}[m[1]]];}}
+ return [kk,''];}
+function fmtV(k,x){return x==null?'valeur d\'origine':typeof x==='number'?nf2.format(x):String(x);}
 
 /* ---------- confidentialité : texte vérifié dans le code (13/12/2026). Les saisies vont dans localStorage (clé CLE, plus le pliage des sections) ;
    IndexedDB « pg-fiche » ne garde que le dossier préparé par la carte (données ouvertes), BroadcastChannel ne relie que les onglets du même navigateur.
    Seul appel réseau de la fiche : les loyers de référence de la Ville de Paris, interrogés avec la position de l'immeuble. Le lien partagé porte
-   les réglages dans le fragment #h=, que le navigateur n'envoie jamais au serveur. Pas de mesure d'audience dans la fiche. À relire si l'une de ces choses change. ---------- */
-var CONF='<b>Confidentialité.</b> Vos réglages et vos saisies sont enregistrés uniquement dans ce navigateur : Paris-graphie ne les reçoit pas et ne les conserve pas. Ils n\'en sortent que si vous partagez vous-même le lien « avec mes hypothèses » (ils y sont écrits après le signe #, partie de l\'adresse que le navigateur n\'envoie jamais au serveur).';
+   les réglages dans le fragment #h=, que le navigateur n'envoie jamais au serveur ; l'export CSV se télécharge, l'import se lit avec FileReader, sans envoi. Pas de mesure d'audience dans la fiche. À relire si l'une de ces choses change. ---------- */
+var CONF='<b>Confidentialité.</b> Vos réglages et vos saisies sont enregistrés uniquement dans ce navigateur : Paris-graphie ne les reçoit pas et ne les conserve pas. Ils n\'en sortent que si vous le décidez, de deux façons : en partageant le lien « avec mes hypothèses » (ils y sont écrits après le signe #, partie de l\'adresse que le navigateur n\'envoie jamais au serveur) ou en exportant le fichier CSV. Un fichier importé est lu dans le navigateur, sans envoi.';
 var confHtml=function(){return '<div class="conf"><span>'+CONF+' Pour les supprimer : <button type="button" class="lien noimp" data-eff="1">Effacer mes réglages pour cet immeuble</button><span class="noimp">, ou effacer les données du site dans votre navigateur</span>.</span></div>';};
 
 /* ---------- lecture des rubriques, comme le PDF : « Libellé : valeur » ---------- */
@@ -544,6 +612,8 @@ function rendre(){
  /* 11. contact */
  o+='<section class="pg fin" data-s="fin"><p class="kick">Bouchaud Architectes</p><h2>Un projet sur cet immeuble ?<br>Parlons-en.</h2><p>Réhabilitation, restructuration, changement d\'usage : nos architectes regardent avec vous ce que cet immeuble peut devenir.</p>'
   +(web(P.cta)?'<a class="cta" href="'+esc(P.cta)+'" target="_blank" rel="noopener">Demandez-nous une étude →</a>':'')+'<p style="font-size:12px">Retrouver cet immeuble sur la carte : <a href="'+esc(web(P.siteUrl))+'">paris-graphie.bouchaudarchitectes.com</a><br><a href="https://www.bouchaudarchitectes.com/">bouchaudarchitectes.com</a> · Agence d\'architecture fondée en 2007, Paris</p>'+pied+'</section>';
+ if(PERTE){var pn=PERTE.perdus.length,pa=PERTE.abandon.length;o='<p class="manque noimp" id="perte" role="status">'+(PERTE.illisible?'Le lien avec les hypothèses est illisible : la fiche s\'ouvre avec les valeurs d\'origine.':
+   (pn?pn+' réglage'+(pn>1?'s':'')+' de ce '+PERTE.src+' ne '+(pn>1?'sont':'est')+' plus utilisé'+(pn>1?'s':'')+' ('+esc(PERTE.perdus.join(', '))+') ; les autres sont repris. ':'')+(pa?'Ce lien masquait des sections : le menu « Sections » n\'existe plus, une section repliée ne s\'imprime pas. ':'')+(PERTE.futur?'Ce lien vient d\'une version plus récente de la fiche : rechargez la page pour l\'avoir à jour.':''))+'</p>'+o;}
  $('doc').innerHTML=o;$('att').hidden=true;$('doc').hidden=false;$('barre').hidden=false;
  plier();garde0();
  rendSaisie();tuiles();rendRes();rendObl();rendEner();rendTrav();loyers();}
@@ -876,6 +946,28 @@ document.addEventListener('change',function(e){var t=e.target;if(!P)return;
  if(t.id==='o-pi'){OPT.pi=t.value?+t.value:0;}else if(t.id==='o-ep'){OPT.ep=t.value;}else if(t.id==='o-me'){OPT.me=t.value;}else if(t.id==='o-nv'){OPT.nv=+t.value;}
  else if(t.closest&&t.closest('.ch')){lit(t);}else return;garde();tout();});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pgraz]');if(!b||!P)return;var z=b.dataset.pgraz;if(z==='*'){Object.keys(V).forEach(function(k){if(k.indexOf('pg_')===0)delete V[k];});}else delete V['pg_l_'+z];CHG=true;garde();tout();});
+/* export et import des réglages en CSV : tout se passe dans le navigateur */
+function impFerme(){var X=$('impp');X.hidden=true;X.innerHTML='';IMPR=null;$('impf').value='';}
+var IMPR=null;
+document.addEventListener('click',function(e){var t=e.target;if(!P||!t.id)return;
+ if(t.id==='expb'){var tx=csvDe(V,OPT,{immeuble:P.title,position:B,carte:CA,parcelle:P.pg&&P.pg.ref||'',date:new Date().toISOString().slice(0,10)},libCle),
+   a=document.createElement('a'),u=URL.createObjectURL(new Blob([tx],{type:'text/csv;charset=utf-8'}));a.href=u;a.download='reglages-'+String(P.title||B).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},2000);$('copie').textContent='Fichier exporté';}
+ if(t.id==='impr')$('impf').click();
+ if(t.id==='impa'&&IMPR){V=IMPR.V;OPT=IMPR.O;if(PIAUTO&&OPT.pi==null)OPT.pi=PIAUTO;CHG=true;garde();impFerme();tout();$('copie').textContent='Réglages importés';}
+ if(t.id==='impn')impFerme();});
+document.addEventListener('change',function(e){var t=e.target;if(t.id!=='impf'||!P||!t.files||!t.files[0])return;var f=t.files[0],X=$('impp'),r=new FileReader();
+ r.onload=function(){var R=csvLit(String(r.result||'')),h='<h3>Importer des réglages</h3>';X.hidden=false;
+  if(R.err){X.innerHTML=h+'<p class="manque">'+esc(R.err)+'</p><p><button type="button" class="btn" id="impn">Fermer</button></p>';return;}
+  IMPR=R;var M=R.meta||{},autre=M.position&&(M.position!==B||(M.carte||'')!==CA),ks={},ch_=[];
+  Object.keys(V).concat(Object.keys(R.V)).forEach(function(k){ks[k]=1;});Object.keys(OPT).concat(Object.keys(R.O)).forEach(function(k){ks['O.'+k]=1;});
+  Object.keys(ks).sort().forEach(function(k){var o=k.indexOf('O.')===0,a=o?OPT[k.slice(2)]:V[k],b=o?R.O[k.slice(2)]:R.V[k];if(a!==b)ch_.push([k,a,b]);});
+  h+='<p>Fichier « '+esc(f.name)+' »'+(M.immeuble?', réglages de <b>'+esc(M.immeuble)+'</b>':'')+(M.date?', exportés le '+esc(M.date.split('-').reverse().join('/')):'')+', format '+esc(M.format||'1')+'.</p>';
+  if(autre)h+='<p class="manque">Ce fichier vient d\'un autre immeuble'+(M.immeuble?' ('+esc(M.immeuble)+')':'')+' que celui de cette fiche ('+esc(P.title)+'). Vous pouvez l\'appliquer quand même : les valeurs saisies pour l\'autre immeuble (prix, corrections, travaux, programme) remplaceront les vôtres ; les données de cet immeuble-ci ne changent pas.</p>';
+  if(R.perdus.length)h+='<p class="k">'+R.perdus.length+' ligne'+(R.perdus.length>1?'s':'')+' ignorée'+(R.perdus.length>1?'s':'')+' (réglage inconnu de cette version de la fiche, ou valeur illisible) : '+esc(R.perdus.join(', '))+'.</p>';
+  if(R.futur)h+='<p class="k">Ce fichier vient d\'une version plus récente de la fiche : rechargez la page pour l\'avoir à jour.</p>';
+  h+=ch_.length?'<p>Ce qui va changer ('+ch_.length+' réglage'+(ch_.length>1?'s':'')+') :</p><div class="tabw"><table class="obl"><thead><tr><th>Réglage</th><th class="n">Aujourd\'hui</th><th class="n">Après import</th></tr></thead><tbody>'+ch_.map(function(x){return '<tr><td>'+esc(libCle(x[0])[0])+'</td><td class="n">'+esc(fmtV(x[0],x[1]))+'</td><td class="n"><b>'+esc(fmtV(x[0],x[2]))+'</b></td></tr>';}).join('')+'</tbody></table></div>':'<p>Ce fichier ne change rien : vos réglages sont déjà les mêmes.</p>';
+  X.innerHTML=h+'<p><button type="button" class="btn" id="impa">'+(autre?'Appliquer quand même':'Appliquer ces réglages')+'</button><button type="button" class="btn" id="impn">Annuler</button></p>';X.scrollIntoView({block:'nearest'});};
+ r.onerror=function(){X.hidden=false;X.innerHTML='<p class="manque">Le fichier n\'a pas pu être lu.</p><p><button type="button" class="btn" id="impn">Fermer</button></p>';};r.readAsText(f,'utf-8');});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-eff]');if(!b||!P)return;
  if(!confirm('Effacer vos réglages et vos saisies pour cet immeuble ? La fiche revient aux valeurs d\'origine. Cela ne peut pas être annulé.'))return;
  try{localStorage.removeItem(CLE);}catch(x){}V={};OPT={};if(PIAUTO)OPT.pi=PIAUTO;if(/^#h=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
