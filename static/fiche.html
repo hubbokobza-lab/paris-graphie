@@ -555,7 +555,7 @@ function lit(inp){var id=inp.closest('.ch').dataset.id,c=ch(id),o=origine(c),v=i
  var meme=c.t?(nv===(o.d||'')):(nv==null?o.d==null:(o.d!=null&&Math.abs(nv-o.d)<1e-9));if(meme||(nv!=null&&!c.t&&isNaN(nv)))delete V[id];else V[id]=nv;garde();}
 /* loyers de référence : encadrement des loyers de Paris, lu en direct sur l'Open Data de la Ville pour le point de l'immeuble */
 function loyers(){if(P.gpx)return;var A='https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/logement-encadrement-des-loyers/records',k=P.calc,J=function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});};
- J(A+'?select=annee&order_by=annee%20desc&limit=1').then(function(j){var an=j.results[0].annee;
+ return J(A+'?select=annee&order_by=annee%20desc&limit=1').then(function(j){var an=j.results[0].annee;
   return J(A+'?limit=100&select=nom_quartier,piece,epoque,meuble_txt,ref,max,min&where='+encodeURIComponent('annee="'+an+'" and intersects(geo_shape, geom\'POINT('+k.lon.toFixed(6)+' '+k.lat.toFixed(6)+')\')')).then(function(d){
    if(!d.results||!d.results.length)throw new Error('aucun quartier');var T={nm:{},m:{}};
    d.results.forEach(function(r){var m=/non/.test(r.meuble_txt)?'nm':'m';(T[m][r.epoque]=T[m][r.epoque]||{})[r.piece]=[r.min,r.ref,r.max];});LOY={an:an,q:d.results[0].nom_quartier,T:T};});})
@@ -1424,6 +1424,8 @@ function tdbEval(){var V0=V,sc0=skSc(),GP=prog(),act=pgAct(),ck=pgCle(),clr=func
  finally{V=V0;rendTrav();TDBE=false;}
  return {R:R,PR:PR,cur:skSc()+':'+ck+':'+skTh()};}
 /* volets « Chemins » et « Comparaison des scénarios » : repliés au départ, l'état ouvert survit aux redessins */
+/* dernier résultat du solveur, relu par le connecteur (api-worker/fiche-calc.js, fabriqué à partir de cette page) */
+var TDBS=null;
 var SKD={};document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.dataset&&d.dataset.skd)SKD[d.dataset.skd]=d.open;},true);
 /* labels visés. Les noms des niveaux sont ceux des référentiels ; la fiche ne calcule aucun score. Elle écarte seulement les scénarios
    sous un minimum de travaux retenu pour le niveau visé : ce minimum (4e colonne) est une convention de l'outil, que l'utilisateur modifie.
@@ -1470,6 +1472,7 @@ function rendTdb(){var X=$('tdbx');if(!X||!P)return;var S=P.calc&&P.calc.struct;
    .map(function(o){var L=svC.filter(o[3]).sort(o[2]);return {k:o[0],n:o[1],L:L,r:L[0]||null};}),svTag={},svPri=Math.round(+V.sk_pri),svP0=svPri>=1&&svPri<=3?svPri:0,svBest=null;
  SV.forEach(function(x){if(x.r)(svTag[svK(x.r)]=svTag[svK(x.r)]||[]).push(x.n);});
  if(svPri>=1&&svPri<=3&&SV[svPri-1].r)svBest=SV[svPri-1].r;else{svPri=0;var svS=svC.filter(function(r){return r.ti!=null;});svS.forEach(function(r){r.svs=SV.reduce(function(a,x){var i=x.L.indexOf(r);return a+(i<0?x.L.length:i);},0);});svBest=svS.sort(function(a,b){return a.svs-b.svs||b.ti-a.ti;})[0]||SV[2].r;}
+ TDBS={E:E,PA:PA,SV:SV,best:svBest,nT:svT.length,nA:svA.length,pri:svP0,leq:leq,cible:cible};
  Object.keys(svTag).forEach(function(k){var c=PA.filter(function(p){return svK(p.r)===k;}).sort(function(a,b){return a.f.length-b.f.length||a.u.length-b.u.length;})[0];if(c)c.tg=svTag[k];});
  var ST={ok:'objectifs atteints',nc:'non calculé',un:'un objectif manqué',ko:'objectifs non atteints'},rang={ok:0,nc:1,un:2,ko:3};
  /* diagramme en lignes fines : un scénario = une ligne qui traverse un nœud par colonne (stratégie, travaux, programme, puis un nœud par objectif) ;

@@ -1,5 +1,6 @@
 // API Paris-graphie (Bouchaud Architectes) : lit les fichiers publiés du site (Paris à la racine, cartes du Grand Paris dans 92/ 93/ 94/).
 // gp.json (racine) : cartes, origine des coordonnées de chacune et routage des adresses (code INSEE ou code postal → carte).
+import { creer, EMPREINTE } from './fiche-calc.js';
 const SITE = 'https://paris-graphie.bouchaudarchitectes.com/';
 const KY = 110574;
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, mcp-session-id, mcp-protocol-version' };
@@ -140,6 +141,7 @@ async function adresse(q, opts = {}) {
   const out = { saisie: q, statut: approx ? 'ok (numéro voisin)' : 'ok', adresse: g.label, commune: g.city, territoire: J.cartes[c].nom, geocodage: { score: Math.round((G.score || 0) * 100) / 100, source: 'IGN Géoplateforme' },
     batiment: Number(k), echelle: 'bâtiment', carte: B + '?b=' + row.lon + ',' + row.lat, indicateurs: row, valeurs: valeurs(row) };
   const par = parcelle(V, k);
+  if (opts.calc) out._calc = V.calculs ? { p: V.calculs.parcelles[(par && par.reference) || 'b' + k] || V.calculs.parcelles['b' + k] || null, b: V.calculs.batiments[k] || null, gpx: c !== '75' } : null;
   if (par) { out.echelle = 'parcelle (« parcelle » réunit tous ses bâtiments ; « indicateurs » et « valeurs » décrivent le bâtiment situé à l\'adresse)'; out.parcelle = opts.court ? (({ liste, ...p }) => p)(par) : par; }
   else out.echelle = 'bâtiment (la carte présente par défaut la parcelle, qui peut réunir plusieurs bâtiments)';
   if (G.autres && G.autres.length) out.autres_communes_possibles = { note: 'Commune non précisée dans la saisie : cette voie existe aussi dans d\'autres communes. Préciser la commune après une virgule.', communes: G.autres };
@@ -286,6 +288,7 @@ const DOC = host => ({
     ['https://' + host + '/voie?nom=rue Laffitte']: 'tous les bâtiments d\'une voie (Paris) ; hors Paris, ajouter la commune : /voie?nom=rue de Paris&commune=Montreuil',
     ['https://' + host + '/recherche?commune=Paris 9e&annee_max=1900&surface_min=3000&usage=tertiaire']: 'immeubles d\'un arrondissement ou d\'une commune répondant à des critères (année, hauteur, niveaux, emprise, surface, DPE, vacance, usage, typologie, propriétaire, zone du PLU, protection) ; paramètres décrits dans /openapi.json',
     [SITE + 'api/immeubles.csv.gz']: 'export complet de Paris, une ligne par bâtiment (CSV compressé) ; Grand Paris : ' + SITE + '92/api/immeubles.csv.gz, 93/…, 94/…',
+    ['https://' + host + '/bilan?adresse=40 rue Laffitte&prix_achat_m2=12000']: 'bilan d\'opération calculé pour chaque scénario de travaux (coût, rendement, taux de rendement interne, retour, loyer d\'équilibre, carbone, alertes) et conseil du solveur ; mêmes calculs que la fiche en ligne, mêmes paramètres que l\'outil MCP bilan_paris_graphie (décrits dans /openapi.json). Le prix d\'achat est à fournir.',
     ['https://' + host + '/sources']: 'sources, producteur de chaque indicateur et dates d\'extraction',
     ['https://' + host + '/v1/adresse?q=40 rue Laffitte']: 'les mêmes points d\'accès sous /v1/ : adresse figée, à préférer dans un programme',
     ['https://' + host + '/openapi.json']: 'description OpenAPI 3.1 de cette API (pour générer un client ou la brancher à un outil)',
@@ -329,7 +332,7 @@ const OPENAPI = host => {
   const q = (name, description, required = true) => ({ name, in: 'query', required, description, schema: str });
   return {
     openapi: '3.1.0',
-    info: { title: 'API Paris-graphie', version: '1.3', description: 'Indicateurs des immeubles de Paris et de la Métropole du Grand Paris (130 communes), à l\'échelle de la parcelle et du bâtiment, à partir de données ouvertes mises à jour chaque semaine. Sans clé.',
+    info: { title: 'API Paris-graphie', version: '1.5', description: 'Indicateurs des immeubles de Paris et de la Métropole du Grand Paris (130 communes), à l\'échelle de la parcelle et du bâtiment, à partir de données ouvertes mises à jour chaque semaine. Sans clé.',
       contact: { name: 'Bouchaud Architectes', email: 'h.bokobza@bouchaudarchitectes.com', url: 'https://www.bouchaudarchitectes.com/hors-piste/paris-graphie' }, license: { name: 'Données ouvertes (ODbL ou Licence Ouverte selon le producteur)', url: 'https://' + host + '/sources' } },
     servers: [{ url: 'https://' + host + '/v1' }],
     paths: {
@@ -341,6 +344,8 @@ const OPENAPI = host => {
         responses: { '200': rep('numeros : numéro → bâtiment ; champs : noms des colonnes ; batiments : une ligne par bâtiment ; parcelles : parcelle → ses bâtiments.', { type: 'object', additionalProperties: true }), '404': rep('Voie inconnue.', { type: 'object', additionalProperties: true }), ...err } } },
       '/recherche': { get: { operationId: 'recherche', summary: 'Immeubles d\'un arrondissement ou d\'une commune répondant à des critères', parameters: Object.entries(RC_ARGS).map(([name, s]) => ({ name, in: 'query', required: name === 'commune', description: s.description || '', schema: (({ description, ...r }) => r)(s) })),
         responses: { '200': rep('Nombre de résultats et liste triée.', { type: 'object', additionalProperties: true }), '400': rep('Critère « commune » manquant ou imprécis.', { type: 'object', additionalProperties: true }), '404': rep('Commune inconnue.', { type: 'object', additionalProperties: true }), ...err } } },
+      '/bilan': { get: { operationId: 'bilan', summary: 'Bilan d\'opération par scénario de travaux et conseil du solveur (mêmes calculs que la fiche en ligne)', parameters: Object.entries(F_PROPS).map(([name, x]) => ({ name, in: 'query', required: name === 'adresse', description: x.description || '', schema: (({ description, ...r }) => r)(x) })),
+        responses: { '200': rep('Hypothèses, résultat du réglage transmis, solveur, scénarios.', { type: 'object', additionalProperties: true }), '400': rep('Paramètre invalide.', { type: 'object', additionalProperties: true }), '503': rep('Valeurs de calcul de la parcelle non publiées.', { type: 'object', additionalProperties: true }), ...err } } },
       '/sources': { get: { operationId: 'sources', summary: 'Sources, producteurs et dates d\'extraction', responses: { '200': rep('Sources.', { type: 'object', additionalProperties: true }) } } }
     },
     components: { schemas: { Immeuble: immeuble, Parcelle: parcelle, Valeurs: valeurs } }
@@ -358,7 +363,11 @@ const F_SO = ['pnp', 'hui', 'clo', 'san', 'ele', 'chf'];
 const F_ENV = { entretien: { pi: 0, pc: 0, hui: 50 }, fenetres_toiture: { pi: 0, pc: 100, hui: 100 }, complete: { pi: 100, pc: 100, hui: 100 } };
 const F_USG = { logements: 'log', bureaux: 'bur', commerce: 'com', activite: 'act', sans_loyer: 'nul' };
 const F_NUM = { surface_m2: ['surf', 0, 1e7], prix_achat_m2: ['pm2', 0, 1e7], loyer_m2_mois: ['loy', 0, 1e4], annee_construction: ['annee', 1000, 2100], niveaux: ['niv', 1, 80],
-  budget_max_eur: ['ob_bud', 0, 1e12], carbone_max_t: ['ob_co2', 0, 1e9], deperditions_max_kwh_m2: ['ob_ene', 0, 1e5], retour_max_ans: ['ob_ret', 0, 1000], conformite_erp_eur_m2: ['tv_erp', 0, 1e5] };
+  budget_max_eur: ['ob_bud', 0, 1e12], carbone_max_t: ['ob_co2', 0, 1e9], deperditions_max_kwh_m2: ['ob_ene', 0, 1e5], retour_max_ans: ['ob_ret', 0, 1000], conformite_erp_eur_m2: ['tv_erp', 0, 1e5],
+  hausse_loyer_rafraichir_pct: ['sk_h_reno', 0, 300], hausse_loyer_rehabiliter_pct: ['sk_h_rehab', 0, 300], hausse_loyer_demolir_pct: ['sk_h_demo', 0, 300],
+  hausse_revente_rafraichir_pct: ['sk_r_reno', 0, 300], hausse_revente_rehabiliter_pct: ['sk_r_rehab', 0, 300], hausse_revente_demolir_pct: ['sk_r_demo', 0, 300],
+  taux_emprunt_pct: ['taux', 0, 30], duree_emprunt_ans: ['dur', 1, 50], apport_eur: ['app', 0, 1e12], duree_detention_ans: ['tv_hz', 5, 60], annee_derniers_travaux: ['tv_y0', 1000, 2100] };
+const F_PRI = { equilibre: 0, rentabilite: 1, retour: 2, cout: 3 };
 const F_LAB = { label_breeam: ['bre', ['pass', 'good', 'very_good', 'excellent', 'outstanding']], label_hqe: ['hqe', ['performant', 'tres_performant', 'excellent', 'exceptionnel']], label_wiredscore: ['wir', ['certified', 'silver', 'gold', 'platinum']] };
 // Réglages de la fiche (objet V) d'après les arguments ; { V } ou { erreurs: [...] }.
 function ficheV(a) {
@@ -372,6 +381,7 @@ function ficheV(a) {
   for (const [k, [c, lo, hi]] of Object.entries(F_NUM)) { if (a[k] == null || a[k] === '') continue; const x = Number(a[k]); if (!isFinite(x) || x < lo || x > hi) E.push('« ' + k + ' » : un nombre entre ' + lo + ' et ' + hi); else V[c] = x; }
   for (const [k, [c, N]] of Object.entries(F_LAB)) { if (a[k] == null || a[k] === '') continue; const i = N.indexOf(String(a[k]).toLowerCase().trim().replace(/[ -]/g, '_')); if (i < 0) E.push('« ' + k + ' » : attendu ' + N.join(', ')); else V['ob_l_' + c] = i + 1; }
   if (a.hausse_loyer_pct != null && a.hausse_loyer_pct !== '') { const x = Number(a.hausse_loyer_pct); if (!isFinite(x) || x < 0 || x > 300) E.push('« hausse_loyer_pct » : un nombre entre 0 et 300'); else if (!sc) E.push('« hausse_loyer_pct » demande « travaux » : la hausse vaut pour un scénario de travaux'); else V['sk_h_' + sc] = x; }
+  if (a.priorite != null && a.priorite !== '') { const x = F_PRI[String(a.priorite).toLowerCase().trim()]; if (x == null) E.push('« priorite » : attendu ' + Object.keys(F_PRI).join(', ')); else if (x) V.sk_pri = x; }
   return E.length ? { erreurs: E } : { V };
 }
 const b64u = t => btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -384,13 +394,62 @@ async function ficheLien(a, host) {
     a_savoir: ['Le lien ouvre la carte, qui prépare la fiche de la parcelle puis l\'affiche : compter quelques secondes.', 'Les calculs (coût, rendement, planning, dégagements, alertes) se font dans le navigateur, à l\'ouverture : ce lien ne renvoie pas de résultat chiffré.',
       ...(n ? ['Les réglages du lien remplacent ceux que la personne avait déjà enregistrés pour cet immeuble dans son navigateur.'] : []), 'Ce qui n\'est pas transmis garde la valeur proposée par la fiche.'] };
 }
+
+// ---------- bilan calculé : le code de calcul de la fiche (fiche-calc.js, fabriqué à partir de static/fiche.html) tourne ici sur les valeurs
+// de départ publiées avec l'accès par voie (api/voies/*.json, « calculs » : surfaces et géométrie de la parcelle, calculées par la carte).
+// Aucune donnée de vente : le prix d'achat vient de l'appelant, jamais des ventes passées de l'immeuble.
+const F_SCN = { reno: 'rafraichir', rehab: 'rehabiliter', demo: 'demolir_reconstruire' }, F_ENVN = { e0: 'entretien', e1: 'fenetres_toiture', e2: 'complete' };
+const loyersRef = u => fetch(u, { signal: AbortSignal.timeout(4000), cf: { cacheTtl: 86400, cacheEverything: true } });
+function ficheP(A, C) {
+  const [lon, lat, an, niv, nivFF, usage, com] = C.b, q = C.p, u = A.carte;
+  return { v: 1, lourd: 0, lid: 0, t: Date.now(), date: '', carte: '', gpx: !!C.gpx, carteUrl: u, siteUrl: u, title: A.adresse || '', sub: A.commune || '', pg: null, sec: [], fam: [], sect: '', sne: 0, cta: '', img: null, hist: [], coup: [], coupNote: '', srcK: [],
+    calc: { lon, lat, com: com || '', an: an || 0, niv, nivFF: !!nivFF, usage: usage || '', sdp: q.sdp, sdp0: q.sdp0, sdp1: q.sdp1, nb: q.nb, nlog: q.nlog, pm2: 0, dvfN: 0, struct: Object.assign({}, q.struct, { fp: null, toit: null, sol: null, ete: null, res: null }) } };
+}
+async function bilanCalc(P, V, lit) {
+  const T = creer(); await T.ouvre(P, Object.keys(V).length ? ficheHash(V) : '', lit); const S = T.solveur();
+  if (!S) return { statut: 'calcul indisponible', motif: 'Le contour du bâtiment est inconnu : la fiche ne chiffre pas les travaux de cet immeuble.' };
+  const k = x => x == null || isNaN(x) ? null : Math.round(x / 1000) * 1000, p1 = x => x == null || isNaN(x) ? null : Math.round(x * 1000) / 10, r1 = x => x == null || isNaN(x) ? null : Math.round(x * 10) / 10, net = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && !(Array.isArray(v) && !v.length)));
+  const sc = (r, long) => net({ travaux: F_SCN[r.sc], enveloppe: F_ENVN[r.th], programme: r.pgl, cout_operation_eur: k(r.op), dont_couches_echues_a_remplacer_eur: r.rt > 0 ? k(r.rt) : null,
+    rendement_net_pct: p1(r.rn), tri_pct: p1(r.ti), ...(r.BI && r.BI.emp > 0 ? { tri_sans_emprunt_pct: p1(r.BI.ti0), emprunt_eur: k(r.BI.emp), fonds_propres_eur: k(r.BI.fp) } : {}),
+    retour_de_la_mise_ans: r.ret > 0 ? r.ret : null, retour_de_la_mise: r.ret === 0 ? 'non remboursée par les loyers sur ' + r.N + ' ans' : null, duree_de_detention_ans: r.N,
+    loyer_retenu_m2_mois: r.BI ? r1(r.BI.l1) : null, decote_loyer_enveloppe_pct: r.vd > 0 ? p1(r.vd) : null, carbone_structure_refaite_t: r.co2 == null ? null : Math.round(r.co2), deperditions_kwh_m2: r.ene == null ? null : Math.round(r.ene), duree_operation_mois: T.plTot(r.sc),
+    non_calcule_il_manque: r.man && r.man.join ? r.man : null,
+    ...(long ? { loyers_d_equilibre: T.SKS.filter(st => st[3] === r.sc).map(st => { const tc = S.cible(st[0]), e = S.leq(r, tc); return e ? { strategie: st[1], tri_vise_pct: tc, loyer_m2_mois: r1(e.l), ecart_avec_le_loyer_de_depart_pct: Math.round(e.h), atteint: r.ti != null && r.ti * 100 >= tc } : null; }).filter(Boolean),
+      alertes: r.al.map(a => ({ alerte: a[0], source: a[1] })) } : {}) });
+  const cur = S.E.R.find(r => S.E.cur === r.sc + ':' + r.pg + ':' + r.th), g = T.reglage(), o = id => { const x = T.origine(id); return net({ valeur: x.saisi ? T.num(id) : x.valeur, origine: x.saisi ? 'transmis par l\'appelant' : x.origine }); };
+  const pick = i => S.SV[i].r ? sc(S.SV[i].r, true) : null, b = S.best, w = b ? S.SV.filter(x => x.r === b).map(x => x.n.toLowerCase()) : [];
+  return net({ statut: 'ok',
+    hypotheses: { surface_louable_m2: o('surf'), prix_achat_m2: T.num('pm2') == null ? { origine: 'Non transmis : à fournir dans « prix_achat_m2 ». Le connecteur ne propose aucun prix.' } : o('pm2'), loyer_m2_mois: o('loy'), annee_construction: o('annee'), niveaux: o('niv') },
+    reglage: net({ travaux: F_SCN[g.sc] || 'personnalisé', enveloppe: F_ENVN[g.th] || null, resultat: cur ? sc(cur, true) : null }),
+    solveur: net({ priorite: ['equilibre', 'rentabilite', 'retour', 'cout'][S.pri || 0], scenarios_chiffres: S.nT, scenarios_respectant_les_objectifs: S.nA,
+      plus_rentable: pick(0), plus_rapide_a_etre_rentable: pick(1), moins_cher: pick(2),
+      conseil: b ? net({ ...sc(b, true), pourquoi: b.ti == null ? 'le moins cher, seul critère calculable sans prix d\'achat ni loyer' : w.length ? 'il est ' + w.join(' et ') : 'premier sur aucun critère, mais le mieux classé sur les trois réunis' }) : null }),
+    scenarios: S.E.R.map(r => sc(r, false)) });
+}
+async function bilan(a, host) {
+  const R = ficheV(a); if (R.erreurs) return { statut: 'arguments invalides', erreurs: R.erreurs };
+  const A = await adresse(a.adresse, { host, walk: false, court: true, calc: true }); if (!/^ok/.test(A.statut)) return A;
+  const C = A._calc, lien = A.carte + '&fiche=1' + (Object.keys(R.V).length ? ficheHash(R.V) : ''), tete = { statut: A.statut, adresse: A.adresse, commune: A.commune, fiche: lien };
+  if (!C || !C.p || !C.b) return { ...tete, statut: 'calcul indisponible', motif: 'Les valeurs de calcul de cette parcelle (surfaces, géométrie) ne sont pas encore publiées : elles le sont à la mise à jour hebdomadaire des données. Le lien « fiche » ouvre la fiche, qui fait le calcul dans le navigateur.' };
+  const B = await bilanCalc(ficheP(A, C), R.V, C.gpx ? null : loyersRef);
+  return { ...tete, ...B, statut: B.statut === 'ok' ? A.statut : B.statut, reglages_transmis: R.V,
+    a_savoir: ['Mêmes calculs que la fiche en ligne (code de la fiche, empreinte ' + EMPREINTE + ') : le lien « fiche » ouvre la fiche réglée de la même façon.',
+      'Aucun prix d\'achat n\'est proposé : sans « prix_achat_m2 », rendement, taux de rendement interne et retour ne sont pas calculés.',
+      'Loyers : pour les logements à Paris, loyer de référence de l\'encadrement (Open Data de la Ville de Paris), qui est un plafond légal et non un loyer de marché ; pour les autres usages, un ordre de grandeur de l\'outil, à remplacer par « loyer_m2_mois ».',
+      'Sans hausse de loyer après travaux transmise, loyers et revente sont les mêmes dans tous les scénarios : le classement ne tient alors qu\'aux coûts et avantage les travaux légers.',
+      'Sans « annee_derniers_travaux », chaque couche du bâtiment est datée de la construction : celles qui ont dépassé leur durée de vie sont remplacées dès le départ, dans tous les scénarios.',
+      'Déperditions : la fiche lit en plus un relevé de toiture et l\'ensoleillement des façades ; le chiffre peut différer d\'un ou deux kWh/m².',
+      'Ordres de grandeur pour décider de lancer une étude, pas pour la remplacer ; aucune conclusion de conformité réglementaire.'] };
+}
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
-const TOOLS = [
-  { name: 'immeuble_paris', title: 'Immeuble (Paris et Grand Paris)', annotations: RO, description: 'Indicateurs d\'un immeuble de Paris ou de la Métropole du Grand Paris (130 communes) à partir de son adresse, à l\'échelle de la parcelle cadastrale (tous les bâtiments de la parcelle, bilan des surfaces) et du bâtiment situé à l\'adresse : année, hauteur, niveaux, surface de plancher estimée, usages, DPE, patrimoine, PLU, permis, occupants, propriétaires personnes morales, suspicion de vacance, métro et RER à pied. Avec les sources.', inputSchema: { type: 'object', properties: { adresse: { type: 'string', description: 'Adresse à Paris ou dans le Grand Paris, avec la commune hors Paris, ex. 40 rue Laffitte ou 24 rue de Paris, Montreuil' } }, required: ['adresse'] } },
-  { name: 'immeubles_paris', title: 'Liste d\'immeubles (Paris et Grand Paris)', annotations: RO, description: 'Mêmes indicateurs pour une liste d\'adresses à Paris et dans le Grand Paris, mêlées (10 au plus par appel), sans distances à pied.', inputSchema: { type: 'object', properties: { adresses: { type: 'array', items: { type: 'string' } } }, required: ['adresses'] } },
-  { name: 'voie_paris_graphie', title: 'Voie (Paris et Grand Paris)', annotations: RO, description: 'Tous les bâtiments d\'une voie de Paris ou d\'une commune de la Métropole du Grand Paris : numéros, indicateurs de chaque bâtiment (colonnes dans « champs ») et parcelles. Hors de Paris, donner la commune.', inputSchema: { type: 'object', properties: { voie: { type: 'string', description: 'Nom de la voie, par exemple « rue Laffitte ».' }, commune: { type: 'string', description: 'Commune, obligatoire hors de Paris.' } }, required: ['voie'] } },
-  { name: 'recherche_paris_graphie', title: 'Recherche d\'immeubles par critères', annotations: RO, description: 'Liste les bâtiments d\'un arrondissement de Paris ou d\'une commune de la Métropole du Grand Paris qui répondent à des critères : année de construction, hauteur, niveaux, emprise, surface de plancher estimée, étiquette DPE, suspicion de vacance des bureaux, usage, typologie, type de propriétaire, zone du PLU, protection patrimoniale. Renvoie le nombre de résultats et les premiers, triés. Le détail d\'un immeuble s\'obtient ensuite avec immeuble_paris.', inputSchema: { type: 'object', properties: RC_ARGS, required: ['commune'] } },
-  { name: 'fiche_paris_graphie', title: 'Fiche d\'immeuble pré-remplie', annotations: RO, description: 'Fabrique le lien vers la fiche complète d\'un immeuble (tableau de bord de la décision, bilan de l\'opération, chiffrage des travaux, planning, dégagements, estimation thermique), déjà réglée sur un scénario de travaux, un programme et des hypothèses financières. Ne renvoie pas de résultat chiffré : les calculs se font dans le navigateur à l\'ouverture du lien. Les indicateurs de l\'immeuble s\'obtiennent avec immeuble_paris.', inputSchema: { type: 'object', properties: { adresse: { type: 'string', description: 'Adresse à Paris ou dans le Grand Paris, avec la commune hors Paris.' },
+const F_PLUS = {
+  hausse_loyer_rafraichir_pct: { type: 'number', description: 'Hausse de loyer attendue après le scénario « rafraichir », en %.' }, hausse_loyer_rehabiliter_pct: { type: 'number', description: 'Hausse de loyer attendue après une réhabilitation lourde, en %.' }, hausse_loyer_demolir_pct: { type: 'number', description: 'Hausse de loyer attendue après démolition-reconstruction, en %.' },
+  hausse_revente_rafraichir_pct: { type: 'number', description: 'Hausse de la valeur de revente après « rafraichir », en % ; sans elle, la revente suit la hausse du loyer.' }, hausse_revente_rehabiliter_pct: { type: 'number', description: 'Hausse de la valeur de revente après une réhabilitation lourde, en %.' }, hausse_revente_demolir_pct: { type: 'number', description: 'Hausse de la valeur de revente après démolition-reconstruction, en %.' },
+  taux_emprunt_pct: { type: 'number', description: 'Taux d\'emprunt, en % par an ; avec « duree_emprunt_ans ». Sans lui : achat comptant.' }, duree_emprunt_ans: { type: 'number', description: 'Durée de l\'emprunt, en années.' }, apport_eur: { type: 'number', description: 'Apport, en euros ; l\'emprunt couvre l\'achat, les frais et les travaux, moins l\'apport.' },
+  duree_detention_ans: { type: 'number', description: 'Durée de détention, en années (5 à 60, 30 par défaut) : horizon du bilan, revente à cette échéance.' },
+  annee_derniers_travaux: { type: 'number', description: 'Année des derniers travaux d\'ensemble connus. Sans elle, chaque couche est datée de la construction.' },
+  priorite: { type: 'string', enum: Object.keys(F_PRI), description: 'Critère que le solveur privilégie : equilibre (défaut, meilleur rang sur les trois critères réunis), rentabilite (taux de rendement interne), retour (mise remboursée le plus tôt), cout (coût de l\'opération le plus bas).' } };
+const F_PROPS = { adresse: { type: 'string', description: 'Adresse à Paris ou dans le Grand Paris, avec la commune hors Paris.' },
     travaux: { type: 'string', enum: Object.keys(F_TRAV), description: 'Scénario de travaux : rafraichir (structure, façades et toiture gardées), rehabiliter (réhabilitation lourde), demolir_reconstruire.' },
     enveloppe: { type: 'string', enum: Object.keys(F_ENV), description: 'Niveau d\'intervention thermique sur l\'enveloppe : entretien, fenetres_toiture, complete. Toujours complète en démolition-reconstruction.' },
     programme_actuel: { type: 'string', enum: ['logements', 'bureaux', 'commerce', 'activite'], description: 'Programme actuel de l\'immeuble, pour corriger celui des données.' },
@@ -401,7 +460,15 @@ const TOOLS = [
     budget_max_eur: { type: 'number', description: 'Objectif : coût de l\'opération au plus, en euros HT.' }, carbone_max_t: { type: 'number', description: 'Objectif : carbone de la structure refaite au plus, en tonnes de CO2 équivalent.' },
     deperditions_max_kwh_m2: { type: 'number', description: 'Objectif : déperditions au plus, en kWh/m²/an.' }, retour_max_ans: { type: 'number', description: 'Objectif : retour de la mise au plus, en années.' },
     label_breeam: { type: 'string', enum: F_LAB.label_breeam[1], description: 'Objectif : niveau BREEAM visé. La fiche ne calcule pas de score ; elle écarte les scénarios sous un minimum de travaux retenu par convention.' }, label_hqe: { type: 'string', enum: F_LAB.label_hqe[1], description: 'Objectif : niveau HQE Bâtiment Durable visé (même principe).' }, label_wiredscore: { type: 'string', enum: F_LAB.label_wiredscore[1], description: 'Objectif : niveau WiredScore visé (même principe).' },
-    conformite_erp_eur_m2: { type: 'number', description: 'Forfait de mise en conformité ERP, en euros HT par m² de commerce (150 proposés par la fiche, sans source).' } }, required: ['adresse'] } },
+    conformite_erp_eur_m2: { type: 'number', description: 'Forfait de mise en conformité ERP, en euros HT par m² de commerce (150 proposés par la fiche, sans source).' } };
+Object.assign(F_PROPS, F_PLUS);
+const TOOLS = [
+  { name: 'immeuble_paris', title: 'Immeuble (Paris et Grand Paris)', annotations: RO, description: 'Indicateurs d\'un immeuble de Paris ou de la Métropole du Grand Paris (130 communes) à partir de son adresse, à l\'échelle de la parcelle cadastrale (tous les bâtiments de la parcelle, bilan des surfaces) et du bâtiment situé à l\'adresse : année, hauteur, niveaux, surface de plancher estimée, usages, DPE, patrimoine, PLU, permis, occupants, propriétaires personnes morales, suspicion de vacance, métro et RER à pied. Avec les sources.', inputSchema: { type: 'object', properties: { adresse: { type: 'string', description: 'Adresse à Paris ou dans le Grand Paris, avec la commune hors Paris, ex. 40 rue Laffitte ou 24 rue de Paris, Montreuil' } }, required: ['adresse'] } },
+  { name: 'immeubles_paris', title: 'Liste d\'immeubles (Paris et Grand Paris)', annotations: RO, description: 'Mêmes indicateurs pour une liste d\'adresses à Paris et dans le Grand Paris, mêlées (10 au plus par appel), sans distances à pied.', inputSchema: { type: 'object', properties: { adresses: { type: 'array', items: { type: 'string' } } }, required: ['adresses'] } },
+  { name: 'voie_paris_graphie', title: 'Voie (Paris et Grand Paris)', annotations: RO, description: 'Tous les bâtiments d\'une voie de Paris ou d\'une commune de la Métropole du Grand Paris : numéros, indicateurs de chaque bâtiment (colonnes dans « champs ») et parcelles. Hors de Paris, donner la commune.', inputSchema: { type: 'object', properties: { voie: { type: 'string', description: 'Nom de la voie, par exemple « rue Laffitte ».' }, commune: { type: 'string', description: 'Commune, obligatoire hors de Paris.' } }, required: ['voie'] } },
+  { name: 'recherche_paris_graphie', title: 'Recherche d\'immeubles par critères', annotations: RO, description: 'Liste les bâtiments d\'un arrondissement de Paris ou d\'une commune de la Métropole du Grand Paris qui répondent à des critères : année de construction, hauteur, niveaux, emprise, surface de plancher estimée, étiquette DPE, suspicion de vacance des bureaux, usage, typologie, type de propriétaire, zone du PLU, protection patrimoniale. Renvoie le nombre de résultats et les premiers, triés. Le détail d\'un immeuble s\'obtient ensuite avec immeuble_paris.', inputSchema: { type: 'object', properties: RC_ARGS, required: ['commune'] } },
+  { name: 'fiche_paris_graphie', title: 'Fiche d\'immeuble pré-remplie', annotations: RO, description: 'Fabrique le lien vers la fiche complète d\'un immeuble (tableau de bord de la décision, bilan de l\'opération, chiffrage des travaux, planning, dégagements, estimation thermique), déjà réglée sur un scénario de travaux, un programme et des hypothèses financières. Ne renvoie pas de résultat chiffré : les calculs se font dans le navigateur à l\'ouverture du lien. Les indicateurs de l\'immeuble s\'obtiennent avec immeuble_paris.', inputSchema: { type: 'object', properties: F_PROPS, required: ['adresse'] } },
+  { name: 'bilan_paris_graphie', title: 'Bilan d\'opération et solveur', annotations: RO, description: 'Calcule, pour un immeuble de Paris ou du Grand Paris, le bilan de chaque scénario (rafraîchir, réhabiliter lourdement, démolir et reconstruire, avec ou sans conversion en logements ou en bureaux) : coût de l\'opération, couches échues à remplacer, rendement net, taux de rendement interne, retour de la mise, loyer d\'équilibre, carbone de la structure refaite, déperditions, durée de l\'opération, alertes réglementaires. Le solveur désigne le plus rentable, le plus rapide à être rentable et le moins cher, et conseille un chemin. Mêmes calculs que la fiche en ligne, dont le lien est joint. Le prix d\'achat (« prix_achat_m2 ») doit être fourni : aucun n\'est proposé.', inputSchema: { type: 'object', properties: F_PROPS, required: ['adresse'] } },
   { name: 'sources_paris_graphie', title: 'Sources de Paris-graphie', annotations: RO, description: 'Liste des sources de données, producteur de chaque indicateur et dates d\'extraction.', inputSchema: { type: 'object', properties: {} } }
 ];
 async function mcp(req, host) {
@@ -410,7 +477,7 @@ async function mcp(req, host) {
   const one = async r => {
     if (!r || r.id === undefined) return null;   // notification
     const ok = result => ({ jsonrpc: '2.0', id: r.id, result });
-    if (r.method === 'initialize') return ok({ protocolVersion: VERSIONS.includes(r.params && r.params.protocolVersion) ? r.params.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'paris-graphie', title: 'Paris-graphie (Bouchaud Architectes)', version: '1.3' }, instructions: 'Paris-graphie, outil de Bouchaud Architectes : données ouvertes sur les immeubles de Paris et de la Métropole du Grand Paris (130 communes). Toujours citer les sources renvoyées. Contact : h.bokobza@bouchaudarchitectes.com' });
+    if (r.method === 'initialize') return ok({ protocolVersion: VERSIONS.includes(r.params && r.params.protocolVersion) ? r.params.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'paris-graphie', title: 'Paris-graphie (Bouchaud Architectes)', version: '1.5' }, instructions: 'Paris-graphie, outil de Bouchaud Architectes : données ouvertes sur les immeubles de Paris et de la Métropole du Grand Paris (130 communes). Toujours citer les sources renvoyées. Contact : h.bokobza@bouchaudarchitectes.com' });
     if (r.method === 'ping') return ok({});
     if (r.method === 'resources/list') return ok({ resources: [] });
     if (r.method === 'resources/templates/list') return ok({ resourceTemplates: [] });
@@ -439,6 +506,10 @@ async function mcp(req, host) {
           if (typeof a.adresse !== 'string' || !a.adresse.trim()) return refus('Argument « adresse » manquant : une adresse en texte, par exemple « 40 rue Laffitte ».');
           res = await ficheLien(a, host);
           if (res.statut === 'arguments invalides') return refus(JSON.stringify(res));
+        } else if (P.name === 'bilan_paris_graphie') {
+          if (typeof a.adresse !== 'string' || !a.adresse.trim()) return refus('Argument « adresse » manquant : une adresse en texte, par exemple « 40 rue Laffitte ».');
+          res = await bilan(a, host);
+          if (res.statut === 'arguments invalides') return refus(JSON.stringify(res));
         } else if (P.name === 'sources_paris_graphie') res = await site('api/sources.json');
         else return { jsonrpc: '2.0', id: r.id, error: { code: -32602, message: 'outil inconnu' } };
       } catch (e) { return refus('Erreur : ' + String(e && e.message || e)); }
@@ -456,7 +527,7 @@ async function mcp(req, host) {
 async function voie(n, cm = '') {
   const G = await gp(), gc = cm && !/^paris\b/i.test(cm) ? await geocode(n + ', ' + cm) : null;
   const cartes = !cm || /^paris\b/i.test(cm) ? ['75'] : gc && gc.carte && gc.carte !== '75' ? [gc.carte] : Object.keys(G.cartes).filter(c => c !== '75');
-  for (const c of cartes) { const V = await voieData(n, c, cm); if (V) return V; }
+  for (const c of cartes) { const V = await voieData(n, c, cm); if (V) { const { calculs, ...R } = V; return R; } }          // « calculs » ne sert qu'à l'outil de bilan
   return null;
 }
 async function route(req, u, host, p) {
@@ -469,6 +540,8 @@ async function route(req, u, host, p) {
     const V = await voie(n, cm); return V ? J(V) : J({ erreur: 'voie introuvable' }, 404);
   }
   if (p === '/recherche') { const o = await recherche(Object.fromEntries(u.searchParams), host); return J(o, o.statut === 'ok' ? 200 : o.statut === 'commune inconnue' ? 404 : /indisponibles/.test(o.statut) ? 503 : 400, o.statut === 'ok'); }
+  if (p === '/bilan') { const a = Object.fromEntries(u.searchParams); a.adresse = a.adresse || a.q; if (!a.adresse) return J({ erreur: 'paramètre adresse manquant' }, 400);
+    const o = await bilan(a, host); return J(o, /^ok/.test(o.statut) ? 200 : o.statut === 'arguments invalides' ? 400 : o.statut === 'calcul indisponible' ? 503 : 404, false); }
   if (p === '/openapi.json') return J(OPENAPI(host));
   return J({ erreur: 'point d\'accès inconnu', aide: 'https://' + host + '/' }, 404);
 }

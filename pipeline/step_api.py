@@ -51,6 +51,7 @@ def run(site, base='https://paris-graphie.bouchaudarchitectes.com/'):
                 if com: D['commune'] = com
                 D.update({'carte': base, 'sources': base + 'api/sources.json', 'licence': 'données ouvertes (ODbL ou Licence Ouverte selon le producteur), voir sources', 'numeros': v['numeros'], 'champs': K, 'batiments': bat})
                 if v.get('parcelles'): D['parcelles'] = v['parcelles']      # parcelle -> ses bâtiments (l'API répond à la parcelle)
+                if v.get('calculs'): D['calculs'] = v['calculs']            # valeurs de départ des calculs de la fiche (connecteur : outil de bilan)
                 json.dump(D,
                           open(os.path.join(d, sg + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
                 idx.append([v['voie'], sg] + ([com] if com else []))
@@ -130,7 +131,7 @@ def lots(site, taille=500000):
     out, n = [], 0
     def ecrire(nom, P):
         D = dict(P[0][1], voies={})
-        for k in ('voie', 'numeros', 'champs', 'batiments', 'parcelles'): D.pop(k, None)
+        for k in ('voie', 'numeros', 'champs', 'batiments', 'parcelles', 'calculs'): D.pop(k, None)
         for sg, V in P:
             for k in ('commune', 'carte', 'sources', 'licence'): V.pop(k, None)
             D['voies'][sg] = V

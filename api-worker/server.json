@@ -3,7 +3,7 @@
   "name": "io.github.hubbokobza-lab/paris-graphie",
   "title": "Paris-graphie (Bouchaud Architectes)",
   "description": "Immeubles de Paris et du Grand Paris en données ouvertes : âge, hauteur, DPE, PLU, parcelle.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "websiteUrl": "https://paris-graphie.bouchaudarchitectes.com/",
   "repository": {
     "url": "https://github.com/hubbokobza-lab/paris-graphie",

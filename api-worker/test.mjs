@@ -1,14 +1,15 @@
 // Tests du worker, sans réseau : node api-worker/test.mjs (lancé par le robot avant chaque déploiement).
 // Les fonctions internes sont lues en ajoutant une ligne d'export à une copie du fichier.
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 
 const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'worker.js'), 'utf8');
-const f = join(mkdtempSync(join(tmpdir(), 'pg-')), 'w.mjs');
-writeFileSync(f, src + '\nexport { classer, valeurs, parcelle, OPENAPI, TOOLS, recherche, ficheV, ficheHash, F_PRE, F_SO, F_ENV, F_FV, F_NUM, F_LAB };\n');
+const ICI = dirname(fileURLToPath(import.meta.url)), f = join(mkdtempSync(join(tmpdir(), 'pg-')), 'w.mjs');
+copyFileSync(join(ICI, 'fiche-calc.js'), join(dirname(f), 'fiche-calc.js'));
+writeFileSync(f, src + '\nexport { classer, valeurs, parcelle, OPENAPI, TOOLS, recherche, ficheV, ficheHash, F_PRE, F_SO, F_ENV, F_FV, F_NUM, F_LAB, F_PRI, bilanCalc, ficheP };\n');
 const W = await import(pathToFileURL(f).href);
 const feat = (street, city, citycode, postcode, score = .7, type = 'housenumber') => ({ properties: { street, city, citycode, postcode, score, type, label: street + ' ' + city } });
 
@@ -32,7 +33,7 @@ const feat = (street, city, citycode, postcode, score = .7, type = 'housenumber'
   assert.equal(W.parcelle({ champs: ['Niveaux'], batiments: { 1: [3] } }, '1'), null); }
 // 5. description OpenAPI et outils MCP cohérents
 { const O = W.OPENAPI('x.test'); assert.equal(O.openapi, '3.1.0'); for (const p of ['/adresse', '/adresses', '/voie', '/recherche', '/sources']) assert.ok(O.paths[p], p);
-  assert.deepEqual(W.TOOLS.map(t => t.name), ['immeuble_paris', 'immeubles_paris', 'voie_paris_graphie', 'recherche_paris_graphie', 'fiche_paris_graphie', 'sources_paris_graphie']);
+  assert.deepEqual(W.TOOLS.map(t => t.name), ['immeuble_paris', 'immeubles_paris', 'voie_paris_graphie', 'recherche_paris_graphie', 'fiche_paris_graphie', 'bilan_paris_graphie', 'sources_paris_graphie']);
   for (const t of W.TOOLS) assert.equal(t.inputSchema.type, 'object'); }
 // 6. recherche par critères (fichiers du site simulés)
 { const T = { zone: 'Paris 9e', champs: ['batiment', 'adresse', 'parcelle', 'annee', 'hauteur_max_m', 'niveaux', 'emprise_m2', 'surface_min_m2', 'surface_max_m2', 'dpe', 'vacance', 'lon', 'lat', 'usage', 'typologie', 'protection', 'proprietaire', 'zone_plu'],
@@ -61,7 +62,7 @@ const feat = (street, city, citycode, postcode, score = .7, type = 'housenumber'
   const KV = new Function('KU', 'KS', 'KC', 'return ' + /var KV=(new RegExp\([\s\S]*?\$'\)),/.exec(fiche)[1])(KU, KS, KC);
   const tout = W.ficheV({ travaux: 'rehabiliter', enveloppe: 'fenetres_toiture', programme_actuel: 'logements', programme_futur: 'bureaux', programme_rez_de_chaussee: 'commerce', surface_m2: 1200, prix_achat_m2: 9000, loyer_m2_mois: 40, hausse_loyer_pct: 15, annee_construction: 1900, niveaux: 6, budget_max_eur: 3e6, carbone_max_t: 200, deperditions_max_kwh_m2: 80, retour_max_ans: 25, conformite_erp_eur_m2: 200 });
   assert.ok(tout.V); for (const k of Object.keys(tout.V)) assert.ok(KV.test(k), 'clé refusée par la fiche : ' + k);
-  assert.equal(Object.values(W.F_NUM).length, 10);
+  assert.equal(Object.values(W.F_NUM).length, 21); for (const x of Object.values(W.F_NUM)) assert.ok(KV.test(x[0]), 'clé refusée par la fiche : ' + x[0]); assert.ok(KV.test('sk_pri'));
   assert.deepEqual([tout.V.tv_mur, tout.V.tv_pi, tout.V.tv_pc, tout.V.tv_hui, tout.V.tv_clo, tout.V.pg_act, tout.V.pg_et, tout.V.pg_rdc, tout.V.sk_h_rehab, tout.V.tv_erp], [20, 0, 100, 100, 100, 'log', 'bur', 'com', 15, 200]);
   const demo = W.ficheV({ travaux: 'demolir_reconstruire', enveloppe: 'entretien' }).V; assert.deepEqual([demo.tv_pi, demo.tv_pc, demo.tv_hui], [100, 100, 100]);          // enveloppe complète imposée
   const reno = W.ficheV({ travaux: 'rafraichir' }).V; assert.deepEqual([reno.tv_pi, reno.tv_pc, reno.tv_hui, reno.tv_clo], [0, 0, 50, 50]);
@@ -73,4 +74,32 @@ const feat = (street, city, citycode, postcode, score = .7, type = 'housenumber'
   const lb = W.ficheV({ label_breeam: 'Very Good', label_hqe: 'excellent', label_wiredscore: 'platinum' }).V; assert.deepEqual([lb.ob_l_bre, lb.ob_l_hqe, lb.ob_l_wir], [3, 3, 4]); for (const k of Object.keys(lb)) assert.ok(KV.test(k), k); assert.ok(W.ficheV({ label_breeam: 'or' }).erreurs);
   assert.ok(W.TOOLS.some(t => t.name === 'fiche_paris_graphie')); }
 
-console.log('worker : 7 groupes de tests passés');
+// 8. bilan calculé : le module fabriqué est à jour avec la fiche, et rend les chiffres de la fiche
+{ const { fabrique } = await import(pathToFileURL(join(ICI, 'build-calc.mjs')).href);
+  assert.equal(readFileSync(join(ICI, 'fiche-calc.js'), 'utf8'), fabrique(), 'api-worker/fiche-calc.js n\'est plus à jour avec static/fiche.html : relancer node api-worker/build-calc.mjs');
+  const { creer } = await import(pathToFileURL(join(dirname(f), 'fiche-calc.js')).href);
+  // immeuble d'essai : 300 m² d'emprise, 6 niveaux, 1900, 14 logements ; loyers de référence simulés (28 €/m²)
+  const st = { per: 80, lib: 50, emp: 300, pl: 1800, h: 18, hmax: 21, ep: 7.5, epr: 10, hb: 21, lon: 30, ori: [15, 10, 15, 0], gsm: 1100 };
+  const A = { carte: 'https://x.test/?b=2.370000,48.850000', adresse: '5 rue d\'Essai', commune: 'Paris' }, C = { p: { sdp: 1260, sdp0: 1080, sdp1: 1440, nb: 1, nlog: 14, struct: st }, b: [2.37, 48.85, 1900, 6, 1, 'Résidentiel', 'Paris 11e'], gpx: false };
+  const lit = u => Promise.resolve({ ok: true, json: () => Promise.resolve({ results: /select=annee/.test(u) ? [{ annee: 2026 }] : ['Avant 1946', '1946-1970', '1971-1990', 'Apres 1990'].flatMap(ep => [1, 2, 3, 4].flatMap(pi => ['meublé', 'non meublé'].map(m => ({ nom_quartier: 'Essai', piece: pi, epoque: ep, meuble_txt: m, ref: 28, max: 33.6, min: 19.6 })))) }) });
+  // l'ouverture sans affichage rend ce que rend la fiche entière, avec et sans réglages
+  const cle = S => JSON.stringify(S.E.R.map(r => [r.sc, r.pg, r.th, Math.round(r.op), r.ti, r.ret, r.co2, r.ene, r.rn]));
+  for (const h of ['', W.ficheHash({ pm2: 9000, sk_h_rehab: 40, taux: 4, dur: 20, app: 6e6 })]) { const a = creer(), b = creer(); await a.ouvre(W.ficheP(A, C), h, lit); await b.ouvreComplet(W.ficheP(A, C), h, lit); assert.equal(cle(a.solveur()), cle(b.solveur())); }
+  // sans prix d'achat : coûts seulement, aucun prix proposé (jamais de donnée de vente)
+  const R0 = await W.bilanCalc(W.ficheP(A, C), {}, lit); assert.equal(R0.statut, 'ok'); assert.equal(R0.hypotheses.prix_achat_m2.valeur, undefined); assert.equal(R0.solveur.plus_rentable, undefined);
+  assert.equal(R0.solveur.moins_cher.cout_operation_eur, 2519000); assert.equal(R0.solveur.moins_cher.dont_couches_echues_a_remplacer_eur, 1372000); assert.deepEqual(R0.solveur.moins_cher.non_calcule_il_manque, ['le prix d\'achat au m²']);
+  assert.ok(!/dvf|mutation/i.test(JSON.stringify(R0)));
+  // avec un prix d'achat : chiffres relevés sur la fiche à l'écran pour le même immeuble
+  const R1 = await W.bilanCalc(W.ficheP(A, C), W.ficheV({ prix_achat_m2: 10500 }).V, lit); assert.equal(R1.scenarios.length, 14); assert.equal(R1.hypotheses.loyer_m2_mois.valeur, 28);
+  assert.deepEqual([R1.reglage.resultat.cout_operation_eur, R1.reglage.resultat.tri_pct, R1.reglage.resultat.rendement_net_pct], [2519000, 1.7, 1.9]);
+  assert.deepEqual([R1.solveur.plus_rentable.programme, R1.solveur.plus_rentable.tri_pct, R1.solveur.plus_rentable.loyer_retenu_m2_mois], ['Conversion en bureaux, entretien seul', 2.9, 42]);
+  assert.equal(R1.solveur.conseil.travaux, 'rafraichir'); assert.equal(R1.solveur.plus_rentable.loyers_d_equilibre[0].loyer_m2_mois, 50.8);
+  // emprunt, hausse de loyer et priorité passent par les mêmes clés que la fiche
+  const v2 = W.ficheV({ prix_achat_m2: 10500, hausse_loyer_rehabiliter_pct: 60, taux_emprunt_pct: 4, duree_emprunt_ans: 20, apport_eur: 6e6, duree_detention_ans: 15, priorite: 'rentabilite' }).V;
+  assert.deepEqual(v2, { pm2: 10500, sk_h_rehab: 60, taux: 4, dur: 20, app: 6e6, tv_hz: 15, sk_pri: 1 });
+  const R2 = await W.bilanCalc(W.ficheP(A, C), v2, lit); assert.equal(R2.solveur.priorite, 'rentabilite'); assert.equal(R2.reglage.resultat.duree_de_detention_ans, 15); assert.ok(R2.reglage.resultat.emprunt_eur > 0 && R2.reglage.resultat.tri_sans_emprunt_pct != null);
+  assert.ok(W.ficheV({ priorite: 'vitesse' }).erreurs); assert.ok(W.ficheV({ taux_emprunt_pct: 80 }).erreurs);
+  // hors Paris, ou loyers de référence injoignables : le calcul rend les coûts et dit ce qui manque
+  const R3 = await W.bilanCalc(W.ficheP(A, C), { pm2: 10500 }, () => Promise.reject(new Error('hors ligne'))); assert.equal(R3.statut, 'ok'); assert.equal(R3.hypotheses.loyer_m2_mois.valeur, undefined); assert.ok(R3.reglage.resultat.non_calcule_il_manque.includes('le loyer')); }
+
+console.log('worker : 8 groupes de tests passés');
