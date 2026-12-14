@@ -483,7 +483,7 @@ function origine(c){var k=P.calc;
   var pb=pgBur();if(pb>0&&S*pb<100)return {d:0,e:'est',o:'Bureaux estimés à '+nf0.format(S*pb)+' m², sous le seuil de 100 m² : taxe comptée pour 0 (BOFiP, BOI-IF-AUT-50-10). Le seuil s\'apprécie par propriétaire et par ensemble de locaux : à vérifier.'};return {d:Math.round(S*pb*z.t),e:'est',o:'Surface louable × '+nf0.format(pb*100)+' % de bureaux × '+nf2.format(z.t)+' €/m² : tarif '+TSB_AN+' des bureaux, tarif normal, '+z.z+' (BOFiP, BOI-IF-AUT-50-20). Estimation : elle ne porte que sur la part de bureaux du programme. Due à partir de 100 m² de bureaux pour un même propriétaire ; commerces, stockage et stationnement ont d\'autres tarifs et d\'autres seuils.'};}
  if(c.dyn==='surf'){var nv=aMoi('niv')&&k.nb===1&&k.niv>0&&+V.niv>0?+V.niv:0,d=nv?Math.round(k.sdp*nv/k.niv):k.sdp;
   return {d:d||null,e:d?'est':'vide',o:d?'Surface de plancher estimée, milieu de la fourchette '+nf0.format(Math.round(k.sdp0/10)*10)+' à '+nf0.format(Math.round(k.sdp1/10)*10)+' m² (emprise × niveaux, moins 20 à 40 %'+(k.nb>1?', somme des '+k.nb+' bâtiments de la parcelle':'')+')'+(nv?', recalculée pour '+nv+' niveaux':'')+'. Elle dépasse la surface louable : à corriger.':'Surface inconnue : à saisir.'};}
- if(c.dyn==='loy'){var G=prog();return G?loyProg(G):loyLog();}
+ if(c.dyn==='loy'){var G=prog(),a0=pgAct();if(!G&&a0&&a0!=='log'){G={p:{}};G.p[a0]=1;}return G?loyProg(G):loyLog();}
  return {d:c.d,e:c.e,o:c.o};}
 function val(id){var c=ch(id);return aMoi(id)?V[id]:origine(c).d;}
 var num=function(id){var v=val(id);return v==null||v===''||isNaN(+v)?null:+v;};
@@ -823,7 +823,7 @@ function tvCou(S,SU,an,rs,g){var X=$('tvco');if(!X)return;var Y0=new Date().getF
  $('tvcf').innerHTML=(CV?'<tr><td colspan="8" class="k">Conversion d\'usage : '+CV+' % de la surface change d\'usage. Sur cette part au moins, cloisons, plomberie et sanitaires, électricité, chauffage, sols et finitions sont comptés refaits, quel que soit le scénario (convention de l\'outil).</td></tr>':'')+(eS>0?'<tr><td colspan="4">Mise en conformité ERP du commerce (accessibilité, sécurité incendie) · '+nf0.format(eS)+' m² × '+nf0.format(eU)+' € HT'+(rs<50?'':' : non comptée, la reconstruction la comprend')+'</td><td class="n">'+(erp?k1(erp):'–')+'</td><td colspan="3" class="k">ordre de grandeur posé par l\'outil, sans source : à remplacer</td></tr>':'')+'<tr><td colspan="4"><b>Travaux</b>'+(SU?' · '+nf0.format(tot/SU)+' € HT par m²':'')+'</td><td class="n"><b>'+k1(tot)+'</b></td><td colspan="3"></td></tr><tr><td colspan="4">Honoraires de maîtrise d\'œuvre, '+nf1.format(moe)+' %</td><td class="n">'+k1(hm)+'</td><td colspan="3"></td></tr><tr><td colspan="4">Frais annexes et aléas, '+nf1.format(ale)+' %</td><td class="n">'+k1(fa)+'</td><td colspan="3"></td></tr><tr><td colspan="4"><b>Coût de l\'opération</b>'+(SU?' · '+nf0.format(op/SU)+' € HT par m²':'')+'</td><td class="n"><b>'+k1(op)+'</b></td><td colspan="3"></td></tr>';
  var tu=function(a,l,s,neg){return '<div><b'+(neg?' class="neg"':'')+(String(a).length>11?' style="font-size:19px;line-height:1.25"':'')+'>'+a+'</b><span>'+l+'</span><em>'+s+'</em></div>';},h=tu(k1(op),'Coût de l\'opération, HT','travaux '+k1(tot)+', honoraires '+k1(hm)+', frais et aléas '+k1(fa))
   +(retard>0?tu(k1(retard),'Retard d\'entretien non traité','couches échues que le scénario ne refait pas : à prévoir dès maintenant',true):'')+tu(k1(prov)+' / an','Provision de renouvellement','moyenne des renouvellements sur '+Hz+' ans'+(SU?', soit '+nf1.format(prov/SU)+' € par m² et par an':''));
- var r=calcule();if(r&&r.man)h+=tu('–','Rendement net, couches comprises','le calculateur de rendement attend '+r.man.join(', '));if(r&&!r.man){var n2=(r.R[0].plein-r.R[0].chg-prov)/(r.P+r.F+op);h+=tu(pct(r.net)+' → '+pct(n2),'Rendement net, couches comprises',r.Tb?'le calculateur de rendement, coût de l\'opération compris, puis avec la provision annuelle de renouvellement':'le calculateur de rendement avec les travaux saisis, puis avec ce coût d\'opération et la provision annuelle',n2<0);}
+ var bx0=BILX;BILX={bm:bx0?bx0.bm:0,MG:bx0?bx0.MG:{},ev:[],Hz:Hz,op:op+retard};var r=calcule();BILX=bx0;if(r&&r.man)h+=tu('–','Rendement net, couches comprises','le calculateur de rendement attend '+r.man.join(', '));if(r&&!r.man){var n2=(r.R[0].plein-r.R[0].chg-prov)/(r.P+r.F+op);h+=tu(pct(r.net)+' → '+pct(n2),'Rendement net, couches comprises',r.Tb?'le calculateur de rendement, coût de l\'opération compris, puis avec la provision annuelle de renouvellement':'le calculateur de rendement avec les travaux saisis, puis avec ce coût d\'opération et la provision annuelle',n2<0);}
  $('tvcr').innerHTML=h;
  /* anneau : répartition du coût de l'opération */
  var seg=Object.keys(grp).filter(function(k){return grp[k]>0;}).map(function(k){return [k,grp[k]];});if(hm>0)seg.push(['Honoraires de maîtrise d\'œuvre',hm]);if(fa>0)seg.push(['Frais annexes et aléas',fa]);
@@ -1397,14 +1397,14 @@ function lhA(){var s=skSc(),h=s?V['sk_h_'+s]:0;return h>0?Math.min(300,+h):0;}
 function skTh(){for(var i=0;i<SKT.length;i++){var t=SKT[i][3];if(skG('pi')===t.pi&&skG('pc')===t.pc&&skG('hui')===t.hui)return SKT[i][0];}return '';}
 /* applique à la fiche un scénario de travaux, un programme et un niveau d'enveloppe (chacun facultatif) ; faux si l'utilisateur annule */
 function skApp(sc,pg,th){if(sc&&!th&&sc!=='demo'){var t0=skTh();if(t0)th=t0;}if(th&&(sc||skSc())==='demo')th='e2';if(sc&&!skSc()&&!confirm('Vos réglages de travaux personnalisés seront remplacés par ceux du scénario « '+TV_SCN[sc][0]+' ». Continuer ?'))return false;if(!pgApp(pg))return false;
- if(sc){var p=TV_PRE[sc];['fon','mur','pla','toi','fac','pi','pc','pa'].forEach(function(k){V['tv_'+k]=p[k];});TV_SO.forEach(function(x){V['tv_'+x[0]]=p.so;});delete V.tv_facs;}
+ if(sc){if(sc!==skSc())delete V.tv_bm;var p=TV_PRE[sc];['fon','mur','pla','toi','fac','pi','pc','pa'].forEach(function(k){V['tv_'+k]=p[k];});TV_SO.forEach(function(x){V['tv_'+x[0]]=p.so;});delete V.tv_facs;}
  if(th&&SKTN[th]){var t=SKTN[th][3];V.tv_pi=t.pi;V.tv_pc=t.pc;V.tv_hui=t.hui;}return true;}
 
 /* programme courant vu par le tableau de bord : usage d'origine, conversion simple (tout en logements ou en bureaux) ou programme réglé à la main */
 function pgCle(){var G=prog();if(!G||G.seul)return 'act';var a=pgAct(),e=V.pg_et;return !V.pg_av&&(!V.pg_rdc||V.pg_rdc==='=')&&!Object.keys(V).some(function(k){return /^pg_[pl]_/.test(k);})&&(e==='log'||e==='bur')&&e!==a?e:'prog';}
 function pgApp(pg){if(!pg||pg==='prog'||pg===pgCle())return true;
  if(pgCle()==='prog'&&!confirm('Le programme réglé dans la fiche sera effacé et remplacé par « '+(pg==='act'?'programme actuel':'conversion en '+PGN[pg].toLowerCase())+' ». Continuer ?'))return false;
- Object.keys(V).forEach(function(k){if(k.indexOf('pg_')===0&&k!=='pg_act')delete V[k];});if(pg!=='act'){V.pg_et=pg;delete V.loy;}return true;}
+ Object.keys(V).forEach(function(k){if(k.indexOf('pg_')===0&&k!=='pg_act')delete V[k];});delete V.loy;if(pg!=='act')V.pg_et=pg;return true;}
 function majTdb(){clearTimeout(TDBT);TDBT=setTimeout(rendTdb,250);}
 function tdbEval(){var V0=V,sc0=skSc(),GP=prog(),act=pgAct(),ck=pgCle(),clr=function(v){Object.keys(v).forEach(function(k){if(k.indexOf('pg_')===0&&k!=='pg_act')delete v[k];});},PR=[{k:'act',l:'Programme actuel'+(act?' ('+PGN[act].toLowerCase()+')':''),f:function(v){clr(v);if(ck!=='act')delete v.loy;}}],R=[];
  ['log','bur'].forEach(function(u){if(u!==act)PR.push({k:u,l:'Conversion en '+PGN[u].toLowerCase(),f:function(v){clr(v);v.pg_et=u;if(ck!==u)delete v.loy;}});});
@@ -1424,9 +1424,9 @@ var LAB=[['bre','BREEAM',[['Pass','score d\'au moins 30 %'],['Good','45 %'],['Ve
 function labVise(L){var i=Math.round(+V['ob_l_'+L[0]]);return i>=1&&i<=L[2].length?i:0;}
 function labMin(L){var i=labVise(L);if(!i)return null;var m=V['ob_m_'+L[0]],mx=L[4]==='env'?2:1;return m!=null&&m>=0&&m<=mx?Math.round(m):L[3][i-1];}
 /* raison d'écarter le scénario (travaux sc, enveloppe th) pour le label L ; '' s'il passe */
-function labKo(L,sc,th){var m=labMin(L);if(!m)return '';var nm=L[1]+' '+L[2][labVise(L)-1][0];
+function labKo(L,sc,th,cv){var m=labMin(L);if(!m)return '';var nm=L[1]+' '+L[2][labVise(L)-1][0];
  if(L[4]==='env')return LAB_E.indexOf(th)<m?nm+' : enveloppe sous le minimum retenu (« '+SKTN[LAB_E[m]][1].toLowerCase()+' »)':'';
- return sc==='reno'?nm+' : réseaux repris à moitié seulement, pour des réseaux entièrement refaits retenus':'';}
+ return sc==='reno'&&!(cv>=1)?nm+' : réseaux repris à moitié seulement, pour des réseaux entièrement refaits retenus':'';}
 function rendTdb(){var X=$('tdbx');if(!X||!P)return;var S=P.calc&&P.calc.struct;if(!(S&&S.per&&S.emp)){X.innerHTML='<p class="manque">Le tableau de bord suit le dossier travaux, qui n\'est pas disponible pour cet immeuble (contour du bâtiment inconnu).</p>';return;}
  var E=tdbEval(),k1=function(x){return eur(Math.round(x/1000)*1000);},ob=function(k){var x=V[k];return x!=null&&x>=0?+x:null;},cible=function(id){var x=V['sk_'+id];return x!=null&&!isNaN(x)?+x:SKS.filter(function(z){return z[0]===id;})[0][4];};
  /* métriques et alertes de chaque scénario */
@@ -1445,14 +1445,14 @@ function rendTdb(){var X=$('tdbx');if(!X||!P)return;var S=P.calc&&P.calc.struct;
    if(ob('ob_co2')!=null&&r.co2!=null&&r.co2>ob('ob_co2'))f.push('carbone de '+nf0.format(r.co2)+' t pour '+nf0.format(ob('ob_co2'))+' t visées');
    if(ob('ob_ene')!=null&&r.ene!=null&&r.ene>ob('ob_ene'))f.push('déperditions de '+nf0.format(r.ene)+' kWh/m² pour '+nf0.format(ob('ob_ene'))+' visés');
    if(ob('ob_ret')!=null){if(r.ret==null)u.push('retour non calculé');else if(!r.ret||r.ret>ob('ob_ret'))f.push(r.ret?'retour en '+r.ret+' ans pour '+ob('ob_ret')+' visés':'mise non remboursée par les loyers sur '+r.N+' ans');}
-   LAB.forEach(function(L){var z=labKo(L,r.sc,r.th);if(z)f.push(z);});
+   LAB.forEach(function(L){var z=labKo(L,r.sc,r.th,r.cvp);if(z)f.push(z);});
    PA.push({st:st,r:r,f:f,u:u,s:f.length?(f.length>1?'ko':'un'):(u.length?'nc':'ok'),cur:E.cur===r.sc+':'+r.pg+':'+r.th});});});
  var ST={ok:'objectifs atteints',nc:'non calculé',un:'un objectif manqué',ko:'objectifs non atteints'},rang={ok:0,nc:1,un:2,ko:3};
  /* diagramme en lignes fines : un scénario = une ligne qui traverse un nœud par colonne (stratégie, travaux, programme, puis un nœud par objectif) ;
     à gauche, les données du site, du bâtiment et les hypothèses financières, reliées en pointillé aux choix sur lesquels elles pèsent.
     Les contraintes sont des faits lus dans la fiche : aucune règle n'est appliquée ici, le nœud renvoie à la section qui la détaille. */
  var OBJ=[['tri','TRI','Taux de rendement interne visé par la stratégie','sk_c']].concat([['ob_bud','Budget','Coût de l\'opération au plus','ob_bud'],['ob_co2','CO₂','Carbone de la structure refaite au plus','ob_co2'],['ob_ene','kWh','Déperditions au plus','ob_ene'],['ob_ret','Retour','Retour de la mise au plus','ob_ret']].filter(function(x){return ob(x[0])!=null;})).concat(LAB.filter(labVise).map(function(L){return ['ob_l_'+L[0],L[1].split(' ')[0],L[1]+' '+L[2][labVise(L)-1][0]+' visé','ob_l_'+L[0]];})),
-  os=function(pa,k){var r=pa.r;if(/^ob_l_/.test(k))return labKo(LAB.filter(function(x){return 'ob_l_'+x[0]===k;})[0],r.sc,r.th)?'ko':'ok';if(k==='tri')return r.ti==null?'nc':r.ti*100<cible(pa.st[0])?'ko':'ok';if(k==='ob_bud')return r.op==null?'nc':r.op>ob(k)?'ko':'ok';if(k==='ob_co2')return r.co2==null?'nc':r.co2>ob(k)?'ko':'ok';if(k==='ob_ene')return r.ene==null?'nc':r.ene>ob(k)?'ko':'ok';return r.ret==null?'nc':(!r.ret||r.ret>ob(k))?'ko':'ok';},
+  os=function(pa,k){var r=pa.r;if(/^ob_l_/.test(k))return labKo(LAB.filter(function(x){return 'ob_l_'+x[0]===k;})[0],r.sc,r.th,r.cvp)?'ko':'ok';if(k==='tri')return r.ti==null?'nc':r.ti*100<cible(pa.st[0])?'ko':'ok';if(k==='ob_bud')return r.op==null?'nc':r.op>ob(k)?'ko':'ok';if(k==='ob_co2')return r.co2==null?'nc':r.co2>ob(k)?'ko':'ok';if(k==='ob_ene')return r.ene==null?'nc':r.ene>ob(k)?'ko':'ok';return r.ret==null?'nc':(!r.ret||r.ret>ob(k))?'ko':'ok';},
   tr=function(t,n){t=String(t);return t.length>n?t.slice(0,n-1)+'…':t;};
  var r0=calcule(),S0=(P.calc&&P.calc.struct)||{},CN=[],cn=function(g,l,v,go,to,warn,tip){CN.push({g:g,l:l,v:v,go:go,to:to,warn:warn,tip:tip||''});},pk=E.PR.map(function(x){return x.k;}),conv=pk.filter(function(k){return k!=='act';}).map(function(k){return ['p',k];}),zz;
  if((zz=kv('Zone du PLU')))cn('Site','Zone du PLU',zz.v,'regl',[['t','demo']].concat(conv),0,'Le règlement de la zone est à lire avant de reconstruire ou de changer de destination.');
@@ -1525,7 +1525,7 @@ function rendTdb(){var X=$('tdbx');if(!X||!P)return;var S=P.calc&&P.calc.struct;
   if(!r){h+='<p class="imps">Réglage de travaux personnalisé : il ne correspond à aucun des scénarios du diagramme ; ses résultats se lisent dans les sections suivantes.</p>';return;}
   var f=cu[0].f,u=cu[0].u;
   h+='<div class="imps"><h3 style="margin-top:6px">Scénario retenu</h3><div class="tu">'+T(TV_SCN[r.sc][0],'Travaux',cu.map(function(p){return p.st[1];}).join(', '))+T(esc(r.pgl),'Programme futur','actuel : '+(pgAct()?PGN[pgAct()].toLowerCase():'mixte ou inconnu')+(r.cvp?' ; '+nf0.format(r.cvp*100)+' % changent d\'usage':''))+T(SKTN[r.th]?SKTN[r.th][1]:'–','Enveloppe')+T(r.op!=null?k1(r.op):'–','Coût de l\'opération, HT')
-   +T(r.rn!=null?pct(r.rn):'–','Rendement net')+T(r.ti!=null?pct(r.ti):'–','Taux de rendement interne','sans emprunt, sur '+r.N+' ans')+T(r.co2!=null?nf0.format(r.co2)+' t':'–','Carbone de la structure refaite')+T(r.ene!=null?nf0.format(r.ene)+' kWh/m²':'–','Déperditions après travaux')+'</div>'
+   +T(r.rn!=null?pct(r.rn):'–','Rendement net')+T(r.ti!=null?pct(r.ti):'–','Taux de rendement interne',(r.N?'sans emprunt, sur '+r.N+' ans':'non calculé : prix d\'achat, loyer ou surface à saisir'))+T(r.co2!=null?nf0.format(r.co2)+' t':'–','Carbone de la structure refaite')+T(r.ene!=null?nf0.format(r.ene)+' kWh/m²':'–','Déperditions après travaux')+'</div>'
    +'<p style="margin-top:10px"><b>Objectifs.</b> '+(f.length?'Manqué'+(f.length>1?'s':'')+' : '+esc(f.join(' ; '))+'.':u.length?'':'Tous atteints.')+(u.length?' Non calculé : '+esc(u.join(' ; '))+'.':'')+'</p>'
    +(r.al.length?'<p><b>Alertes réglementaires.</b> '+r.al.map(function(a){return '⚠ '+esc(a[0]);}).join(' · ')+'</p>':'')+'</div>';})();
  h+='<div class="sk">'+sv+'</div>';
@@ -1612,7 +1612,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  try{localStorage.removeItem(CLE);}catch(x){}V={};OPT={};if(PIAUTO)OPT.pi=PIAUTO;if(/^#h=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
  tout();var c=$('copie');if(c)c.textContent='Réglages effacés';});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pt]');if(b)plierTout(b.dataset.pt==='1');});
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tv]');if(!b||!P)return;var p=TV_PRE[b.dataset.tv];['fon','mur','pla','toi','fac','pi','pc','pa'].forEach(function(k){V['tv_'+k]=p[k];});TV_SO.forEach(function(x){V['tv_'+x[0]]=p.so;});delete V.tv_facs;CHG=true;garde();tout();});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tv]');if(!b||!P)return;var p=TV_PRE[b.dataset.tv];if(b.dataset.tv!==skSc())delete V.tv_bm;['fon','mur','pla','toi','fac','pi','pc','pa'].forEach(function(k){V['tv_'+k]=p[k];});TV_SO.forEach(function(x){V['tv_'+x[0]]=p.so;});delete V.tv_facs;CHG=true;garde();tout();});
 /* réglage en mots : un mot écrit la part refaite correspondante ; compteurs de planchers et de façades */
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tvw]');if(!b||!P)return;var a=b.dataset.tvw.split(':');V['tv_'+a[0]]=tvMv(a[0],a[1]);if(a[0]==='fac')delete V.tv_facs;CHG=true;garde();rendTrav();});
 document.addEventListener('change',function(e){var t=e.target;if(!P)return;
@@ -1625,7 +1625,7 @@ document.addEventListener('input',function(e){var t=e.target;if(P&&t.id&&t.id.in
  if(P&&t.id==='tv_hz2'){var z=+t.value;if(z>0)V.tv_hz=z;else delete V.tv_hz;CHG=true;garde();rendTrav();return;}if(P&&t.id&&t.id.indexOf('tvl_')===0){var w=t.value===''?null:+String(t.value).replace(',','.'),kx='tv_'+t.id.slice(4);if(w==null||isNaN(w))delete V[kx];else V[kx]=w;CHG=true;garde();rendTrav();return;}if(P&&t.id&&t.id.indexOf('tv_')===0){var kk=/^tv_k\d$/.test(t.id),ps=kk?t.selectionStart:0;var v=t.value===''?null:+String(t.value).replace(',','.');if(v==null||isNaN(v))delete V[t.id];else V[t.id]=v;CHG=true;garde();rendTrav();if(kk){var n=$(t.id);if(n){n.focus();}}return;}if(P&&t.closest&&t.closest('#saisie .ch,#esaisie .ch')&&t.type==='number'){lit(t);rendRes();rendEner();rendTrav();}});
 document.addEventListener('click',function(e){var t=e.target;if(!P)return;
  if(t.dataset&&t.dataset.raz){delete V[t.dataset.raz];garde();tout();}
- if(t.id==='raz'){V={};OPT={};if(PIAUTO)OPT.pi=PIAUTO;garde();tout();}
+ if(t.id==='raz'){if(Object.keys(V).length>3&&!confirm('Toutes vos saisies de la fiche seront effacées : rendement, travaux, programme, objectifs, planning, dégagements. Continuer ?'))return;V={};OPT={};if(PIAUTO)OPT.pi=PIAUTO;garde();tout();}
  if(t.id==='impb')window.print();
  if(t.id==='lourdb'||t.id==='lidb'){var lid=t.id==='lidb'||($('lidc')&&$('lidc').checked)?1:0;t.disabled=true;ACK=false;lourdMsg('Demande envoyée à la carte…');garde();
   /* la carte est restée ouverte sur cet immeuble : elle calcule et répond ; sinon on repasse par elle dans cet onglet */
