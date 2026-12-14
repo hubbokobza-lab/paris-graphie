@@ -11,6 +11,9 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ### Modifié
 - **Fiche HTML : le bilan de l'opération vient juste sous le tableau de bord de la décision**, ouvert d'emblée ; le rendement locatif le suit. Dans le tableau de bord, les tableaux « Chemins » et « Comparaison des scénarios » sont rangés dans deux volets à déplier, fermés au départ.
 
+### Ajouté
+- **Fiche HTML, dégagements : unités de passage et sanitaires des bureaux.** Le tableau des dégagements a une colonne « Unités de passage » (Code du travail, R. 4216-8 ; pour un bâtiment existant, dont la règle est en mètres, elle rappelle ce que le neuf exigerait). Sous le tableau, le nombre de cabinets d'aisance, d'urinoirs et de lavabos exigés pour l'effectif des bureaux (R. 4228-10 et R. 4228-7), avec une part de femmes à régler.
+
 ## 2026-12-13
 
 ### Modifié
