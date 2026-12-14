@@ -74,7 +74,8 @@ def write_page(out):
         return
     open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(t)
     shutil.copy(os.path.join(STATIC, 'fiche.html'), out)   # fiche HTML d'un immeuble : remplie dans le navigateur par la carte, jamais indexée (elle montre des ventes DVF)
-    shutil.copy(os.path.join(STATIC, 'mentions-legales.html'), out)   # hors ASSETS : la retoucher ne change pas la version des données
+    shutil.copy(os.path.join(STATIC, 'mentions-legales.html'), out)
+    shutil.copy(os.path.join(STATIC, 'src', '22-anglais.js'), os.path.join(out, 'lang.js'))   # bouton EN / FR de la fiche et des mentions légales : le même script que celui de la carte   # hors ASSETS : la retoucher ne change pas la version des données
     open(os.path.join(out, '.nojekyll'), 'w').write('')      # carte du Grand Paris : publiée dans un sous-dossier du site, sans domaine ni plan du site propres
     open(os.path.join(out, 'CNAME'), 'w').write('paris-graphie.bouchaudarchitectes.com\n')   # domaine propre (alias CNAME dans la zone DNS de bouchaudarchitectes.com, gérée chez Wix)
     # référencement : robots.txt et plan du site (la carte, les mentions légales, les pages par arrondissement ; api/ sert la page d'accueil et n'y figure pas)

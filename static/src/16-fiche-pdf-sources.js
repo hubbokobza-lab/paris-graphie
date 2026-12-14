@@ -258,7 +258,7 @@ async function makePdf(M_,IMG,HIST,COUP){
  /* polices : L = Inter Display Light, R = Inter, B = Inter SemiBold ; repli Helvetica si le fichier des polices manque */
  const FN={L:FA?'/FL':'/F1',R:FA?'/FR':'/F1',B:FA?'/FB':'/F2'};
  const SUP={'²':'2','³':'3','¹':'1'};
- const wid=(t,f,sz)=>{const e=enc1(t);if(FA){const W=FA[f].w;let w=0;for(let i=0;i<e.length;i++){const ch=e[i],sp=SUP[ch],k=(sp||ch).charCodeAt(0);w+=(k>=32&&k<256?W[k-32]:500)*(sp?.62:1);}return w*sz/1000;}g.font=(f==='B'?'bold ':'')+sz+'px Arial, Helvetica, sans-serif';return g.measureText(e).width;};
+ const wid=(t,f,sz)=>{t=window.pgTr(String(t));const e=enc1(t);if(FA){const W=FA[f].w;let w=0;for(let i=0;i<e.length;i++){const ch=e[i],sp=SUP[ch],k=(sp||ch).charCodeAt(0);w+=(k>=32&&k<256?W[k-32]:500)*(sp?.62:1);}return w*sz/1000;}g.font=(f==='B'?'bold ':'')+sz+'px Arial, Helvetica, sans-serif';return g.measureText(e).width;};
  const rgb=h=>{const v=parseInt(h.slice(1),16);return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255].map(x=>x.toFixed(3)).join(' ');};
  const C={nuit:'#0d1722',bleu:'#1a486a',bleu2:'#52758e',gris:'#c1ced7',fond:'#f9fafb',cuivre:'#c08b52',trait:'#dbe3e9',clair:'#9fb6c8',note:'#eef3f6',txt:'#33536b',src:'#6f8aa0'};
  const Y=yt=>PH-yt;
@@ -267,10 +267,10 @@ async function makePdf(M_,IMG,HIST,COUP){
  const hline=(x,yt,w,col,lw)=>cur.ops.push('q '+rgb(col)+' RG '+(lw||.6)+' w '+x.toFixed(2)+' '+Y(yt).toFixed(2)+' m '+(x+w).toFixed(2)+' '+Y(yt).toFixed(2)+' l S Q');
  const link=(x,yt,w,h,u)=>{if(u)cur.ln.push([x,Y(yt+h),x+w,Y(yt),u]);};
  /* texte : yt = ligne de base mesurée depuis le haut ; tr = interlettrage en points */
- const text=(x,yt,t,f,sz,col,o={})=>{const e=enc1(t);let w=wid(t,f,sz)+(o.tr?o.tr*e.length:0),xx=o.al==='r'?x-w:o.al==='c'?x-w/2:x;
+ const text=(x,yt,t,f,sz,col,o={})=>{t=window.pgTr(String(t));const e=enc1(t);let w=wid(t,f,sz)+(o.tr?o.tr*e.length:0),xx=o.al==='r'?x-w:o.al==='c'?x-w/2:x;
   const segs=FA?e.split(/([²³¹])/):[e.replace(/[²³¹]/g,c=>c)];let tj='';for(const sg of segs){if(!sg)continue;if(FA&&SUP[sg])tj+=FN[f]+' '+(sz*.62).toFixed(2)+' Tf '+(sz*.36).toFixed(2)+' Ts ('+SUP[sg]+') Tj '+FN[f]+' '+sz+' Tf 0 Ts ';else tj+='('+esc(sg)+') Tj ';}
   cur.ops.push('BT '+FN[f]+' '+sz+' Tf '+(o.tr||0)+' Tc 0 Ts '+rgb(col)+' rg '+xx.toFixed(2)+' '+Y(yt).toFixed(2)+' Td '+tj+'ET');if(o.u)link(xx,yt-sz*.8,w,sz*1.05,o.u);return w;};
- function wrap(t,f,sz,w){const out=[];let l='';for(const word of String(t).split(/\s+/)){if(!word)continue;const c=l?l+' '+word:word;if(wid(c,f,sz)<=w){l=c;continue;}if(l)out.push(l);if(wid(word,f,sz)>w){let p='';for(const ch of word){if(wid(p+ch,f,sz)>w){out.push(p);p=ch;}else p+=ch;}l=p;}else l=word;}if(l)out.push(l);return out;}
+ function wrap(t,f,sz,w){t=window.pgTr(String(t));const out=[];let l='';for(const word of String(t).split(/\s+/)){if(!word)continue;const c=l?l+' '+word:word;if(wid(c,f,sz)<=w){l=c;continue;}if(l)out.push(l);if(wid(word,f,sz)>w){let p='';for(const ch of word){if(wid(p+ch,f,sz)>w){out.push(p);p=ch;}else p+=ch;}l=p;}else l=word;}if(l)out.push(l);return out;}
  const para=(x,yt,t,f,sz,col,w,ld,o={})=>{let L=wrap(t,f,sz,w);if(o.max&&L.length>o.max){L=L.slice(0,o.max);L[o.max-1]=L[o.max-1].replace(/\s*\S*$/,'')+'…';}L.forEach((l,i)=>text(x,yt+i*ld,l,f,sz,col,{u:o.u}));return L.length*ld;};
  /* légende au fil du texte : groupes [titre, [[couleur, libellé, forme]]] ; forme 'line' ou 'line:tirets' pour un trait, sinon un aplat ; max lignes ; renvoie la hauteur utilisée */
  const lgd=(x,yt,w,G,o={})=>{const sz=o.sz||6.5,lh=o.lh||10,max=o.max||3;let cx=x,ln=0;

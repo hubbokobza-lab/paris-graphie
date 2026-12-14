@@ -47,7 +47,7 @@ class VPdf{constructor(){this.pages=[];this.gs=new Set([100]);this.xo={};}
 const VC={nuit:'#0d1722',bleu:'#1a486a',bleu2:'#52758e',trait:'#dbe3e9',fond:'#f9fafb',src:'#6f8aa0'};
 function vFrame(doc,p,W,H,o){const M=o.M||28,pre=[];pre.push('q '+vRGB(vCol(VC.fond))+' rg 0 0 '+vN(W)+' '+vN(H)+' re f Q');p.o.unshift(...pre);
  const tr=(t,x,y,sz,col)=>{let out='',xx=x;for(const ch of t){out+=vText(doc,xx,y,ch,sz,col,{b:1})+'\n';xx+=vWid(ch,sz,1)+sz*.22;}return out;};
- p.o.push(tr((o.kick||'PARIS·GRAPHIE').toUpperCase(),M,H-M-8,7,VC.bleu2));
+ p.o.push(tr(window.pgTr(o.kick||'PARIS·GRAPHIE').toUpperCase(),M,H-M-8,7,VC.bleu2));
  p.o.push(vText(doc,M,H-M-28,o.title,17,VC.bleu,{b:1}));if(o.sub)p.o.push(vText(doc,M,H-M-44,o.sub,9,VC.bleu2));
  const lg=typeof PDFA!=='undefined'&&PDFA&&PDFA.logoC;if(lg){doc.img('Lc',lg);const lw=118,lh=lw*lg.h/lg.w;p.o.push('q '+vN(lw)+' 0 0 '+vN(lh)+' '+vN(W-M-lw+8)+' '+vN(H-M-lh+10)+' cm /Lc Do Q');(p.ln=p.ln||[]).push([W-M-lw+8,H-M-lh+10,W-M+8,H-M+10,'https://www.bouchaudarchitectes.com/']);}
  p.o.push('q '+vRGB(vCol(VC.trait))+' RG 0.6 w '+vN(M)+' '+vN(M+14)+' m '+vN(W-M)+' '+vN(M+14)+' l S Q');
@@ -63,7 +63,7 @@ function vLegend(doc,p,x,yTop,w,groups,o={}){const cw=o.cw||170,lh=10.5,cols=Mat
   else{const [cl,lab,shape]=r.it,k=vCol(cl)||[.5,.5,.5,1];p.o.push(/^line/.test(shape||'')?'q '+vRGB(k)+' RG 1.2 w '+(shape.includes(':')?'['+shape.split(':')[1]+'] 0 d ':'')+vN(xx)+' '+vN(yy+2)+' m '+vN(xx+11)+' '+vN(yy+2)+' l S Q':'q '+vRGB(k)+' rg '+vN(xx)+' '+vN(yy-1)+' 9 7 re f Q');p.o.push(vText(doc,xx+13,yy,String(lab).slice(0,38),7,'#1d2a36'));}
   maxY=Math.min(maxY,yy);});return yTop-maxY+lh;}
 // texte (Helvetica), avec halo éventuel ; x, y en points, ancrage start | middle | end, rotation en degrés
-function vText(doc,x,y,t,sz,col,o={}){const b=!!o.b,w=vWid(t,sz,b),an=o.an||'start',r=(o.rot||0)*Math.PI/180,c=Math.cos(r),s=Math.sin(r),dx=an==='middle'?-w/2:an==='end'?-w:0,dy=o.mid?-sz*.35:0;
+function vText(doc,x,y,t,sz,col,o={}){t=window.pgTr(String(t));const b=!!o.b,w=vWid(t,sz,b),an=o.an||'start',r=(o.rot||0)*Math.PI/180,c=Math.cos(r),s=Math.sin(r),dx=an==='middle'?-w/2:an==='end'?-w:0,dy=o.mid?-sz*.35:0;
  const X=x+c*dx-s*dy,Y=y+s*dx+c*dy,tm=[c,s,-s,c,X,Y].map(vN).join(' ')+' Tm',str='('+vEnc(t)+') Tj';let out='';
  if(o.halo){const h=vCol(o.halo);out+='q '+doc.a((o.ha??1)*h[3])+vRGB(h)+' RG '+vN(o.hw||sz*.28)+' w 1 j BT /F'+(b?2:1)+' '+vN(sz)+' Tf 1 Tr '+tm+' '+str+' ET Q\n';}
  const k=vCol(col);return out+'q '+doc.a((o.al??1)*k[3])+vRGB(k)+' rg BT /F'+(b?2:1)+' '+vN(sz)+' Tf 0 Tr '+tm+' '+str+' ET Q';}

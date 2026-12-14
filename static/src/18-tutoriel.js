@@ -35,7 +35,7 @@ async function tGo(q,ms){let p=tPos(q);if(!p)return null;await tMove(p[0],p[1],m
 
 const tPlein=()=>({left:8,top:8,right:innerWidth-8,bottom:innerHeight-8});
 const TQ='typ:3;AN:-1850;reh:5;NIV:7-';   /* la recherche qui mène au 65 bis : bureaux d'avant 1851, 7 niveaux et plus, réhabilités depuis 2020 */
-const tPret=()=>[...document.querySelectorAll('#rchw .rcp button')].find(b=>/^Bureaux d.avant 1851/.test(b.textContent));
+const tPret=()=>[...document.querySelectorAll('#rchw .rcp button')].find(b=>/1851/.test(b.textContent)&&/bureaux|offices/i.test(b.textContent));
 const tPin=()=>{const s=TS.s;if(s<0||!PINS.length)return null;const x=(bbox[4*s]+bbox[4*s+2])/2,y=(bbox[4*s+1]+bbox[4*s+3])/2;let b=null,bd=80*80;for(const p of PINS){if(!p.n)continue;const d=(p.x-x)**2+(p.y-y)**2;if(d<bd){bd=d;b=p;}}return b;};
 const tPinBox=()=>{const p=tPin();if(!p)return null;const [x,y]=tW2s(p.x,p.y);return {left:x-17,top:y-17,right:x+17,bottom:y+17};};
 const tOnSel=()=>TS.s>=0&&cardFor>=0&&(cardFor===TS.s||(!!PSEL&&PSEL.S.includes(TS.s)));
