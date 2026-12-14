@@ -13,6 +13,10 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ### Ajouté
 - **Fiche HTML, dégagements : unités de passage et sanitaires des bureaux.** Le tableau des dégagements a une colonne « Unités de passage » (Code du travail, R. 4216-8 ; pour un bâtiment existant, dont la règle est en mètres, elle rappelle ce que le neuf exigerait). Sous le tableau, le nombre de cabinets d'aisance, d'urinoirs et de lavabos exigés pour l'effectif des bureaux (R. 4228-10 et R. 4228-7), avec une part de femmes à régler.
+- **Fiche HTML, tableau de bord : programme actuel et programme futur.** On indique le programme actuel de l'immeuble (celui des données, que l'on peut corriger) et le programme futur des étages et du rez-de-chaussée. Les travaux minimaux d'une conversion d'usage, déjà comptés dans le chiffrage, sont maintenant dits et chiffrés dans la comparaison des scénarios. Un commerce ajoute une mise en conformité d'établissement recevant du public, au forfait par m² (ordre de grandeur de l'outil, modifiable).
+
+### Modifié
+- **Fiche HTML, export PDF allégé.** Le PDF ne reprend plus le mode d'emploi du tableau de bord, la saisie des objectifs, la recommandation, la note de confidentialité, les champs laissés vides ni les volets fermés ; il montre à la place le scénario retenu, et le diagramme ne garde que sa ligne.
 
 ## 2026-12-13
 
