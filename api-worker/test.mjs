@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 
 const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'worker.js'), 'utf8');
 const f = join(mkdtempSync(join(tmpdir(), 'pg-')), 'w.mjs');
-writeFileSync(f, src + '\nexport { classer, valeurs, parcelle, OPENAPI, TOOLS, recherche, ficheV, ficheHash, F_PRE, F_SO, F_ENV, F_FV, F_NUM };\n');
+writeFileSync(f, src + '\nexport { classer, valeurs, parcelle, OPENAPI, TOOLS, recherche, ficheV, ficheHash, F_PRE, F_SO, F_ENV, F_FV, F_NUM, F_LAB };\n');
 const W = await import(pathToFileURL(f).href);
 const feat = (street, city, citycode, postcode, score = .7, type = 'housenumber') => ({ properties: { street, city, citycode, postcode, score, type, label: street + ' ' + city } });
 
@@ -69,6 +69,8 @@ const feat = (street, city, citycode, postcode, score = .7, type = 'housenumber'
   assert.deepEqual(W.ficheV({}).V, {});
   const h = W.ficheHash({ pg_et: 'bur', surf: 1200 }); assert.match(h, /^#h=[\w-]+$/);
   assert.deepEqual(JSON.parse(Buffer.from(h.slice(3).replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')), { v: 2, V: { pg_et: 'bur', surf: 1200 }, O: {} });
+  const LAB = lit(/var LAB=(\[\[[\s\S]*?\]\]),LAB_E/); assert.deepEqual(Object.values(W.F_LAB).map(x => [x[0], x[1].length]), LAB.map(L => [L[0], L[2].length]));
+  const lb = W.ficheV({ label_breeam: 'Very Good', label_hqe: 'excellent', label_wiredscore: 'platinum' }).V; assert.deepEqual([lb.ob_l_bre, lb.ob_l_hqe, lb.ob_l_wir], [3, 3, 4]); for (const k of Object.keys(lb)) assert.ok(KV.test(k), k); assert.ok(W.ficheV({ label_breeam: 'or' }).erreurs);
   assert.ok(W.TOOLS.some(t => t.name === 'fiche_paris_graphie')); }
 
 console.log('worker : 7 groupes de tests passés');

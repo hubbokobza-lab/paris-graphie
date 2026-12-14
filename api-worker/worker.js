@@ -359,6 +359,7 @@ const F_ENV = { entretien: { pi: 0, pc: 0, hui: 50 }, fenetres_toiture: { pi: 0,
 const F_USG = { logements: 'log', bureaux: 'bur', commerce: 'com', activite: 'act', sans_loyer: 'nul' };
 const F_NUM = { surface_m2: ['surf', 0, 1e7], prix_achat_m2: ['pm2', 0, 1e7], loyer_m2_mois: ['loy', 0, 1e4], annee_construction: ['annee', 1000, 2100], niveaux: ['niv', 1, 80],
   budget_max_eur: ['ob_bud', 0, 1e12], carbone_max_t: ['ob_co2', 0, 1e9], deperditions_max_kwh_m2: ['ob_ene', 0, 1e5], retour_max_ans: ['ob_ret', 0, 1000], conformite_erp_eur_m2: ['tv_erp', 0, 1e5] };
+const F_LAB = { label_breeam: ['bre', ['pass', 'good', 'very_good', 'excellent', 'outstanding']], label_hqe: ['hqe', ['performant', 'tres_performant', 'excellent', 'exceptionnel']], label_wiredscore: ['wir', ['certified', 'silver', 'gold', 'platinum']] };
 // Réglages de la fiche (objet V) d'après les arguments ; { V } ou { erreurs: [...] }.
 function ficheV(a) {
   const V = {}, E = [], choix = (k, T) => { if (a[k] == null || a[k] === '') return null; const v = T[String(a[k]).toLowerCase().trim()]; if (v == null) E.push('« ' + k + ' » : attendu ' + Object.keys(T).join(', ')); return v || null; };
@@ -369,6 +370,7 @@ function ficheV(a) {
   if (env && sc !== 'demo') { V.tv_pi = env.pi; V.tv_pc = env.pc; V.tv_hui = env.hui; }          // en démolition-reconstruction, l'enveloppe est complète
   if (act) V.pg_act = act; if (fut) V.pg_et = fut; if (rdc) V.pg_rdc = rdc;
   for (const [k, [c, lo, hi]] of Object.entries(F_NUM)) { if (a[k] == null || a[k] === '') continue; const x = Number(a[k]); if (!isFinite(x) || x < lo || x > hi) E.push('« ' + k + ' » : un nombre entre ' + lo + ' et ' + hi); else V[c] = x; }
+  for (const [k, [c, N]] of Object.entries(F_LAB)) { if (a[k] == null || a[k] === '') continue; const i = N.indexOf(String(a[k]).toLowerCase().trim().replace(/[ -]/g, '_')); if (i < 0) E.push('« ' + k + ' » : attendu ' + N.join(', ')); else V['ob_l_' + c] = i + 1; }
   if (a.hausse_loyer_pct != null && a.hausse_loyer_pct !== '') { const x = Number(a.hausse_loyer_pct); if (!isFinite(x) || x < 0 || x > 300) E.push('« hausse_loyer_pct » : un nombre entre 0 et 300'); else if (!sc) E.push('« hausse_loyer_pct » demande « travaux » : la hausse vaut pour un scénario de travaux'); else V['sk_h_' + sc] = x; }
   return E.length ? { erreurs: E } : { V };
 }
@@ -398,6 +400,7 @@ const TOOLS = [
     hausse_loyer_pct: { type: 'number', description: 'Hausse de loyer attendue après travaux, en % ; demande « travaux ».' }, annee_construction: { type: 'number' }, niveaux: { type: 'number' },
     budget_max_eur: { type: 'number', description: 'Objectif : coût de l\'opération au plus, en euros HT.' }, carbone_max_t: { type: 'number', description: 'Objectif : carbone de la structure refaite au plus, en tonnes de CO2 équivalent.' },
     deperditions_max_kwh_m2: { type: 'number', description: 'Objectif : déperditions au plus, en kWh/m²/an.' }, retour_max_ans: { type: 'number', description: 'Objectif : retour de la mise au plus, en années.' },
+    label_breeam: { type: 'string', enum: F_LAB.label_breeam[1], description: 'Objectif : niveau BREEAM visé. La fiche ne calcule pas de score ; elle écarte les scénarios sous un minimum de travaux retenu par convention.' }, label_hqe: { type: 'string', enum: F_LAB.label_hqe[1], description: 'Objectif : niveau HQE Bâtiment Durable visé (même principe).' }, label_wiredscore: { type: 'string', enum: F_LAB.label_wiredscore[1], description: 'Objectif : niveau WiredScore visé (même principe).' },
     conformite_erp_eur_m2: { type: 'number', description: 'Forfait de mise en conformité ERP, en euros HT par m² de commerce (150 proposés par la fiche, sans source).' } }, required: ['adresse'] } },
   { name: 'sources_paris_graphie', title: 'Sources de Paris-graphie', annotations: RO, description: 'Liste des sources de données, producteur de chaque indicateur et dates d\'extraction.', inputSchema: { type: 'object', properties: {} } }
 ];

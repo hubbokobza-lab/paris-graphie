@@ -9,6 +9,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ## 2026-12-14
 
 ### Ajouté
+- **Fiche HTML, tableau de bord : labels visés.** BREEAM, HQE Bâtiment Durable et WiredScore deviennent des objectifs, chacun avec ses niveaux. La fiche ne calcule pas de score : pour le niveau visé, elle écarte les scénarios qui restent sous un minimum de travaux, proposé par l'outil et modifiable (niveau d'enveloppe pour BREEAM et HQE, réseaux entièrement refaits pour WiredScore). Le connecteur transmet aussi ces objectifs.
 - **Connecteur (serveur MCP) : outil `fiche_paris_graphie`.** À partir d'une adresse, il fabrique le lien vers la fiche complète de l'immeuble, déjà réglée : scénario de travaux, niveau d'enveloppe, programme actuel et futur, surface, prix d'achat, loyer, objectifs. Les calculs restent faits dans le navigateur, à l'ouverture du lien. Un lien avec hypothèses ouvert à froid les garde désormais jusqu'à la fiche, même quand la carte ouvre la parcelle sous une autre position.
 
 ### Modifié
