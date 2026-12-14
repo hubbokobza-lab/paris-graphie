@@ -411,3 +411,8 @@ footer #ftb button[hidden]{display:none}
 #cmpw .cmpsv{margin:8px 0;padding:8px 10px;border:1px solid var(--line,#d8d2c4);border-radius:6px;font-size:var(--fs-s,13px)}#cmpw .cmpsv ul{margin:3px 0 6px 18px;padding:0}#cmpw .cmpsv li{margin:1px 0}
 #card .covl{display:flex;gap:6px;align-items:flex-start;margin:2px 0 6px;cursor:pointer}#card .covl input{margin-top:2px}
 #card .facf{margin:4px 0 6px}#card .facf img{display:block;width:100%;height:auto;border-radius:4px;background:var(--soft)}#card .facf figcaption{margin-top:5px}
+/* bouton de langue (EN / FR) */
+.lng{all:unset;box-sizing:border-box;display:inline-block;margin-left:10px;padding:2px 8px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:11px;font-weight:600;line-height:1.5;letter-spacing:.04em;color:var(--ink2);cursor:pointer;vertical-align:middle}
+.lng:hover,.lng:focus-visible{border-color:var(--ink2)}
+#acc .accb{position:relative}
+#acc .accb>.lng{position:absolute;right:0;top:0;margin:0;color:#f4f7f9;border-color:rgba(255,255,255,.45)}

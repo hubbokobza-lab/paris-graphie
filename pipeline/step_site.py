@@ -255,7 +255,7 @@ def seo_carte(t, code):
     nom, de, communes = meta
     url = SITE_URL + code + '/'
     titre = 'Paris-graphie : immeubles %s, open data' % de
-    desc = 'Immeubles %s sur une carte : âge, hauteur, PLU, servitudes, patrimoine, DPE, permis et DVF. Fiche PDF, API.' % de
+    desc = 'Immeubles %s sur une carte : âge, hauteur, PLU, servitudes, patrimoine, DPE, permis et DVF. Fiche d\'immeuble, scénarios de travaux, API.' % de
     og = 'Âge, hauteur, PLU, patrimoine, DPE : les données ouvertes d\'un immeuble %s.' % de
     esc = lambda x: x.replace('&', '&amp;').replace('"', '&quot;')
     def un(pat, rep, n=1):
@@ -271,7 +271,7 @@ def seo_carte(t, code):
     # données structurées
     m = re.search(r'(<script type="application/ld\+json">\n)(.*?)(\n</script>)', t, re.S)
     ld = json.loads(m.group(2)); ld['url'] = url; ld['name'] = 'Paris-graphie, %s' % nom
-    ld['description'] = 'Carte interactive des immeubles %s (Métropole du Grand Paris), construite à partir de données ouvertes : âge du bâti, hauteur, usages, DPE, patrimoine, zonage du PLU, autorisations d\'urbanisme, transactions DVF.' % de
+    ld['description'] = 'Carte interactive des immeubles %s (Métropole du Grand Paris), construite à partir de données ouvertes : âge du bâti, hauteur, usages, DPE, patrimoine, zonage du PLU, autorisations d\'urbanisme, transactions DVF. Fiche complète par immeuble : comparaison de scénarios de travaux, bilan de l\'opération, chiffrage, planning, estimation thermique. Interface en français et en anglais.' % de
     ld['areaServed'] = {'@type': 'AdministrativeArea', 'name': nom}
     t = t[:m.start(2)] + json.dumps(ld, ensure_ascii=False, separators=(',', ':')) + t[m.end(2):]
     # accueil et panneau : le nom de la carte est écrit dans la page, pour s'afficher dès le début du chargement

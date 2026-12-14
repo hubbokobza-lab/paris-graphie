@@ -170,10 +170,12 @@ Hors de Paris, certaines couches propres à la Ville de Paris n'existent pas (PL
 
 - {B} est la carte. L'API se trouve à https://paris-graphie-api.hub-bokobza.workers.dev/ :
   /adresse?q=40 rue Laffitte (un immeuble, avec métro et RER à pied), /adresses?q=a|b|c (10 au plus), /voie?nom=rue Laffitte, /sources,
-  /recherche?commune=Paris 9e&annee_max=1900&surface_min=3000&usage=tertiaire (immeubles d'un arrondissement ou d'une commune répondant à des critères).
+  /recherche?commune=Paris 9e&annee_max=1900&surface_min=3000&usage=tertiaire (immeubles d'un arrondissement ou d'une commune répondant à des critères),
+  /bilan?adresse=40 rue Laffitte&prix_achat_m2=12000 (bilan calculé de chaque scénario de travaux et conseil du solveur ; le prix d'achat est à fournir).
   Hors Paris, écrire la commune après une virgule : /adresse?q=24 rue de Paris, Montreuil. Une adresse hors des 131 communes répond « hors périmètre » (HTTP 404).
   Chaque réponse porte « indicateurs » (libellés de la carte) et « valeurs » (les mêmes en nombres, à clés stables). 120 requêtes par minute et par adresse IP.
-- Serveur MCP pour assistants IA : https://paris-graphie-api.hub-bokobza.workers.dev/mcp (HTTP, outils immeuble_paris, immeubles_paris, voie_paris_graphie, recherche_paris_graphie, sources_paris_graphie).
+- Serveur MCP pour assistants IA : https://paris-graphie-api.hub-bokobza.workers.dev/mcp (HTTP, outils immeuble_paris, immeubles_paris, voie_paris_graphie, recherche_paris_graphie, fiche_paris_graphie, bilan_paris_graphie, sources_paris_graphie).
+  fiche_paris_graphie rend le lien vers la fiche complète d'un immeuble, déjà réglée ; bilan_paris_graphie rend le bilan calculé (coût, rendement, taux de rendement interne, retour, loyer d'équilibre, carbone, alertes) et le conseil du solveur.
 
 ## Interroger une adresse sans navigateur (fichiers statiques)
 
@@ -192,6 +194,17 @@ Hors de Paris, certaines couches propres à la Ville de Paris n'existent pas (PL
 - Ouvrir {B}?adresses=12 rue de Rivoli|3 boulevard Haussmann|24 rue de Paris, Montreuil (adresses séparées par |, Paris et Grand Paris mêlés) : le tableau s'affiche et s'exporte en CSV.
 - Ou, dans la page : await window.parisGraphie.analyse(["12 rue de Rivoli", "3 boulevard Haussmann"]) renvoie un tableau d'objets.
 - Un bâtiment précis : {B}?b=<longitude>,<latitude>
+
+## Fiche complète d'un immeuble
+
+- {B}?b=<longitude>,<latitude>&fiche=1 ouvre la fiche de la parcelle : tableau de bord de la décision, comparaison de scénarios (rafraîchir, réhabiliter lourdement,
+  démolir et reconstruire, conversion en logements ou en bureaux), bilan de l'opération avec emprunt, chiffrage des travaux par couches, planning, dégagements,
+  estimation thermique, alertes réglementaires citées par leur article. Ordres de grandeur pour décider de lancer une étude, pas pour la remplacer.
+- La fiche n'est pas indexée par les moteurs de recherche et n'affiche aucun prix de vente dans une page indexable.
+
+## Langues
+
+- Interface en français ; en anglais avec le bouton EN ou {B}?lang=en. Les données, les noms de sources et la fiche complète restent en français.
 
 ## Téléchargements et extensions
 
