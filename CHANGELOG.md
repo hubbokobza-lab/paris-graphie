@@ -6,6 +6,11 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
+## 2026-12-14
+
+### Modifié
+- **Fiche HTML : le bilan de l'opération vient juste sous le tableau de bord de la décision**, ouvert d'emblée ; le rendement locatif le suit. Dans le tableau de bord, les tableaux « Chemins » et « Comparaison des scénarios » sont rangés dans deux volets à déplier, fermés au départ.
+
 ## 2026-12-13
 
 ### Modifié
