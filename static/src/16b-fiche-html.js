@@ -51,7 +51,7 @@ async function ficheOpen(same,lourd,suite,lid){
  try{msg('Préparation de la fiche…');const P=await fichePayload(msg,lourd,lid);await fichePut(k,P);
   if(bc)bc.postMessage({k,ready:1});
   if(suite){if(m)m.textContent='';return;}   /* demande venue de la fiche déjà ouverte : elle relit le dossier */
-  if(same||!w){location.assign(url);return;}   /* fenêtre bloquée par le navigateur : la fiche s'ouvre dans cet onglet */
+  if(same||!w){location.assign(url+(same&&/^#h=[\w-]+$/.test(location.hash)?location.hash:''));return;}   /* lien avec hypothèses ouvert à froid : elles suivent jusqu'à la fiche, même si la carte ouvre la parcelle sous une autre position */   /* ou fenêtre bloquée par le navigateur : la fiche s'ouvre dans cet onglet */
   if(m)m.textContent='Fiche ouverte dans un nouvel onglet.';
  }catch(err){msg('Échec de la préparation de la fiche ('+err.message+').');if(bc)bc.postMessage({k,err:err.message});}
  finally{FICHE_RUN=false;if(bc)setTimeout(()=>bc.close(),500);}

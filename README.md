@@ -30,7 +30,7 @@ Paris-graphie a d'abord été un outil interne de Bouchaud Architectes, dévelop
 
 - **Carte** : https://paris-graphie.bouchaudarchitectes.com/ (application JavaScript, non lisible par un robot sans exécution du code)
 - **API** : https://paris-graphie-api.hub-bokobza.workers.dev/ (JSON, sans clé, documentation à la racine)
-- **Serveur MCP** : https://paris-graphie-api.hub-bokobza.workers.dev/mcp (transport HTTP, sans authentification, outils en lecture seule `immeuble_paris`, `immeubles_paris`, `voie_paris_graphie`, `recherche_paris_graphie`, `sources_paris_graphie`)
+- **Serveur MCP** : https://paris-graphie-api.hub-bokobza.workers.dev/mcp (transport HTTP, sans authentification, outils en lecture seule `immeuble_paris`, `immeubles_paris`, `voie_paris_graphie`, `recherche_paris_graphie`, `fiche_paris_graphie`, `sources_paris_graphie`)
 - **Notice pour les IA** : https://paris-graphie.bouchaudarchitectes.com/llms.txt
 - **Sources et dates d'extraction** : `/sources` sur l'API, ou « Sources et licences » dans la carte
 
@@ -62,6 +62,7 @@ Outils proposés, tous en lecture seule :
 - `immeubles_paris` : jusqu'à 10 adresses, Paris et Grand Paris mêlés.
 - `voie_paris_graphie` : tous les bâtiments d'une voie (hors Paris, préciser la commune).
 - `recherche_paris_graphie` : immeubles d'un arrondissement ou d'une commune répondant à des critères (année, hauteur, surface, DPE, usage, zone du PLU, protection…).
+- `fiche_paris_graphie` : lien vers la fiche complète d'un immeuble, déjà réglée sur un scénario de travaux, un programme et des hypothèses financières (les calculs se font dans le navigateur, à l'ouverture).
 - `sources_paris_graphie` : sources, méthodes et dates d'extraction.
 
 Exemples de questions :
@@ -93,7 +94,7 @@ Règles d'usage pour un assistant ou un programme :
 | `/recherche?commune=Paris 9e&annee_max=1900&surface_min=3000&usage=tertiaire` | immeubles d'un arrondissement ou d'une commune répondant à des critères (année, hauteur, niveaux, emprise, surface, DPE, vacance, usage, typologie, propriétaire, zone du PLU, protection) ; 4 zones au plus par appel |
 | `/sources` | sources, producteur et licence de chaque source et de chaque indicateur, dates d'extraction |
 | `/openapi.json` | description OpenAPI 3.1 de l'API |
-| `/mcp` | serveur MCP (outils `immeuble_paris`, `immeubles_paris`, `voie_paris_graphie`, `recherche_paris_graphie`, `sources_paris_graphie`) |
+| `/mcp` | serveur MCP (outils `immeuble_paris`, `immeubles_paris`, `voie_paris_graphie`, `recherche_paris_graphie`, `fiche_paris_graphie`, `sources_paris_graphie`) |
 
 Les mêmes points d'accès existent sous `/v1/` (`/v1/adresse?q=…`) : adresse figée, à préférer dans un programme.
 

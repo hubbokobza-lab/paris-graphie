@@ -244,7 +244,7 @@ if(NEUF){$('attm').textContent='La carte prépare la fiche…';
  /* la carte a pu disparaître (onglet remplacé, fenêtre fermée) : sans réponse d'elle, on repasse par elle dans cet onglet */
  if(bc)bc.postMessage({k:KEY,ping:1});setTimeout(function(){if(!fait&&!PONG){$('attm').textContent='Ouverture de la carte pour préparer la fiche…';location.replace(CARTE+'&fiche=1');}},2000);
  var n=0,iv=setInterval(function(){essai().then(function(ok){if(ok||++n>120)clearInterval(iv);});},1200);}
-else essai().then(function(ok){if(!ok){$('attm').textContent='Ouverture de la carte pour préparer la fiche…';charge();if(/^#h=/.test(location.hash)){garde();try{if(PERTE)sessionStorage.setItem('pg-fiche-perte:'+KEY,JSON.stringify(PERTE));}catch(e){}}location.replace(CARTE+'&fiche=1');}});
+else essai().then(function(ok){if(!ok){$('attm').textContent='Ouverture de la carte pour préparer la fiche…';charge();if(/^#h=/.test(location.hash)){garde();try{if(PERTE)sessionStorage.setItem('pg-fiche-perte:'+KEY,JSON.stringify(PERTE));}catch(e){}}location.replace(CARTE+'&fiche=1'+(/^#h=/.test(location.hash)?location.hash:''));}});
 
 /* ---------- hypothèses de l'utilisateur : stockage local par parcelle, ou fragment #h= d'un lien partagé ---------- */
 var CLE='pg-fiche-h:'+KEY,V={},OPT={},CHG=false;

@@ -8,6 +8,9 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ## 2026-12-14
 
+### Ajouté
+- **Connecteur (serveur MCP) : outil `fiche_paris_graphie`.** À partir d'une adresse, il fabrique le lien vers la fiche complète de l'immeuble, déjà réglée : scénario de travaux, niveau d'enveloppe, programme actuel et futur, surface, prix d'achat, loyer, objectifs. Les calculs restent faits dans le navigateur, à l'ouverture du lien. Un lien avec hypothèses ouvert à froid les garde désormais jusqu'à la fiche, même quand la carte ouvre la parcelle sous une autre position.
+
 ### Modifié
 - **Fiche HTML : le bilan de l'opération vient juste sous le tableau de bord de la décision**, ouvert d'emblée ; le rendement locatif le suit. Dans le tableau de bord, les tableaux « Chemins » et « Comparaison des scénarios » sont rangés dans deux volets à déplier, fermés au départ.
 

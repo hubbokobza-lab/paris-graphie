@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 
 const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'worker.js'), 'utf8');
 const f = join(mkdtempSync(join(tmpdir(), 'pg-')), 'w.mjs');
-writeFileSync(f, src + '\nexport { classer, valeurs, parcelle, OPENAPI, TOOLS, recherche };\n');
+writeFileSync(f, src + '\nexport { classer, valeurs, parcelle, OPENAPI, TOOLS, recherche, ficheV, ficheHash, F_PRE, F_SO, F_ENV, F_FV, F_NUM };\n');
 const W = await import(pathToFileURL(f).href);
 const feat = (street, city, citycode, postcode, score = .7, type = 'housenumber') => ({ properties: { street, city, citycode, postcode, score, type, label: street + ' ' + city } });
 
@@ -32,7 +32,7 @@ const feat = (street, city, citycode, postcode, score = .7, type = 'housenumber'
   assert.equal(W.parcelle({ champs: ['Niveaux'], batiments: { 1: [3] } }, '1'), null); }
 // 5. description OpenAPI et outils MCP cohérents
 { const O = W.OPENAPI('x.test'); assert.equal(O.openapi, '3.1.0'); for (const p of ['/adresse', '/adresses', '/voie', '/recherche', '/sources']) assert.ok(O.paths[p], p);
-  assert.deepEqual(W.TOOLS.map(t => t.name), ['immeuble_paris', 'immeubles_paris', 'voie_paris_graphie', 'recherche_paris_graphie', 'sources_paris_graphie']);
+  assert.deepEqual(W.TOOLS.map(t => t.name), ['immeuble_paris', 'immeubles_paris', 'voie_paris_graphie', 'recherche_paris_graphie', 'fiche_paris_graphie', 'sources_paris_graphie']);
   for (const t of W.TOOLS) assert.equal(t.inputSchema.type, 'object'); }
 // 6. recherche par critères (fichiers du site simulés)
 { const T = { zone: 'Paris 9e', champs: ['batiment', 'adresse', 'parcelle', 'annee', 'hauteur_max_m', 'niveaux', 'emprise_m2', 'surface_min_m2', 'surface_max_m2', 'dpe', 'vacance', 'lon', 'lat', 'usage', 'typologie', 'protection', 'proprietaire', 'zone_plu'],
@@ -50,4 +50,25 @@ const feat = (street, city, citycode, postcode, score = .7, type = 'housenumber'
   assert.equal((await W.recherche({ commune: 'Paris' }, 'x.test')).statut, 'préciser l\'arrondissement');
   assert.equal((await W.recherche({ commune: 'Lyon' }, 'x.test')).statut, 'commune inconnue');
   globalThis.fetch = vrai; }
-console.log('worker : 6 groupes de tests passés');
+// fiche pré-remplie : les préréglages du worker sont ceux de static/fiche.html, et les clés transmises sont des clés que la fiche accepte
+{ const fiche = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'static', 'fiche.html'), 'utf8');
+  const lit = re => { const m = re.exec(fiche); assert.ok(m, 'introuvable dans la fiche : ' + re); return new Function('return ' + m[1])(); };
+  assert.deepEqual(W.F_PRE, lit(/var TV_PRE=(\{.*?\}\});/));
+  assert.deepEqual(W.F_SO, lit(/var TV_SO=(\[\[.*?\]\]);/).map(x => x[0]));
+  const SKT = lit(/var SKT=(\[\[.*?\]\]),SKTN/); assert.deepEqual([W.F_ENV.entretien, W.F_ENV.fenetres_toiture, W.F_ENV.complete], SKT.map(x => x[3]));
+  assert.equal(W.F_FV, lit(/var FV=(\d+);/));
+  const KU = lit(/KU=('[^']*')/), KS = lit(/KS=('[^']*')/), KC = lit(/KC=('[^']*')/);
+  const KV = new Function('KU', 'KS', 'KC', 'return ' + /var KV=(new RegExp\([\s\S]*?\$'\)),/.exec(fiche)[1])(KU, KS, KC);
+  const tout = W.ficheV({ travaux: 'rehabiliter', enveloppe: 'fenetres_toiture', programme_actuel: 'logements', programme_futur: 'bureaux', programme_rez_de_chaussee: 'commerce', surface_m2: 1200, prix_achat_m2: 9000, loyer_m2_mois: 40, hausse_loyer_pct: 15, annee_construction: 1900, niveaux: 6, budget_max_eur: 3e6, carbone_max_t: 200, deperditions_max_kwh_m2: 80, retour_max_ans: 25, conformite_erp_eur_m2: 200 });
+  assert.ok(tout.V); for (const k of Object.keys(tout.V)) assert.ok(KV.test(k), 'clé refusée par la fiche : ' + k);
+  assert.equal(Object.values(W.F_NUM).length, 10);
+  assert.deepEqual([tout.V.tv_mur, tout.V.tv_pi, tout.V.tv_pc, tout.V.tv_hui, tout.V.tv_clo, tout.V.pg_act, tout.V.pg_et, tout.V.pg_rdc, tout.V.sk_h_rehab, tout.V.tv_erp], [20, 0, 100, 100, 100, 'log', 'bur', 'com', 15, 200]);
+  const demo = W.ficheV({ travaux: 'demolir_reconstruire', enveloppe: 'entretien' }).V; assert.deepEqual([demo.tv_pi, demo.tv_pc, demo.tv_hui], [100, 100, 100]);          // enveloppe complète imposée
+  const reno = W.ficheV({ travaux: 'rafraichir' }).V; assert.deepEqual([reno.tv_pi, reno.tv_pc, reno.tv_hui, reno.tv_clo], [0, 0, 50, 50]);
+  assert.ok(W.ficheV({ travaux: 'tout casser' }).erreurs); assert.ok(W.ficheV({ hausse_loyer_pct: 10 }).erreurs); assert.ok(W.ficheV({ surface_m2: -5 }).erreurs); assert.ok(W.ficheV({ programme_futur: 'sans_loyer' }).erreurs);
+  assert.deepEqual(W.ficheV({}).V, {});
+  const h = W.ficheHash({ pg_et: 'bur', surf: 1200 }); assert.match(h, /^#h=[\w-]+$/);
+  assert.deepEqual(JSON.parse(Buffer.from(h.slice(3).replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')), { v: 2, V: { pg_et: 'bur', surf: 1200 }, O: {} });
+  assert.ok(W.TOOLS.some(t => t.name === 'fiche_paris_graphie')); }
+
+console.log('worker : 7 groupes de tests passés');
