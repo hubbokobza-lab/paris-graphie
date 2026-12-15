@@ -49,6 +49,16 @@ function dvfHtml(L,lim,pin){
 const DU_RDV='https://rdvdu.apps.paris.fr/rdvdu/jsp/site/Portal.jsp',DU_DEPOT='https://teleservices.paris.fr/demarchesurbanisme/jsp/site/Portal.jsp?page=accueil',DU_BASU='https://www.paris.fr/pages/demarches-2094';
 const REGL='https://regles-urbanisme.paris.fr/plu-bioclimatique/jsp/site/Portal.jsp?document_id=198&portlet_id=45',CARTO='https://regles-urbanisme.paris.fr/plu-bioclimatique/jsp/site/Portal.jsp?page_id=3',gpuUrl=(lo,la)=>'https://www.geoportail-urbanisme.gouv.fr/map/#tile=1&lon='+lo.toFixed(5)+'&lat='+la.toFixed(5)+'&zoom=18';
 const ZL=['','UG','UGSU','UV','N','PSMV','Autre'];
+/* prescriptions du PLU bioclimatique sur les destinations, rattachées au bâtiment par la chaîne de calcul (pipeline/step_plu.py, destinations) :
+   codes dans D.u[s].ds. La fiche complète et le connecteur lisent les codes, jamais ces libellés. */
+const DSL={x141:'Secteur où la sous-section UG.1.4.1 (équilibre entre habitat et emploi) ne s\'applique pas',sdh:'Secteur de développement de l\'habitation',
+ pca:'Voie à protection du commerce et de l\'artisanat',ppa:'Voie à protection particulière du commerce artisanal de proximité',pcc:'Voie à protection particulière du commerce culturel',
+ gdm:'Site de protection des grands magasins',pai:'Site de protection des activités productives urbaines',pep:'Site de protection des incubateurs, pépinières d\'entreprises et hôtels d\'activités',
+ ess:'Site de protection des activités de l\'économie sociale et solidaire',smv:'Secteur de maisons et villas',mon:'Secteur de Montmartre',cgr:'Secteur d\'encadrement du commerce de gros',
+ heb:'Secteur d\'encadrement des hébergements touristiques',zn:'Zone non déficitaire en logement social',zd:'Zone de déficit en logement social',zh:'Zone d\'hyper-déficit en logement social'};
+const dsLab=c=>DSL[c]||(c.indexOf('rl:')===0?'Emplacement réservé pour logements ('+c.slice(3)+')':c);
+/* prescriptions de la parcelle : celles de tous ses bâtiments, sans doublon */
+const dsDe=(D,SS)=>{const R=[];for(const t of SS)for(const c of (D&&D.u&&D.u[t]&&D.u[t].ds)||[])if(R.indexOf(c)<0)R.push(c);return R.length?R:null;};
 let MHD=null,MHDP=null;function loadMhd(){if(!MHDP)MHDP=getJson('mhd.json').then(j=>{MHD=j;return j;}).catch(()=>null);return MHDP;}
 function mhUniq(L){const s=new Set();return (L||[]).filter(m=>{const k=m[2]||m[0];if(s.has(k))return false;s.add(k);return true;});}
 function mhDetail(ref){const d=MHD&&MHD[ref];if(!d)return null;return {titre:d[0],prec:d[1],date:d[2],typ:d[3],hist:d[4],siecle:d[5],statut:d[6],adr:d[7]};}
@@ -212,6 +222,7 @@ function cardModel(s,c){
  // 6. Urbanisme (PLU)
  {let h='',items=[];
   if(ZO[s]){h+=row('Zone du PLU',ZL[ZO[s]]);items.push(it('Zone du PLU : '+ZL[ZO[s]],'plu',OPD+'plub_zonage/'));}
+  if(U&&U.ds){h+=row('Destinations',U.ds.map(c=>esc(dsLab(c))).join(' · '));items.push(it('Destinations (PLU) : '+U.ds.map(dsLab).join(' ; '),'plu',REGL));}
   if(HP[s]){h+=plafondHtml(s,row);
    items.push(it('Plafond de hauteur du PLU : '+HP[s]+' m (hauteur maximale existante '+dm(HX[s])+' m ; comparaison indicative)','plu',OPD+'plub_hauteur/'));}
   h+=sub('Règles applicables')+(GPX?'':lk(REGL,'Règlement du PLU bioclimatique (texte, portail de la Ville de Paris)'))+lk(gpuUrl(lo,la),'Plan de zonage sur le Géoportail de l\'urbanisme, centré sur le bâtiment')+(GPX?'':lk(CARTO,'Cartographie des règles à l\'adresse (portail de la Ville de Paris)','saisir l\'adresse ou la parcelle'));

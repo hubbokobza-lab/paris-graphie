@@ -139,10 +139,10 @@ async function dumpStreets(i0,i1){   // utilisé par le robot pour publier l'acc
   for(const b of Object.keys(B)){const p=X.de[b];if(!p||P[p[0]])continue;const L=X.M.get(p[0])||[];P[p[0]]=L.slice(0,60);
    for(const o of P[p[0]])if(!(o in B))B[o]=await ligne(o);}
   /* valeurs de départ des calculs de la fiche (hors prix, hors relevés en ligne), pour le connecteur : par parcelle (surfaces, géométrie), ou par bâtiment
-     quand il n'est rattaché à aucune parcelle ; et par bâtiment (position, année, niveaux, usage). Mêmes fonctions que la fiche : mêmes chiffres. */
+     quand il n'est rattaché à aucune parcelle ; et par bâtiment (position, année, niveaux, usage, zone du PLU, prescriptions du PLU sur les destinations). Mêmes fonctions que la fiche : mêmes chiffres. */
   const CP={},CB={};
   for(const b of Object.keys(B)){const p=X.de[b],k=p?p[0]:'b'+b;
-   try{const D=await loadArr(ARR[b]),n=D&&D.n&&D.n[b],c=ficheCalc(+b,[+b],(n&&n[2])||'');CB[b]=[+c.lon.toFixed(6),+c.lat.toFixed(6),c.an,c.niv,c.nivFF?1:0,c.usage,c.com];
+   try{const D=await loadArr(ARR[b]),n=D&&D.n&&D.n[b],c=ficheCalc(+b,[+b],(n&&n[2])||'');CB[b]=[+c.lon.toFixed(6),+c.lat.toFixed(6),c.an,c.niv,c.nivFF?1:0,c.usage,c.com,GPX?'':ZL[ZO[b]]||'',GPX?[]:dsDe(D,p?(X.M.get(p[0])||[+b]):[+b])||[]];
     if(!CP[k]){const SS=p?(X.M.get(p[0])||[+b]):[+b],q=ficheCalc(SS[0],SS,''),st=ficheStruct(SS,true);delete st.fp;CP[k]={sdp:q.sdp,sdp0:q.sdp0,sdp1:q.sdp1,nb:q.nb,nlog:q.nlog,struct:st};}}catch(e){}}
   out.push({voie:s.n,commune:GPX?unitName(s.a[0][3]):'',numeros:N,batiments:B,parcelles:P,calculs:{parcelles:CP,batiments:CB}});}
  return {total:A.length,out};

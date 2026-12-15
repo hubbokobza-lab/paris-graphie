@@ -401,9 +401,9 @@ async function ficheLien(a, host) {
 const F_SCN = { reno: 'rafraichir', rehab: 'rehabiliter', demo: 'demolir_reconstruire' }, F_ENVN = { e0: 'entretien', e1: 'fenetres_toiture', e2: 'complete' };
 const loyersRef = u => fetch(u, { signal: AbortSignal.timeout(4000), cf: { cacheTtl: 86400, cacheEverything: true } });
 function ficheP(A, C) {
-  const [lon, lat, an, niv, nivFF, usage, com] = C.b, q = C.p, u = A.carte;
+  const [lon, lat, an, niv, nivFF, usage, com, zo, ds] = C.b, q = C.p, u = A.carte;
   return { v: 1, lourd: 0, lid: 0, t: Date.now(), date: '', carte: '', gpx: !!C.gpx, carteUrl: u, siteUrl: u, title: A.adresse || '', sub: A.commune || '', pg: null, sec: [], fam: [], sect: '', sne: 0, cta: '', img: null, hist: [], coup: [], coupNote: '', srcK: [],
-    calc: { lon, lat, com: com || '', an: an || 0, niv, nivFF: !!nivFF, usage: usage || '', sdp: q.sdp, sdp0: q.sdp0, sdp1: q.sdp1, nb: q.nb, nlog: q.nlog, pm2: 0, dvfN: 0, struct: Object.assign({}, q.struct, { fp: null, toit: null, sol: null, ete: null, res: null }) } };
+    calc: { lon, lat, com: com || '', zo: zo || '', ds: ds && ds.length ? ds : null, an: an || 0, niv, nivFF: !!nivFF, usage: usage || '', sdp: q.sdp, sdp0: q.sdp0, sdp1: q.sdp1, nb: q.nb, nlog: q.nlog, pm2: 0, dvfN: 0, struct: Object.assign({}, q.struct, { fp: null, toit: null, sol: null, ete: null, res: null }) } };
 }
 async function bilanCalc(P, V, lit) {
   const T = creer(); await T.ouvre(P, Object.keys(V).length ? ficheHash(V) : '', lit); const S = T.solveur();

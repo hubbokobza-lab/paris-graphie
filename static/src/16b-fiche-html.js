@@ -35,7 +35,7 @@ async function fichePayload(msg,lourd,lid){
   coup:COUP.map(c=>({svg:c.svg,cap:c.cap,leg:c.leg||[],st:c.st||''})),coupNote:COUP.note||'',
   srcK:Object.keys(SRC).map(k=>[k,SRC[k][0],SRC[k][1],SRCD[k]||'']),
   /* calculateur : valeurs de départ. sdp : surface de plancher estimée (milieu de fourchette, comme le PDF) ; pm2 : médiane DVF au m² du bâtiment */
-  calc:Object.assign(ficheCalc(s,SS,(B&&B[2])||''),{pm2:pmS!=null?PM[pmS]:0,dvfN:SS.reduce((a,t)=>a+(DN[t]||0),0),
+  calc:Object.assign(ficheCalc(s,SS,(B&&B[2])||''),{zo:GPX?'':ZL[ZO[s]]||'',ds:GPX?null:dsDe(PCTX.D,SS),pm2:pmS!=null?PM[pmS]:0,dvfN:SS.reduce((a,t)=>a+(DN[t]||0),0),
    struct:Object.assign(ficheStruct(SS),{toit:TOIT,sol:(()=>{try{return ficheSoleil(SS,[[10,-10.5,31],[11,-19.8,30],[12,-23.4,31],[1,-20,31],[2,-10.8,28],[3,0,31],[4,11.6,30]]);}catch(e){console.warn(e);return null;}})(),ete:(()=>{try{return ficheSoleil(SS,[[5,20,31],[6,23.4,30],[7,20.6,31],[8,12.3,31],[9,1,30]]);}catch(e){console.warn(e);return null;}})(),res:RES})})};
 }
 let FICHE_RUN=false;

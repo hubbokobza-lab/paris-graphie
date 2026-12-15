@@ -1,4 +1,5 @@
 """PLU bioclimatique, patrimoine (Apur), risques, archéologie, mobilité : calques et rattachement aux bâtiments."""
+import math
 import numpy as np, shapely
 from shapely.geometry import Point
 from shapely.ops import unary_union
@@ -7,7 +8,8 @@ from core import *
 PLU = ['plub_zonage', 'plub_hauteur', 'plub_hmc', 'plub_filet', 'plub_fuseau', 'plub_ecm', 'plub_ecm_limite', 'plub_ecbbv', 'plub_isri', 'plub_ebc', 'plub_evp',
        'plub_elpv', 'plub_jpp', 'plub_arbralign', 'plub_arbre', 'plub_srv_mce', 'plub_logsoc', 'plub_equidest', 'plub_sectpart', 'plub_res_logt', 'plub_res_equi',
        'plub_res_voie', 'plub_plocequi', 'plub_eal', 'plub_stcal', 'plub_hebtour', 'plub_pai', 'plub_pepent', 'plub_agri', 'plub_protcom', 'plub_batchtdest',
-       'plub_surf_pvp', 'plub_epp', 'plub_ps', 'plub_batmodrn', 'plub_vec', 'plub_gdmag', 'plub_carriere', 'plub_gypse', 'plub_pprizone', 'plub_pvp', 'plub_pvp_geos']
+       'plub_surf_pvp', 'plub_epp', 'plub_ps', 'plub_batmodrn', 'plub_vec', 'plub_gdmag', 'plub_carriere', 'plub_gypse', 'plub_pprizone', 'plub_pvp', 'plub_pvp_geos',
+       'plub_sdh', 'plub_comgros', 'plub_ess']
 
 def mobility():
     base = 'https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/'
@@ -37,6 +39,70 @@ def filet(st, feats=None):
     if feats is None: feats = load_geojson(ods('plub_filet'))
     overlay(st, 'filet', feats, 'line', lambda p: FC.get(p.get('haut'), 9),
             lambda p: 'Filet %s, %s' % (FCN.get(p.get('haut'), p.get('haut') or '?'), FCT.get(p.get('cour'), 'trait non renseigné')), tol=0.4)
+
+def lineaires(feats, polys, pas=5.0, portee=35.0, marge=2.5):
+    """Voies à protection du commerce (plub_protcom) : le trait est dans l'axe de la voie, à 3 à 20 m des façades (mesuré sur 14 voies, décembre 2026).
+    La règle vaut pour les locaux à rez-de-chaussée en bordure de la voie, des deux côtés. Tous les `pas` mètres le long du trait, et pour chaque côté,
+    on retient le bâtiment le plus proche et ceux qui sont à moins de `marge` mètres derrière lui (même front bâti) ; rien au-delà de `portee` mètres.
+    Rend des couples (bâtiment, code)."""
+    S, C = [], []
+    for g, p in feats:
+        codes = [k for k in ('pca', 'ppa', 'pcc') if p.get(k) == 'O']
+        if not codes or g is None or g.is_empty: continue
+        for ln in (g.geoms if hasattr(g, 'geoms') else [g]):
+            n = max(1, int(ln.length // pas))
+            for i in range(n + 1):
+                t = min(ln.length, i * ln.length / n); a = ln.interpolate(max(0, t - .5)); c = ln.interpolate(min(ln.length, t + .5))
+                dx, dy = c.x - a.x, c.y - a.y; h = math.hypot(dx, dy)
+                if h: S.append((ln.interpolate(t), -dy / h, dx / h)); C.append(codes)
+    if not S: return []
+    pts = np.array([x[0] for x in S], dtype=object)
+    si, bj = shapely.STRtree(polys).query(pts, predicate='dwithin', distance=portee)
+    if not len(si): return []
+    sl = shapely.get_coordinates(shapely.shortest_line(pts[si], polys[bj])).reshape(-1, 2, 2)
+    d = np.hypot(sl[:, 1, 0] - sl[:, 0, 0], sl[:, 1, 1] - sl[:, 0, 1])
+    nx = np.array([S[i][1] for i in si]); ny = np.array([S[i][2] for i in si])
+    cote = ((sl[:, 1, 0] - sl[:, 0, 0]) * nx + (sl[:, 1, 1] - sl[:, 0, 1]) * ny) >= 0
+    cle = si * 2 + cote; mini = np.full(len(S) * 2, np.inf); np.minimum.at(mini, cle, d)
+    out = set()
+    for k in np.where(d <= mini[cle] + marge)[0]:
+        for c in C[si[k]]: out.add((int(bj[k]), c))
+    return sorted(out)
+
+def destinations(L, polys, rp):
+    """Prescriptions du PLU bioclimatique sur les destinations (règlement, tome 1, UG.1), rattachées aux bâtiments : un code par prescription.
+    La fiche complète et le connecteur s'en servent pour ne pas proposer un programme que le règlement interdit, et pour dire ce qu'il impose.
+    Secteurs (polygones) : le bâtiment y est quand son point intérieur y tombe. Linéaires commerciaux : voir lineaires(). Sites repérés par un point (activités productives, incubateurs, économie sociale) : le bâtiment le plus proche du point, à 3 m au plus.
+      x141 secteur où la sous-section UG.1.4.1 ne s'applique pas · sdh secteur de développement de l'habitation (UG.1.4.1, 3°)
+      pca, ppa, pcc voie à protection du commerce et de l'artisanat, du commerce artisanal de proximité, du commerce culturel (UG.1.4.2, 1°)
+      gdm site de grand magasin (UG.1.4.2, 2°) · pai activités productives (UG.1.4.3) · pep incubateurs, pépinières, hôtels d'activités (UG.1.4.4)
+      ess économie sociale et solidaire (UG.1.4.5) · smv secteur de maisons et villas (UG.1.1.2, a) · mon secteur de Montmartre (UG.1.1.2, b)
+      cgr encadrement du commerce de gros (UG.1.3.4) · heb encadrement des hébergements touristiques (UG.1.3.3)
+      zn, zd, zh zone non déficitaire, de déficit, d'hyper-déficit en logement social (UG.1.5.1)
+      rl:<légende> emplacement réservé pour logements, avec sa légende de l'annexe V, par exemple « LS 100-60 » (UG.1.5.2)"""
+    d = collections.defaultdict(list)
+    def note(b, c):
+        if c and c not in d[int(b)]: d[int(b)].append(c)
+    def arr(feats): return np.array([g for g, p in feats], dtype=object)
+    def dans(feats, code):
+        if not len(feats): return
+        pi, gj = shapely.STRtree(arr(feats)).query(rp, predicate='within')
+        for b, j in zip(pi, gj): note(b, code(feats[j][1]) if callable(code) else code)
+    def site(feats, code, dist=3.0):
+        if not len(feats): return
+        pi, bj = shapely.STRtree(polys).query_nearest(arr(feats), max_distance=dist, all_matches=False)
+        for b in bj: note(b, code)
+    dans([f for f in L['plub_equidest'] if f[1].get('ug141') == 'N'], 'x141')
+    dans(L['plub_sdh'], 'sdh')
+    for b, c in lineaires(L['plub_protcom'], polys): note(b, c)
+    dans(L['plub_gdmag'], 'gdm')
+    site(L['plub_pai'], 'pai'); site(L['plub_pepent'], 'pep'); site(L['plub_ess'], 'ess')
+    dans(L['plub_sectpart'], lambda p: 'smv' if p.get('type_sp') == 'SMV' else 'mon' if p.get('texte_sp') == 'Montmartre' else None)
+    dans(L['plub_comgros'], 'cgr'); dans(L['plub_hebtour'], 'heb')
+    dans(L['plub_logsoc'], lambda p: {'ZNDLS': 'zn', 'ZDLS': 'zd', 'ZHDLS': 'zh'}.get(p.get('type_zls')))
+    dans(L['plub_res_logt'], lambda p: 'rl:' + str(p.get('a05_type') or '*').strip()[:16])
+    ordre = ['x141', 'sdh', 'pca', 'ppa', 'pcc', 'gdm', 'pai', 'pep', 'ess', 'smv', 'mon', 'cgr', 'heb', 'zn', 'zd', 'zh']
+    return {b: sorted(v, key=lambda c: ordre.index(c) if c in ordre else 99) for b, v in d.items() if v}
 
 def run(st):
     g = st.geo(); polys, areas, rp, N = g.polys, g.areas, g.rp, st.N
@@ -181,6 +247,10 @@ def run(st):
     psp = [gg for gg, p in L['plub_ps']]
     t = shapely.STRtree(np.array(psp, dtype=object)); bi, _ = t.query(polys, predicate='dwithin', distance=3)
     for b in set(bi.tolist()): pf[b] |= 64; det[b].setdefault('fl', []).append('Parcelle signalée pour son intérêt patrimonial (PLU)')
+    nds = 0
+    for b, v in destinations(L, polys, rp).items():
+        if zo[b] in (0, 1): det[b]['ds'] = v; nds += 1      # zone UG (ou zone inconnue) : les articles UG.1 ne valent pas ailleurs
+    log('  destinations : %d bâtiments portent une prescription' % nds)
     u = {}
     for b in set(det) | set(np.where(zo > 0)[0].tolist()):
         e = dict(det.get(b, {}))

@@ -48,6 +48,9 @@ jobs:
       - name: Tests unitaires du pipeline (encodage des flux)
         run: python tests/calculs.py
 
+      - name: Rattachement des prescriptions du PLU sur les destinations
+        run: python tests/destinations.py
+
       - name: Lecture des PDF produits (pdftotext)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
 

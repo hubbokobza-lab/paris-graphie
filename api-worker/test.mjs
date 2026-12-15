@@ -103,6 +103,37 @@ const feat = (street, city, citycode, postcode, score = .7, type = 'housenumber'
   for (const k of ['plus_rentable', 'plus_rapide_a_etre_rentable', 'moins_cher', 'conseil']) if (Rb.solveur[k]) assert.match(Rb.solveur[k].programme, /^Programme actuel/, k);
   assert.equal((await W.bilanCalc(W.ficheP(A, { ...C, gpx: true }), { pm2: 10500 }, lit)).scenarios.length, 14);
   assert.deepEqual(pgs(await W.bilanCalc(W.ficheP(A, { ...C, p: { ...C.p, nlog: 0 }, b: [2.37, 48.85, 1900, 6, 1, 'Tertiaire', 'Paris 11e'] }), { pm2: 10500 }, lit)), ['Programme actuel (bureaux)', 'Conversion en logements']);
+  // autres prescriptions du PLU de Paris sur les destinations, rattachées à l'immeuble par la carte (C.b[7] zone, C.b[8] codes)
+  { const im = (usage, nlog, ds, zo = 'UG') => W.ficheP(A, { ...C, p: { ...C.p, nlog }, b: [2.37, 48.85, 1900, 6, 1, usage, 'Paris 11e', zo, ds] });
+    const bil = async (usage, nlog, ds, a = {}, zo) => W.bilanCalc(im(usage, nlog, ds, zo), W.ficheV({ prix_achat_m2: 10500, ...a }).V, lit), al = R => R.reglage.resultat.alertes.map(x => x.alerte).join(' | ');
+    // secteur non soumis à UG.1.4.1 : la protection de l'habitation ne s'y applique pas ; hors zone UG non plus
+    assert.deepEqual(pgs(await bil('Résidentiel', 14, ['x141'])), ['Programme actuel (logements)', 'Conversion en bureaux']);
+    assert.deepEqual(pgs(await bil('Résidentiel', 14, [], {}, 'UGSU')), ['Programme actuel (logements)', 'Conversion en bureaux']);
+    // maisons et villas : pas de bureaux, même là où UG.1.4.1 ne s'applique pas ; réglés à la main, ils sont signalés et écartés
+    assert.deepEqual(pgs(await bil('Résidentiel', 14, ['x141', 'smv'])), ['Programme actuel (logements)']);
+    const Rs = await bil('Résidentiel', 14, ['x141', 'smv'], { programme_futur: 'bureaux' }); assert.match(al(Rs), /UG\.1\.1\.2/); assert.match(Rs.solveur.conseil.programme, /^Programme actuel/);
+    // voie à protection du commerce, immeuble de commerce : les conversions gardent le rez-de-chaussée commercial
+    assert.deepEqual(pgs(await bil('Commerce', 0, ['pca'])), ['Programme actuel (commerce)', 'Conversion en logements', 'Conversion en bureaux']);
+    assert.ok((await bil('Commerce', 0, ['pca'])).scenarios.filter(x => /^Conversion/.test(x.programme)).every(x => /rez-de-chaussée commercial gardé/.test(x.programme)));
+    const Rl = await bil('Commerce', 0, ['pca'], { programme_futur: 'logements' }); assert.match(al(Rl), /UG\.1\.4\.2, 1°\) : un local/); assert.match(Rl.solveur.conseil.programme, /^Programme actuel|gardé/);
+    // immeuble de logements sur une voie protégée, reconstruit : le rez-de-chaussée sur rue doit être commercial (alerte, sans exclusion)
+    assert.match(al(await bil('Résidentiel', 14, ['pca'], { travaux: 'demolir_reconstruire' })), /UG\.1\.4\.2, 1°, a\)/);
+    // grand magasin, sites protégés : pas de conversion
+    assert.deepEqual(pgs(await bil('Commerce', 0, ['gdm'])), ['Programme actuel (commerce)']);
+    for (const c of ['pai', 'pep', 'ess']) assert.deepEqual(pgs(await bil('Tertiaire', 0, [c])), ['Programme actuel (bureaux)'], c);
+    // mixité sociale : la conversion de bureaux en logements reste proposée, avec la part de logement social à compter
+    const Rz = await bil('Tertiaire', 0, ['zh'], { programme_futur: 'logements' }); assert.match(al(Rz), /UG\.1\.5\.1\), zone d'hyper-déficit en logement social : 50 %/);
+    assert.match(al(await bil('Tertiaire', 0, ['zd'], { programme_futur: 'logements' })), /35 %/); assert.match(al(await bil('Résidentiel', 14, ['zn'], { travaux: 'demolir_reconstruire' })), /30 %.*bail réel solidaire/);
+    assert.doesNotMatch(al(await bil('Résidentiel', 14, ['zh'])), /UG\.1\.5\.1/);                    // travaux légers, sans conversion : rien à signaler
+    // emplacement réservé pour logements : l'obligation propre à l'emplacement remplace la règle générale
+    const Rr = al(await bil('Tertiaire', 0, ['zd', 'rl:LS 100-60'], { programme_futur: 'logements' })); assert.match(Rr, /« LS 100-60 » \(art\. UG\.1\.5\.2\).*100 % au moins.*60 % au moins.*logement locatif social/); assert.doesNotMatch(Rr, /UG\.1\.5\.1/);
+    assert.match(al(await bil('Tertiaire', 0, ['rl:LS *'], { programme_futur: 'logements' })), /annexe V/);
+    // secteur de développement de l'habitation : grande restructuration de bureaux sans logement
+    assert.match(al(await bil('Tertiaire', 0, ['sdh'], { travaux: 'rehabiliter', surface_m2: 6000 })), /UG\.1\.4\.1, 3°/);
+    assert.doesNotMatch(al(await bil('Tertiaire', 0, ['sdh'], { travaux: 'rehabiliter', surface_m2: 3000 })), /UG\.1\.4\.1, 3°/);
+    assert.doesNotMatch(al(await bil('Tertiaire', 0, ['sdh'], { surface_m2: 6000 })), /UG\.1\.4\.1, 3°/);
+    // hors Paris, les codes éventuels sont ignorés
+    assert.equal((await W.bilanCalc(W.ficheP(A, { ...C, gpx: true, b: [2.37, 48.85, 1900, 6, 1, 'Résidentiel', 'Montreuil', '', ['smv']] }), { pm2: 10500 }, lit)).scenarios.length, 14); }
   // emprunt, hausse de loyer et priorité passent par les mêmes clés que la fiche
   const v2 = W.ficheV({ prix_achat_m2: 10500, hausse_loyer_rehabiliter_pct: 60, taux_emprunt_pct: 4, duree_emprunt_ans: 20, apport_eur: 6e6, duree_detention_ans: 15, priorite: 'rentabilite' }).V;
   assert.deepEqual(v2, { pm2: 10500, sk_h_rehab: 60, taux: 4, dur: 20, app: 6e6, tv_hz: 15, sk_pri: 1 });
