@@ -144,10 +144,12 @@ def run(st):
     G['bm'] = L['plub_batmodrn']; E('batmod', L['plub_batmodrn'], 'poly', tol=0.3)
     G['vec'] = L['plub_vec']; E('vec', L['plub_vec'], 'poly', tol=0.3); E('gdmag', L['plub_gdmag'], 'poly', tol=0.3)
     # monuments historiques et périmètres (Apur)
-    mh = [(gg, p) for gg, p in load_geojson(arcgis_geojson('PATRIMOINE_IMMEUBLE_PROTEGE')) if p['C_IMP_NIV2'] != 'PLU']; G['mh'] = mh
+    # L'Apur rend les noms de champs de ces deux couches tantôt en majuscules, tantôt en minuscules (changement constaté le 15/12/2026) : lus en majuscules.
+    MAJ = lambda L: [(gg, {k.upper(): v for k, v in (p or {}).items()}) for gg, p in L]
+    mh = [(gg, p) for gg, p in MAJ(load_geojson(arcgis_geojson('PATRIMOINE_IMMEUBLE_PROTEGE'))) if p['C_IMP_NIV2'] != 'PLU']; G['mh'] = mh
     E('mh', mh, 'poly', lambda p: {'MH': 0, 'ACR': 1, 'ACRR': 1}.get(p['C_IMP_NIV2'], 2),
       lambda p: '%s%s%s' % (p['L_IMP'] or 'Immeuble protégé', (' (protégé en %s)' % p['AN_PROT']) if p['AN_PROT'] else '', (' · Mérimée ' + p['C_MERIMEE']) if p['C_MERIMEE'] else ''), tol=0.3)
-    pp = load_geojson(arcgis_geojson('PATRIMOINE_PERIMETRE_PROTECTION')); G['pp'] = pp
+    pp = MAJ(load_geojson(arcgis_geojson('PATRIMOINE_PERIMETRE_PROTECTION'))); G['pp'] = pp
     PPN = {'MH': 0, 'ACR': 0, 'ACRR': 0, 'SPR': 1, 'SC': 2, 'SI': 3, 'CJI': 4, 'CJ': 4, 'BU': 4, 'ZT': 4}
     byc = collections.defaultdict(list)
     for gg, p in pp: byc[PPN.get(p['C_PP_NIV2'], 4)].append(gg)
