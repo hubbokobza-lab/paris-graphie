@@ -3,7 +3,7 @@ import numpy as np
 from core import *
 
 def run(st):
-    F = arcgis('EMPRISE_BATIE_PARIS', 'OBJECTID,an_const,an_rehab,an_surelevation,c_perconst,h_med,h_max,n_sq_ar,b_igh,b_terrasse,m2_vegetal,b_psolaire,c_ens_moy',
+    F = arcgis('EMPRISE_BATIE_PARIS', 'OBJECTID,an_const,an_rehab,an_surelevation,c_perconst,h_med,h_max,n_sq_ar,b_igh,b_terrasse,m2_vegetal,b_psolaire',
                page=2000, extra='&geometryPrecision=7')
     nr, rl, ab, dl = [], [], [], []
     keep = []
