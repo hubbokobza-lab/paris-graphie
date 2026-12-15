@@ -6,6 +6,11 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
+## 2026-12-15
+
+### Corrigé
+- **Fiche HTML, solveur du tableau de bord : plus de conversion de logements en bureaux à Paris.** Le PLU bioclimatique interdit de réduire la surface d'habitation d'un terrain en zone UG (art. UG.1.4.1, 2° « Protection de l'habitation » : « la SPH finale doit être supérieure ou égale à la SPH initiale » ; rez-de-chaussée dans la bande de constructibilité principale et sous-sols non comptés). Pour un immeuble parisien qui compte des logements, le solveur ne propose donc plus le chemin « Conversion en bureaux », qui sortait souvent premier en rentabilité. Si vous réglez vous-même un programme qui réduit l'habitation des étages, il reste chiffré, mais il porte une alerte avec le lien vers le règlement et le solveur l'écarte. La section « Programme » rappelle la règle. Rien ne change pour un immeuble de bureaux (la conversion en logements reste proposée) ni hors de Paris, où les règlements ne sont pas relus sur ce point. Le connecteur (`/bilan`, outil `bilan_paris_graphie`) suit la même règle.
+
 ## 2026-12-14
 
 ### Ajouté

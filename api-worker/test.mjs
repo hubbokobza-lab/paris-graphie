@@ -90,10 +90,19 @@ const feat = (street, city, citycode, postcode, score = .7, type = 'housenumber'
   assert.equal(R0.solveur.moins_cher.cout_operation_eur, 2519000); assert.equal(R0.solveur.moins_cher.dont_couches_echues_a_remplacer_eur, 1372000); assert.deepEqual(R0.solveur.moins_cher.non_calcule_il_manque, ['le prix d\'achat au m²']);
   assert.ok(!/dvf|mutation/i.test(JSON.stringify(R0)));
   // avec un prix d'achat : chiffres relevés sur la fiche à l'écran pour le même immeuble
-  const R1 = await W.bilanCalc(W.ficheP(A, C), W.ficheV({ prix_achat_m2: 10500 }).V, lit); assert.equal(R1.scenarios.length, 14); assert.equal(R1.hypotheses.loyer_m2_mois.valeur, 28);
+  const R1 = await W.bilanCalc(W.ficheP(A, C), W.ficheV({ prix_achat_m2: 10500 }).V, lit); assert.equal(R1.hypotheses.loyer_m2_mois.valeur, 28);
   assert.deepEqual([R1.reglage.resultat.cout_operation_eur, R1.reglage.resultat.tri_pct, R1.reglage.resultat.rendement_net_pct], [2519000, 1.7, 1.9]);
-  assert.deepEqual([R1.solveur.plus_rentable.programme, R1.solveur.plus_rentable.tri_pct, R1.solveur.plus_rentable.loyer_retenu_m2_mois], ['Conversion en bureaux, entretien seul', 2.9, 42]);
-  assert.equal(R1.solveur.conseil.travaux, 'rafraichir'); assert.equal(R1.solveur.plus_rentable.loyers_d_equilibre[0].loyer_m2_mois, 50.8);
+  assert.deepEqual([R1.solveur.plus_rentable.programme, R1.solveur.plus_rentable.tri_pct, R1.solveur.plus_rentable.loyer_retenu_m2_mois], ['Programme actuel (logements), entretien seul', 1.7, 28]);
+  assert.equal(R1.solveur.conseil.travaux, 'rafraichir'); assert.equal(R1.solveur.plus_rentable.loyers_d_equilibre[0].loyer_m2_mois, 43.1);
+  // PLU de Paris, zone UG, art. UG.1.4.1 : la surface d'habitation d'un terrain ne peut pas diminuer. Un immeuble de logements ne se voit donc pas proposer
+  // de conversion en bureaux ; si l'appelant la règle lui-même, elle est chiffrée, signalée et écartée du solveur. Hors Paris et pour un immeuble de bureaux, rien ne change.
+  const pgs = R => [...new Set(R.scenarios.map(x => x.programme.split(',')[0]))];
+  assert.equal(R1.scenarios.length, 7); assert.deepEqual(pgs(R1), ['Programme actuel (logements)']);
+  const Rb = await W.bilanCalc(W.ficheP(A, C), W.ficheV({ prix_achat_m2: 10500, programme_futur: 'bureaux' }).V, lit); assert.deepEqual(pgs(Rb), ['Programme actuel (logements)', 'Conversion en bureaux']);
+  assert.match(Rb.reglage.resultat.programme, /^Conversion en bureaux/); assert.ok(Rb.reglage.resultat.alertes.some(a => /UG\.1\.4\.1/.test(a.alerte) && /regles-urbanisme\.paris\.fr/.test(a.source)));
+  for (const k of ['plus_rentable', 'plus_rapide_a_etre_rentable', 'moins_cher', 'conseil']) if (Rb.solveur[k]) assert.match(Rb.solveur[k].programme, /^Programme actuel/, k);
+  assert.equal((await W.bilanCalc(W.ficheP(A, { ...C, gpx: true }), { pm2: 10500 }, lit)).scenarios.length, 14);
+  assert.deepEqual(pgs(await W.bilanCalc(W.ficheP(A, { ...C, p: { ...C.p, nlog: 0 }, b: [2.37, 48.85, 1900, 6, 1, 'Tertiaire', 'Paris 11e'] }), { pm2: 10500 }, lit)), ['Programme actuel (bureaux)', 'Conversion en logements']);
   // emprunt, hausse de loyer et priorité passent par les mêmes clés que la fiche
   const v2 = W.ficheV({ prix_achat_m2: 10500, hausse_loyer_rehabiliter_pct: 60, taux_emprunt_pct: 4, duree_emprunt_ans: 20, apport_eur: 6e6, duree_detention_ans: 15, priorite: 'rentabilite' }).V;
   assert.deepEqual(v2, { pm2: 10500, sk_h_rehab: 60, taux: 4, dur: 20, app: 6e6, tv_hz: 15, sk_pri: 1 });
