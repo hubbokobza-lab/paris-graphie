@@ -120,6 +120,11 @@ const feat = (street, city, citycode, postcode, score = .7, type = 'housenumber'
     assert.match(al(await bil('Résidentiel', 14, ['pca'], { travaux: 'demolir_reconstruire' })), /UG\.1\.4\.2, 1°, a\)/);
     // grand magasin, sites protégés : pas de conversion
     assert.deepEqual(pgs(await bil('Commerce', 0, ['gdm'])), ['Programme actuel (commerce)']);
+    // grand magasin classé en bureaux par les données d'usage : aucune conversion non plus ; réglée à la main, elle est signalée et écartée. Vers le commerce, rien à signaler
+    assert.deepEqual(pgs(await bil('Tertiaire', 0, ['gdm'])), ['Programme actuel (bureaux)']);
+    assert.deepEqual(pgs(await bil('Résidentiel', 14, ['x141', 'gdm'])), ['Programme actuel (logements)']);
+    const Rg = await bil('Tertiaire', 0, ['gdm'], { programme_futur: 'logements' }); assert.match(al(Rg), /UG\.1\.4\.2, 2°.*par prudence/); assert.match(Rg.solveur.conseil.programme, /^Programme actuel/);
+    assert.doesNotMatch(al(await bil('Tertiaire', 0, ['gdm'], { programme_futur: 'commerce' })), /UG\.1\.4\.2, 2°/);
     for (const c of ['pai', 'pep', 'ess']) assert.deepEqual(pgs(await bil('Tertiaire', 0, [c])), ['Programme actuel (bureaux)'], c);
     // mixité sociale : la conversion de bureaux en logements reste proposée, avec la part de logement social à compter
     const Rz = await bil('Tertiaire', 0, ['zh'], { programme_futur: 'logements' }); assert.match(al(Rz), /UG\.1\.5\.1\), zone d'hyper-déficit en logement social : 50 %/);

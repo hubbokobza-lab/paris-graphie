@@ -6,6 +6,11 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
+## 2026-12-16
+
+### Modifié
+- **Fiche HTML et connecteur : plus aucune conversion proposée dans un site de grand magasin.** La règle du PLU de Paris (art. UG.1.4.2, 2° : la part du commerce de détail et de la restauration ne peut pas diminuer) ne jouait que si l'immeuble était classé en commerce. Or les données d'usage classent par exemple les Galeries Lafayette en bureaux, et le solveur y proposait des logements. Le solveur écarte maintenant toute conversion en logements ou en bureaux dans ces sites, quel que soit l'usage lu. Quand cet usage n'est pas le commerce, la fiche précise qu'elle ne connaît pas la part du commerce et que la conversion est écartée par prudence. Une conversion réglée à la main reste chiffrée, avec l'alerte.
+
 ## 2026-12-15
 
 ### Ajouté

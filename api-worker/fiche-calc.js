@@ -1,5 +1,5 @@
 // FICHIER FABRIQUÉ par api-worker/build-calc.mjs à partir de static/fiche.html : ne pas le modifier à la main.
-export const EMPREINTE = '44f2ca1d8dab504c';
+export const EMPREINTE = 'cb468c73ec192969';
 export function creer(){var __T={};
 function __mk(id){var st={};var f=function(){return S;};var S=new Proxy(f,{get:function(t,k){
  if(k===Symbol.toPrimitive)return function(){return '';};if(k===Symbol.iterator)return function*(){};if(k==='then')return undefined;if(k==='length')return 0;
@@ -1227,6 +1227,8 @@ function pgApp(pg){if(!pg||pg==='prog'||pg===pgCle())return true;
           collectif ; rez-de-chaussée dans la bande de constructibilité principale et sous-sols non comptés). Pas dans les secteurs non soumis (x141).
      smv  UG.1.1.2, a : en secteur de maisons et villas, les locaux « Autres activités des secteurs primaire, secondaire ou tertiaire » sont interdits.
      gdm  UG.1.4.2, 2° : en site de grand magasin, la part du commerce de détail et de la restauration ne peut pas diminuer.
+     gdx  même règle, immeuble dont l'usage retenu n'est pas le commerce (les données classent des grands magasins en bureaux) : la fiche ne connaît pas la
+          part du commerce, toute conversion vers un autre usage que le commerce est écartée par prudence (choix du 16/12/2026).
      pai, pep, ess  UG.1.4.3 à UG.1.4.5 : les locaux affectés à l'activité protégée gardent cette affectation.
      lin  UG.1.4.2, 1° : sur une voie protégée, un local commercial à rez-de-chaussée sur rue ne change pas de sous-destination ; les conversions
           d'un immeuble de commerce gardent donc le rez-de-chaussée commercial.
@@ -1239,6 +1241,7 @@ var PLUH_URL='https://regles-urbanisme.paris.fr/plu-bioclimatique/jsp/site/Porta
 var PLUR={hab:['PLU de Paris, zone UG (art. UG.1.4.1, 2°) : sur un terrain, la surface liée à la fonction résidentielle (habitation, équipements d\'intérêt collectif) ne peut pas diminuer ; ce programme la réduit, il n\'est donc pas autorisé tel quel (rez-de-chaussée dans la bande de constructibilité principale et sous-sols non comptés)','PLU de Paris : la surface d\'habitation du terrain ne peut pas diminuer (art. UG.1.4.1)','En zone UG, la surface d\'habitation d\'un terrain ne peut pas diminuer (art. UG.1.4.1, 2°), rez-de-chaussée dans la bande de constructibilité principale et sous-sols non comptés.'],
  smv:['PLU de Paris, secteur de maisons et villas (art. UG.1.1.2, a) : les locaux de la destination « Autres activités des secteurs primaire, secondaire ou tertiaire », dont les bureaux, y sont interdits ; ce programme en crée','PLU de Paris : bureaux interdits en secteur de maisons et villas (art. UG.1.1.2)','En secteur de maisons et villas, les bureaux sont interdits (art. UG.1.1.2, a).'],
  gdm:['PLU de Paris, site de protection des grands magasins (art. UG.1.4.2, 2°) : en cas de changement de destination, de restructuration lourde ou de construction neuve, la part du commerce de détail et de la restauration dans la surface de plancher ne peut pas diminuer ; ce programme la réduit','PLU de Paris : la part du commerce ne peut pas diminuer dans un site de grand magasin (art. UG.1.4.2)','Dans un site de protection des grands magasins, la part du commerce de détail et de la restauration ne peut pas diminuer (art. UG.1.4.2, 2°).'],
+ gdx:['PLU de Paris, site de protection des grands magasins (art. UG.1.4.2, 2°) : en cas de changement de destination, de restructuration lourde ou de construction neuve, la part du commerce de détail et de la restauration dans la surface de plancher ne peut pas diminuer. L\'usage retenu pour cet immeuble n\'est pas le commerce et la fiche ne connaît pas la part que le commerce y occupe : conversion écartée par prudence, à vérifier','PLU de Paris : conversion écartée par prudence dans un site de grand magasin (art. UG.1.4.2)','Dans un site de protection des grands magasins, la part du commerce de détail et de la restauration ne peut pas diminuer (art. UG.1.4.2, 2°) ; la fiche ne connaît pas la part que le commerce occupe dans cet immeuble, la conversion est écartée par prudence.'],
  pai:['PLU de Paris, site de protection des activités productives urbaines (art. UG.1.4.3) : les locaux affectés à ces activités doivent conserver cette affectation ; ce programme convertit tout l\'immeuble','PLU de Paris : site de protection des activités productives urbaines (art. UG.1.4.3)','Dans un site de protection des activités productives urbaines, les locaux affectés à ces activités gardent cette affectation (art. UG.1.4.3).'],
  pep:['PLU de Paris, site de protection des incubateurs, pépinières d\'entreprises et hôtels d\'activités (art. UG.1.4.4) : les surfaces qui leur sont affectées doivent conserver cette affectation ; ce programme convertit tout l\'immeuble','PLU de Paris : site de protection des incubateurs, pépinières et hôtels d\'activités (art. UG.1.4.4)','Dans un site de protection des incubateurs, pépinières d\'entreprises et hôtels d\'activités, les surfaces qui leur sont affectées gardent cette affectation (art. UG.1.4.4).'],
  ess:['PLU de Paris, site de protection des activités de l\'économie sociale et solidaire (art. UG.1.4.5) : les surfaces affectées à ces activités doivent conserver cette affectation ; ce programme convertit tout l\'immeuble','PLU de Paris : site de protection de l\'économie sociale et solidaire (art. UG.1.4.5)','Dans un site de protection de l\'économie sociale et solidaire, les surfaces affectées à ces activités gardent cette affectation (art. UG.1.4.5).'],
@@ -1252,7 +1255,7 @@ function pluRdc(){return pluLin()&&pgAct()==='com'?'com':'';}
 function pluHab(){if(!pluUG()||pluD('x141'))return false;var a=pgAct();return a==='log'||(!a&&(P.calc.nlog>0||/r[ée]sid|logement|habitat/i.test(String(P.calc.usage||''))));}
 function majTdb(){clearTimeout(TDBT);TDBT=setTimeout(rendTdb,250);}
 function tdbEval(){var V0=V,sc0=skSc(),GP=prog(),act=pgAct(),ck=pgCle(),hab=pluHab(),nv0=Math.max(1,Math.round(num('niv')||1)),rdc=pluRdc(),sit=['pai','pep','ess'].filter(pluD),NP=[],clr=function(v){Object.keys(v).forEach(function(k){if(k.indexOf('pg_')===0&&k!=='pg_act')delete v[k];});},PR=[{k:'act',l:'Programme actuel'+(act?' ('+PGN[act].toLowerCase()+')':''),f:function(v){clr(v);if(ck!=='act')delete v.loy;}}],R=[];
- ['log','bur'].forEach(function(u){if(u===act)return;var w=[];if(u==='bur'&&hab)w.push('hab');if(u==='bur'&&pluD('smv'))w.push('smv');if(act==='com'&&pluD('gdm'))w.push('gdm');sit.forEach(function(c){w.push(c);});
+ ['log','bur'].forEach(function(u){if(u===act)return;var w=[];if(u==='bur'&&hab)w.push('hab');if(u==='bur'&&pluD('smv'))w.push('smv');if(pluD('gdm'))w.push(act==='com'?'gdm':'gdx');sit.forEach(function(c){w.push(c);});
   if(w.length){NP.push({u:u,w:w});if(ck!==u)return;}
   PR.push({k:u,l:'Conversion en '+PGN[u].toLowerCase()+(rdc?', rez-de-chaussée commercial gardé':''),f:function(v){clr(v);v.pg_et=u;if(rdc)v.pg_rdc=rdc;if(ck!==u)delete v.loy;}});});
  if(ck==='prog')PR.push({k:'prog',l:'Programme réglé'+(GP.conv>0?' ('+nf0.format(GP.conv*100)+' % changent d\'usage)':''),f:function(){}});
@@ -1261,6 +1264,7 @@ function tdbEval(){var V0=V,sc0=skSc(),GP=prog(),act=pgAct(),ck=pgCle(),hab=pluH
    if(hab&&(pr.k==='bur'||(pr.k==='prog'&&act==='log'&&reg&&(v.pg_av?G2.conv>1/nv0+0.001:!!v.pg_et&&v.pg_et!=='log'))))I.push('hab');
    if(pluD('smv')&&act!=='bur'&&pb>0)I.push('smv');
    if(pluD('gdm')&&act==='com'&&reg&&(G2.p.com||0)+(G2.p.nul||0)<0.999)I.push('gdm');
+   if(pluD('gdm')&&act!=='com'&&reg&&['log','bur','act'].some(function(u){return u!==act&&(G2.p[u]||0)>0.001;}))I.push('gdx');
    if(pr.k==='log'||pr.k==='bur')sit.forEach(function(x){I.push(x);});
    if(pluLin()&&act==='com'&&reg&&nv0>1&&pc<1/nv0-0.001)I.push('lin');
    R.push({sc:sc,th:th[0],pg:pr.k,pgl:pr.l+', '+th[1].charAt(0).toLowerCase()+th[1].slice(1),T:t,C:c,conv:G2&&G2.conv>0,cvp:G2&&G2.conv>0?G2.conv:0,erp:(G2?(G2.p.com||0):act==='com'?1:0)>0&&sc!=='demo',ter:(num('surf')||0)*pgTer(),log:resid(),int:I,plu:I.length>0,pb:pb,pc:pc,hs:G2?(G2.p.log||0):act==='log'?1:0});});});});}
