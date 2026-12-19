@@ -8,6 +8,9 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
 ## 2026-12-19
 
+### Modifié
+- **Calque « Projets Bouchaud » : lu sur le nouveau site de l'agence.** Depuis la migration de bouchaudarchitectes.com, la liste des projets vient de l'adresse `/api/projets.json` du site (titre, programme, livraison, adresse publique, image de couverture) ; les liens ouvrent les nouvelles fiches `/projets/…`. Les appartements de clients particuliers ne sont plus placés sur la carte, même au niveau de la rue. Si le site ne répond pas, le calque de la semaine précédente est conservé.
+
 ### Ajouté
 - **Fiche : architectes et auteurs des édifices.** Section Patrimoine, rubrique « Architectes et auteurs » : les architectes que donne Wikidata (propriété P84, environ 900 édifices rattachés à Paris), et les auteurs des notices Mérimée (monuments historiques) et du label Architecture contemporaine remarquable, avec leur rôle tel que la notice l'écrit (environ 820 notices à Paris). Pour chaque architecte, ses autres réalisations selon la même source ; celles qui sont sur la carte s'ouvrent d'un clic. Les sources ne sont pas fusionnées entre elles. Les éléments Wikidata démolis ou mal localisés ne sont pas rattachés. Rien n'est affiché quand aucune source ne nomme l'architecte. Fichier `archi.json`, mis à jour tous les 30 jours.
 
