@@ -3,7 +3,7 @@
 <title>Fiche d'immeuble · Paris-graphie</title>
 <!-- Jamais indexée : la fiche montre des ventes DVF, dont les conditions de réutilisation interdisent l'indexation. Son contenu est de plus rempli dans le navigateur. -->
 <meta name="robots" content="noindex,nofollow">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
 /* Charte des PDF de Paris-graphie : bleu nuit, bleu, cuivre. Document en une colonne de feuilles ; à l'impression, A4 portrait. */
 :root{--nuit:#0d1722;--bleu:#1a486a;--bleu2:#52758e;--trait:#dbe3e9;--fond:#eef2f5;--feuille:#fff;--note:#eef3f6;--txt:#33536b;--src:#6f8aa0;--cuivre:#c08b52;--clair:#9fb6c8;
@@ -210,7 +210,7 @@ table.obl td{vertical-align:top}table.obl td:first-child{width:27%}table.obl td:
 @media print{table.obl{font-size:10px}table.obl td{padding:3px 8px}}
 </style></head>
 <body>
-<div class="barre noimp" id="barre" hidden><a id="retour" href="./">← Carte</a><b id="btitre"></b><span id="copie"></span><span data-lng></span><span class="pli"><button type="button" data-pt="0">Tout déplier</button><button type="button" data-pt="1">Tout replier</button></span><span class="pli" role="group" aria-label="Réglages"><button type="button" id="lienb">Copier le lien avec mes hypothèses</button><button type="button" id="expb">Exporter mes réglages (CSV)</button><button type="button" id="impr">Importer des réglages</button><input type="file" id="impf" accept=".csv,text/csv" hidden></span><button type="button" id="impb">Imprimer ou enregistrer en PDF</button><span class="pnote">Seules les sections dépliées s'impriment.</span></div>
+<div class="barre noimp" id="barre" hidden><a id="retour" href="/">← Carte</a><b id="btitre"></b><span id="copie"></span><span data-lng></span><span class="pli"><button type="button" data-pt="0">Tout déplier</button><button type="button" data-pt="1">Tout replier</button></span><span class="pli" role="group" aria-label="Réglages"><button type="button" id="lienb">Copier le lien avec mes hypothèses</button><button type="button" id="expb">Exporter mes réglages (CSV)</button><button type="button" id="impr">Importer des réglages</button><input type="file" id="impf" accept=".csv,text/csv" hidden></span><button type="button" id="impb">Imprimer ou enregistrer en PDF</button><span class="pnote">Seules les sections dépliées s'impriment.</span></div>
 <div class="att" id="att"><h1>Préparation de la fiche</h1><p id="attm">Lecture du dossier…</p></div>
 <div id="impp" class="noimp" hidden role="region" aria-label="Import de réglages"></div><main id="doc" hidden></main>
 <script>
@@ -223,9 +223,9 @@ var nf0=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}),nf1=new Intl.Nu
 var eur=function(v){return nf0.format(Math.round(v))+' €';},pct=function(v){return nf1.format(v*100)+' %';};
 var Q=new URLSearchParams(location.search),B=Q.get('b')||'',CA=Q.get('c')||'',NEUF=Q.get('n')==='1',T0=Date.now();
 if(!/^-?\d+\.\d+,-?\d+\.\d+$/.test(B))B='';if(!/^\d{2}$/.test(CA))CA='';
-var KEY=(CA?CA+'_':'')+B,CARTE=(CA?CA+'/':'./')+'?b='+B;
+var KEY=(CA?CA+'_':'')+B,CARTE=(CA?'/'+CA+'/':'/')+'?b='+B;
 var att=function(h,p){$('att').innerHTML='<h1>'+esc(h)+'</h1><p>'+p+'</p>';};
-if(!B){att('Aucun immeuble désigné','Ouvrez une fiche depuis <a href="./">la carte</a> : cliquez un immeuble, puis « Fiche complète ».');return;}
+if(!B){att('Aucun immeuble désigné','Ouvrez une fiche depuis <a href="/">la carte</a> : cliquez un immeuble, puis « Fiche complète ».');return;}
 
 /* ---------- lecture du dossier préparé par la carte (IndexedDB, même origine) ---------- */
 function dbGet(k){return new Promise(function(r){try{var q=indexedDB.open('pg-fiche',1);q.onupgradeneeded=function(){q.result.createObjectStore('f');};
@@ -569,7 +569,7 @@ function rendre(){
  items=[];P.sec.forEach(function(S){S.items.forEach(function(i){items.push({sec:S.id,t:i.t,s:i.s,u:i.u});});});
  document.title=P.title+' · fiche Paris-graphie';$('btitre').textContent=P.title;$('retour').href=CARTE;
  var G=P.pg,mA=/^(\d+\s?(?:bis|ter|quater|[A-Z])?)\s+(.*)$/i.exec(P.title),NUM=mA?mA[1]:'',VOIE=mA?mA[2]:P.title,QU=kv('Quartier administratif'),img=P.img&&/^data:image\//.test(P.img.url)?P.img.url:'';
- var o='',pied='<p class="pied">'+CONF+' La fiche elle-même n\'interroge qu\'un service public, l\'Open Data de la Ville de Paris pour les loyers de référence, et seulement avec la position de l\'immeuble (ses données lui viennent de la carte Paris-graphie, qui les a préparées), jamais avec vos saisies. <a href="mentions-legales.html">Mentions légales</a></p><p class="pied">Document généré automatiquement à partir de données ouvertes, non relu par un architecte · Paris-graphie, Bouchaud Architectes</p>';
+ var o='',pied='<p class="pied">'+CONF+' La fiche elle-même n\'interroge qu\'un service public, l\'Open Data de la Ville de Paris pour les loyers de référence, et seulement avec la position de l\'immeuble (ses données lui viennent de la carte Paris-graphie, qui les a préparées), jamais avec vos saisies. <a href="/mentions-legales">Mentions légales</a></p><p class="pied">Document généré automatiquement à partir de données ouvertes, non relu par un architecte · Paris-graphie, Bouchaud Architectes</p>';
  /* 1. couverture */
  o+='<section class="pg couv"><div class="g"><div class="mq">PARIS·GRAPHIE</div>'+(NUM?'<div class="num">'+esc(NUM)+'</div>':'<div style="margin-top:38px"></div>')+'<div class="voie">'+esc(VOIE.charAt(0).toUpperCase()+VOIE.slice(1))+'</div><div class="ss">'+esc(P.sub)+(QU?' · '+esc(QU.v.replace(/\s*\(.*$/,'')):'')+'</div><div class="fil"></div>'
   +'<div class="bas">'+(G?'Fiche parcelle':'Fiche immeuble')+' établie le '+esc(P.date)+' à partir des données ouvertes<br><a href="'+esc(web(P.siteUrl))+'">paris-graphie.bouchaudarchitectes.com</a></div></div><div class="d"'+(img?' style="background-image:url('+img+')"':'')+'></div></section>';

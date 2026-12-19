@@ -147,4 +147,8 @@ const feat = (street, city, citycode, postcode, score = .7, type = 'housenumber'
   // hors Paris, ou loyers de référence injoignables : le calcul rend les coûts et dit ce qui manque
   const R3 = await W.bilanCalc(W.ficheP(A, C), { pm2: 10500 }, () => Promise.reject(new Error('hors ligne'))); assert.equal(R3.statut, 'ok'); assert.equal(R3.hypotheses.loyer_m2_mois.valeur, undefined); assert.ok(R3.reglage.resultat.non_calcule_il_manque.includes('le loyer')); }
 
-console.log('worker : 8 groupes de tests passés');
+// 9. adresse empilée (liens relatifs ajoutés les uns aux autres, Search Console déc. 2026) : 404, jamais une page
+for (const p of ['/__archicad/paris-2e/paris-12e/94/92/', '/api/93/paris-15e/', '/v1/adresse/paris-2e/', '/sources/93/']) {
+  const r = await W.default.fetch(new Request('https://x.test' + p), undefined, undefined);
+  assert.equal(r.status, 404, p); assert.match(r.headers.get('content-type'), /json/, p); }
+console.log('worker : 9 groupes de tests passés');
