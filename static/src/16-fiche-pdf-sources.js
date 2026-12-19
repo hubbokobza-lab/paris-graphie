@@ -19,6 +19,8 @@ const SRC={
  gpu:['Géoportail de l\'urbanisme (État)','https://www.geoportail-urbanisme.gouv.fr/'],
  sup:['Géoportail de l\'urbanisme (État), servitudes d\'utilité publique versées par leurs gestionnaires (Licence Ouverte)','https://www.geoportail-urbanisme.gouv.fr/'],
  reg:['Ville de Paris, Portail des règles d\'urbanisme (PLU bioclimatique)','https://regles-urbanisme.paris.fr/plu-bioclimatique/'],
+ wd:['Wikidata, propriété « architecte » (P84) des édifices, rattachés au bâtiment par leurs coordonnées (contributeurs de Wikidata, domaine public CC0 ; base collaborative, à vérifier)','https://www.wikidata.org/wiki/Property:P84'],
+ acr:['Ministère de la Culture, « Liste des édifices labellisés Architecture contemporaine remarquable (ACR) » (Licence Ouverte)','https://www.data.gouv.fr/datasets/liste-des-edifices-labellises-architecture-contemporaine-remarquable-acr'],
  mer:['Ministère de la Culture, base Mérimée, « Immeubles protégés au titre des monuments historiques » (Licence Ouverte)','https://www.data.gouv.fr/datasets/immeubles-proteges-au-titre-des-monuments-historiques-2'],
  typ:['Apur, « Besoin théorique de chauffage et typologie au bâti », Open Data (licence ODbL)','https://opendata.apur.org/'],
  com:['Apur, « BDCOM 2017 », base des commerces et services en rez-de-chaussée, Open Data (licence ODbL)','https://opendata.apur.org/'],

@@ -7,6 +7,34 @@ const SIRD={};function loadSir(a){if(PUB)return Promise.resolve(null);if(!SIRD[a
 const ARRD={};let CVPD=null;
 function loadArr(a){if(!ARRD[a])ARRD[a]=getJson('arr_'+String(a).padStart(2,'0')+'.json').catch(()=>null);return ARRD[a];}
 function loadCvp(){if(!CVPD)CVPD=getJson('cvp.json').catch(()=>null);return CVPD;}
+/* architectes : Wikidata (rattachés par leurs coordonnées), notices Mérimée et ACR (par la référence du calque du patrimoine). Voir pipeline/step_archi.py */
+let ARC=null,ARCP=null;function loadArc(){if(!ARCP)ARCP=getJson('archi.json').then(j=>{ARC=j;return j;}).catch(()=>null);return ARCP;}
+const ARCHI_R=/archit|ma[iî]tre d|ing[ée]nieur|agence|urbaniste|paysagiste|atelier/i,POPU=r=>'https://www.pop.culture.gouv.fr/notice/merimee/'+encodeURIComponent(r),WDU=q=>'https://www.wikidata.org/wiki/'+q;
+function archiOf(s,U){const A=ARC,R=[];if(!A)return R;const vu=new Set();
+ for(const m of mhUniq(U&&U.mh))if(m[2]&&A.m[m[2]]&&!vu.has(m[2])){vu.add(m[2]);const x=A.m[m[2]];R.push({k:x[3],ref:m[2],t:x[0],au:x[1],d:x[2]});}
+ for(const q of (A.b&&A.b[s])||[])if(A.q[q]){const x=A.q[q];R.push({k:'wd',ref:q,t:x[0],au:x[1],d:x[2]?String(x[2]):''});}
+ return R;}
+/* lien vers un autre édifice : sur la carte s'il y est, sinon vers sa notice */
+const arcLk=(t,lo,la,u)=>lo!=null?'<a href="?b='+lo+','+la+'" data-ll="'+lo+','+la+'" title="Voir sur la carte">'+esc(t)+'</a>':'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t)+'</a>';
+function archiHtml(s,U,items,it){const R=archiOf(s,U);if(!R.length)return '';const A=ARC;
+ let h='<div class="sub2">Architectes et auteurs</div>';
+ const un=e=>{if(e.k==='wd'){
+   const n=e.au.map(a=>'<a href="'+WDU(a[1])+'" target="_blank" rel="noopener">'+esc(a[0])+'</a>').join(' · ');
+   let o='';for(const a of e.au){const L=(A.wa[a[1]]||[]).filter(w=>w[3]!==e.ref);if(!L.length)continue;
+    o+='<details class="hist"><summary>'+esc(a[0])+' : autres réalisations dans Wikidata ('+L.length+')</summary><div class="dm">'
+     +L.map(w=>arcLk(w[0],w[5],w[6],WDU(w[3]))+(w[1]||w[2]?' <span class="k">('+esc([w[1],w[2]||''].filter(Boolean).join(', '))+')</span>':'')+(w[4]?' <span class="k">'+(w[4]>1?'démoli en '+w[4]:'démoli')+'</span>':'')).join(' · ')+'</div></details>';}
+   items.push(it('Architecte'+(e.au.length>1?'s':'')+' de « '+e.t+' » : '+e.au.map(a=>a[0]).join(', ')+' (Wikidata)','wd',WDU(e.ref)));
+   return '<div class="dsr"><div class="hd"><span class="ty"><a href="'+WDU(e.ref)+'" target="_blank" rel="noopener">'+esc(e.t)+'</a></span>'+(e.d?'<span class="dtt">'+esc(e.d)+'</span>':'')+'<span class="k">Wikidata</span></div><div class="dm">'+n+'</div>'+o+'</div>';}
+  const n=e.au.map(a=>esc(a[0])+(a[1]?' <span class="k">(<span>'+esc(a[1])+'</span>)</span>':'')).join(' · ');
+  let o='';for(const a of e.au){if(a[1]&&!ARCHI_R.test(a[1]))continue;const L=(A.na[a[2]]||[]).filter(w=>w[2]!==e.ref);if(!L.length)continue;
+   o+='<details class="hist"><summary>'+esc(a[0])+' : autres notices Mérimée ('+L.length+')</summary><div class="dm">'
+    +L.map(w=>arcLk(w[0],w[3],w[4],POPU(w[2]))+(w[1]?' <span class="k">('+esc(w[1])+')</span>':'')).join(' · ')+'</div></details>';}
+  items.push(it('Auteurs de « '+e.t+' » : '+e.au.map(a=>a[0]+(a[1]?' ('+a[1]+')':'')).join(', ')+' (notice '+e.ref+')',e.k,POPU(e.ref)));
+  return '<div class="dsr"><div class="hd"><span class="ty"><a href="'+POPU(e.ref)+'" target="_blank" rel="noopener">'+esc(e.t)+'</a></span>'+(e.d?'<span class="dtt">'+esc(e.d.replace(/;/g,' · '))+'</span>':'')+'<span class="k">'+(e.k==='acr'?'Architecture contemporaine remarquable':'Mérimée')+'</span></div><div class="dm">'+n+'</div>'+o+'</div>';};
+ h+=R.slice(0,6).map(un).join('');
+ if(R.length>6)h+='<details class="hist"><summary>'+(R.length-6)+' autres éléments sur ce bâtiment</summary>'+R.slice(6).map(un).join('')+'</details>';
+ h+='<div class="k" style="margin-top:4px">Noms tels que chaque source les donne pour cet édifice, sans rapprochement entre sources.'+(R.some(e=>e.k==='wd')?' Wikidata est une base collaborative : à vérifier avant tout usage.':'')+'</div>';
+ return h;}
 const card=$('#card'),cb=$('#cb');let cardFor=-1;
 const eur=v=>nf.format(Math.round(v))+' €';
 const dur=d=>d<60?d+' jours':(Math.round(d/30.44*10)/10).toString().replace('.',',')+' mois';
@@ -211,6 +239,7 @@ function cardModel(s,c){
    if(U.pp){h+=row('Périmètres',U.pp.map(esc).join(' · '));items.push(it('Périmètres : '+U.pp.join(' ; '),'pat'));}
    for(const x of (U.fl||[]).filter(x=>!/^(Secteur de risque|Plan de prévention)/.test(x))){h+='<div class="dm">'+esc(x)+'</div>';items.push(it(x,'plu'));}
   }
+  h+=archiHtml(s,U,items,it);
   const L=C&&C.b&&C.b[s];
   if(CN[s]&&L){const ar=L.find(e=>e[7]);if(ar){const t=ar[7]+(ar[8]?' ('+ar[8]+')':'');h+='<div><span class="k">Architecte d\'origine : </span>'+esc(t)+' <span class="k">(d\'après la Commission du Vieux Paris)</span></div>';items.push(it('Architecte d\'origine : '+t+', d\'après la Commission du Vieux Paris','cvp'));}
    h+=sub('Commission du Vieux Paris ('+CN[s]+')')+L.slice(0,20).map(e=>'<div class="dsr"><div class="hd"><span class="ty">'+esc(e[1]||'Sans résolution')+'</span><span class="dtt">'+fdate(e[0])+'</span>'+(e[2]?'<span class="k">'+esc(e[2])+'</span>':'')+'</div>'
@@ -324,7 +353,7 @@ async function showCardB(s,pin,o={}){const ct=++CTOK;
  const lim=pin?60:3;
  const body=h=>{if(cardFor!==s||ct!==CTOK)return;cb.innerHTML=h;};
  body(baseInfo(s,undefined,null)+'<div class="k" style="margin-top:8px">Chargement…</div>');
- const [D,C,SR,,AT]=await Promise.all([loadArr(ARR[s]),CN[s]?loadCvp():null,(SNE[s]||SCL[s])?loadSir(ARR[s]):null,(PF[s]&3)?loadMhd():null,loadAtl(),Promise.race([walkFor(s),new Promise(r=>setTimeout(r,3500))])]);
+ const [D,C,SR,,AT,,]=await Promise.all([loadArr(ARR[s]),CN[s]?loadCvp():null,(SNE[s]||SCL[s])?loadSir(ARR[s]):null,(PF[s]&3)?loadMhd():null,loadAtl(),loadArc(),Promise.race([walkFor(s),new Promise(r=>setTimeout(r,3500))])]);
  if(cardFor!==s||ct!==CTOK)return;
  const A=D?D.a:{},P=D?D.p:{};
  // l'adresse recherchée passe en tête (titre de la fiche et du PDF)
@@ -343,3 +372,6 @@ async function showCardB(s,pin,o={}){const ct=++CTOK;
  cb.querySelectorAll('details.fsec').forEach(d=>d.addEventListener('toggle',()=>{d.open?SEC_OPEN.add(d.dataset.id):SEC_OPEN.delete(d.dataset.id);}));
  covBind(cb,s);facBind(cb,s);
 }
+/* liens « voir sur la carte » des autres réalisations d'un architecte : on se déplace dans la page au lieu de la recharger */
+cb.addEventListener('click',e=>{const a=e.target.closest('a[data-ll]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();
+ const [lo,la]=a.dataset.ll.split(',').map(Number);if(!isFinite(lo)||!isFinite(la))return;const [x,y]=llToW(lo,la);goTo({t:'',x:x*2,y:y*2,k:7});});
