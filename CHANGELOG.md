@@ -6,6 +6,11 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
+## 2026-12-19
+
+### Ajouté
+- **Fiche : architectes et auteurs des édifices.** Section Patrimoine, rubrique « Architectes et auteurs » : les architectes que donne Wikidata (propriété P84, environ 900 édifices rattachés à Paris), et les auteurs des notices Mérimée (monuments historiques) et du label Architecture contemporaine remarquable, avec leur rôle tel que la notice l'écrit (environ 820 notices à Paris). Pour chaque architecte, ses autres réalisations selon la même source ; celles qui sont sur la carte s'ouvrent d'un clic. Les sources ne sont pas fusionnées entre elles. Les éléments Wikidata démolis ou mal localisés ne sont pas rattachés. Rien n'est affiché quand aucune source ne nomme l'architecte. Fichier `archi.json`, mis à jour tous les 30 jours.
+
 ## 2026-12-16
 
 ### Modifié
