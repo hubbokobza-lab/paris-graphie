@@ -79,11 +79,23 @@ def write_page(out):
     open(os.path.join(out, '.nojekyll'), 'w').write('')      # carte du Grand Paris : publiée dans un sous-dossier du site, sans domaine ni plan du site propres
     open(os.path.join(out, 'CNAME'), 'w').write('paris-graphie.bouchaudarchitectes.com\n')   # domaine propre (alias CNAME dans la zone DNS de bouchaudarchitectes.com, gérée chez Wix)
     # référencement : robots.txt et plan du site (la carte, les mentions légales, les pages par arrondissement ; api/ sert la page d'accueil et n'y figure pas)
-    open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nAllow: /\nDisallow: /arr_\nDisallow: /fiche\nSitemap: %ssitemap.xml\n' % SITE_URL)
+    # /__archicad/ : relais local du greffon Archicad (127.0.0.1), absent du site publié
+    open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nAllow: /\nDisallow: /arr_\nDisallow: /fiche\nDisallow: /__archicad/\nSitemap: %ssitemap.xml\n' % SITE_URL)
+    # page 404 : sans elle, Cloudflare Pages sert la carte (code 200) à toute adresse inconnue, et les moteurs explorent
+    # des adresses sans fin (/__archicad/paris-2e/paris-12e/94/…). Avec elle, une adresse inconnue répond 404.
+    open(os.path.join(out, '404.html'), 'w', encoding='utf-8').write(PAGE_404)
     today = time.strftime('%Y-%m-%d')
     urls = [SITE_URL, SITE_URL + 'mentions-legales']
     urls += [SITE_URL + d + '/' for d in pages_arr(out)]
     open(os.path.join(out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join('<url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (u, today) for u in urls) + '</urlset>\n')
+
+PAGE_404 = ('<!doctype html>\n<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n'
+            '<title>Page introuvable · Paris-graphie</title>\n<meta name="robots" content="noindex">\n<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n'
+            '<style>:root{color-scheme:light dark}body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;color:light-dark(#1A486A,#e8ecef);background:light-dark(#F9FAFB,#0f1a24)}'
+            'main{max-width:720px;margin:0 auto;padding:40px 20px 64px}h1{font-size:28px;line-height:1.2;margin:0 0 8px}a{color:inherit}</style></head><body><main>\n'
+            '<h1>Page introuvable</h1>\n<p>Cette adresse n\'existe pas sur Paris-graphie.</p>\n'
+            '<p><a href="/">Carte de Paris</a> · <a href="/92/">Hauts-de-Seine</a> · <a href="/93/">Seine-Saint-Denis</a> · <a href="/94/">Val-de-Marne</a> · <a href="/mentions-legales">Mentions légales</a></p>\n'
+            '</main></body></html>\n')
 
 def arr_nom(k): return '%d%s' % (k, 'er' if k == 1 else 'e')
 
@@ -108,8 +120,9 @@ def chiffres(m, an, hm):
     if v: R.append(('Hauteur médiane des immeubles', ('%.1f m' % (v / 10)).replace('.', ',')))
     return R
 
-def page_zone(titre, desc, url, nom, h1, intro, go, go_lab, R, sources, h2, liens, pied, racine='../'):
-    """Page d'un territoire : texte, chiffres, lien qui ouvre la carte sur la synthèse du périmètre (?z=a<n>), liens vers les territoires voisins."""
+def page_zone(titre, desc, url, nom, h1, intro, go, go_lab, R, sources, h2, liens, pied, racine='/'):
+    """Page d'un territoire : texte, chiffres, lien qui ouvre la carte sur la synthèse du périmètre (?z=a<n>), liens vers les territoires voisins.
+    Liens absolus (depuis la racine du site) : un lien relatif s'empile dès qu'une page est servie à une autre adresse (Search Console, déc. 2026)."""
     ld = {'@context': 'https://schema.org', '@type': 'WebPage', 'url': url, 'name': titre, 'description': desc, 'inLanguage': 'fr',
           'isPartOf': {'@type': 'WebSite', 'name': 'Paris-graphie', 'url': SITE_URL},
           'about': {'@type': 'AdministrativeArea', 'name': nom}, 'publisher': {'@type': 'Organization', 'name': 'Bouchaud Architectes', 'url': 'https://www.bouchaudarchitectes.com/'}}
@@ -141,7 +154,7 @@ def pages_arr(out):
     if len(S) < 3: return []
     arr, an, hm = S['arr'], S['an_const'], S['h_med']
     noms = [(k, 'paris-' + arr_nom(k)) for k in range(1, 21)]
-    liens = ' · '.join('<a href="../%s/">%s</a>' % (d, arr_nom(k)) for k, d in noms)
+    liens = ' · '.join('<a href="/%s/">%s</a>' % (d, arr_nom(k)) for k, d in noms)
     done = []
     for k, d in noms:
         m = arr == k
@@ -151,8 +164,8 @@ def pages_arr(out):
                       'Les %s bâtiments du %s en données ouvertes : âge du bâti, hauteur, DPE, PLU, patrimoine. Carte interactive, fiche PDF par immeuble.' % (nf(m.sum()), nom),
                       SITE_URL + d + '/', nom, 'Immeubles du %s' % nom,
                       'Chaque immeuble du %s sur une carte, à partir de données ouvertes : âge du bâti, hauteur, usages, DPE, patrimoine protégé, zonage et règles de hauteur du PLU, servitudes d\'utilité publique, autorisations d\'urbanisme, ventes (DVF). Fiche PDF par immeuble, coupes, export de plans.' % nom,
-                      '../?z=a%d' % k, 'Ouvrir la carte du %s' % arr_nom(k), chiffres(m, an, hm), 'Apur, Ville de Paris ; détail dans ', 'Autres arrondissements', liens,
-                      '<a href="../92/">Hauts-de-Seine</a> · <a href="../93/">Seine-Saint-Denis</a> · <a href="../94/">Val-de-Marne</a> · <a href="../mentions-legales">Mentions légales</a>')
+                      '/?z=a%d' % k, 'Ouvrir la carte du %s' % arr_nom(k), chiffres(m, an, hm), 'Apur, Ville de Paris ; détail dans ', 'Autres arrondissements', liens,
+                      '<a href="/92/">Hauts-de-Seine</a> · <a href="/93/">Seine-Saint-Denis</a> · <a href="/94/">Val-de-Marne</a> · <a href="/mentions-legales">Mentions légales</a>')
         os.makedirs(os.path.join(out, d), exist_ok=True)
         open(os.path.join(out, d, 'index.html'), 'w', encoding='utf-8').write(t)
         done.append(d)
@@ -187,9 +200,9 @@ def pages_communes(d, code):
     if len(S) < 3 or H.get('unites') != [c[1] for c in C]: return []
     arr, an, hm = S['arr'], S['an_const'], S['h_med']
     carte = CARTES_NOM[code]
-    liens = ' · '.join('<a href="../%s/">%s</a>' % (c[2], c[1]) for c in C)
-    pied = ' · '.join('<a href="../../%s">%s</a>' % (('' if k == code else k + '/') if k != '75' else '', n) if k != code else '<a href="../">Carte %s</a>' % n
-                      for k, n in [('75', 'Paris')] + sorted(CARTES_NOM.items())) + ' · <a href="../../mentions-legales">Mentions légales</a>'
+    liens = ' · '.join('<a href="/%s/%s/">%s</a>' % (code, c[2], c[1]) for c in C)
+    pied = ' · '.join('<a href="/%s">%s</a>' % ('' if k == '75' else k + '/', n) if k != code else '<a href="/%s/">Carte %s</a>' % (k, n)
+                      for k, n in [('75', 'Paris')] + sorted(CARTES_NOM.items())) + ' · <a href="/mentions-legales">Mentions légales</a>'
     done = []
     for k, nom, dos, dep, cps in C:
         m = arr == k
@@ -200,7 +213,7 @@ def pages_communes(d, code):
                       'Les %s bâtiments %s (%s) en données ouvertes : âge du bâti, hauteur, DPE, zonage du PLU, patrimoine. Carte interactive, fiche PDF par immeuble.' % (nf(m.sum()), de, lieu),
                       '%s%s/%s/' % (SITE_URL, code, dos), nom, 'Immeubles %s' % de,
                       'Chaque immeuble %s (%s) sur une carte, à partir de données ouvertes : âge du bâti, hauteur, usages, DPE, patrimoine protégé, zonage du PLU, servitudes d\'utilité publique, autorisations d\'urbanisme (Sitadel), ventes (DVF). Fiche PDF par immeuble, coupes, export de plans.' % (de, lieu),
-                      '../?z=a%d' % k, 'Ouvrir la carte %s' % de, chiffres(m, an, hm), 'détail dans ', 'Autres communes de la carte %s' % carte, liens, pied, racine='../../')
+                      '/%s/?z=a%d' % (code, k), 'Ouvrir la carte %s' % de, chiffres(m, an, hm), 'détail dans ', 'Autres communes de la carte %s' % carte, liens, pied)
         os.makedirs(os.path.join(d, dos), exist_ok=True)
         open(os.path.join(d, dos, 'index.html'), 'w', encoding='utf-8').write(t)
         done.append(dos)
@@ -281,7 +294,7 @@ def seo_carte(t, code):
     un(r"<p>Les immeubles de Paris, un par un : ", '<p>Les immeubles du Grand Paris, un par un : ')
     un(r'des immeubles de Paris\. Cherchez une adresse', 'des immeubles de la carte %s. Cherchez une adresse' % esc(CARTES_NOM[code]))
     # liens vers les pages par commune (pied du panneau et texte sans JavaScript)
-    lc = ' · '.join('<a href="%s/">%s</a>' % (c[2], esc(c[1])) for c in communes_carte(code))
+    lc = ' · '.join('<a href="/%s/%s/">%s</a>' % (code, c[2], esc(c[1])) for c in communes_carte(code))
     un(r'<details id="ftz">.*?</details>', '<details id="ftz"><summary>Pages par commune</summary><div>%s</div></details>' % lc if lc else '')
     un(r'<p>Paris par arrondissement : .*?</p>\n', '')
     # texte lisible sans JavaScript
@@ -289,8 +302,8 @@ def seo_carte(t, code):
           '<h1>Paris-graphie : immeubles %s</h1>'
           '<p>Un outil de Bouchaud Architectes, construit à partir de données ouvertes : pour chaque immeuble de la carte (%s), l\'âge du bâti, la hauteur, les usages, le DPE, le patrimoine protégé, le zonage du PLU, les servitudes d\'utilité publique, les autorisations d\'urbanisme (Sitadel) et les transactions DVF. Synthèses par commune et par IRIS de l\'Insee. Fiche PDF par immeuble, export de plans DXF et PDF, coupes et nuage LiDAR HD de l\'IGN.</p>'
           '<p>Par commune : %s.</p>'
-          '<p><a href="../">Paris</a> · <a href="../92/">Hauts-de-Seine</a> · <a href="../93/">Seine-Saint-Denis</a> · <a href="../94/">Val-de-Marne</a></p>'
-          '<p>La carte nécessite JavaScript. <a href="https://www.bouchaudarchitectes.com/hors-piste/paris-graphie">Présentation</a> · <a href="llms.txt">Notice pour les IA</a></p>'
+          '<p><a href="/">Paris</a> · <a href="/92/">Hauts-de-Seine</a> · <a href="/93/">Seine-Saint-Denis</a> · <a href="/94/">Val-de-Marne</a></p>'
+          '<p>La carte nécessite JavaScript. <a href="https://www.bouchaudarchitectes.com/hors-piste/paris-graphie">Présentation</a> · <a href="/llms.txt">Notice pour les IA</a></p>'
           '</div></noscript>') % (esc(de), esc(communes), lc)
     un(r'<noscript>.*?</noscript>', ns)
     return t

@@ -1,5 +1,5 @@
 // FICHIER FABRIQUÉ par api-worker/build-calc.mjs à partir de static/fiche.html : ne pas le modifier à la main.
-export const EMPREINTE = 'cb468c73ec192969';
+export const EMPREINTE = 'd44b08ff7c32d2ed';
 export function creer(){var __T={};
 function __mk(id){var st={};var f=function(){return S;};var S=new Proxy(f,{get:function(t,k){
  if(k===Symbol.toPrimitive)return function(){return '';};if(k===Symbol.iterator)return function*(){};if(k==='then')return undefined;if(k==='length')return 0;
@@ -29,9 +29,9 @@ var nf0=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}),nf1=new Intl.Nu
 var eur=function(v){return nf0.format(Math.round(v))+' €';},pct=function(v){return nf1.format(v*100)+' %';};
 var Q=new URLSearchParams(location.search),B=Q.get('b')||'',CA=Q.get('c')||'',NEUF=Q.get('n')==='1',T0=Date.now();
 if(!/^-?\d+\.\d+,-?\d+\.\d+$/.test(B))B='';if(!/^\d{2}$/.test(CA))CA='';
-var KEY=(CA?CA+'_':'')+B,CARTE=(CA?CA+'/':'./')+'?b='+B;
+var KEY=(CA?CA+'_':'')+B,CARTE=(CA?'/'+CA+'/':'/')+'?b='+B;
 var att=function(h,p){$('att').innerHTML='<h1>'+esc(h)+'</h1><p>'+p+'</p>';};
-if(!B){att('Aucun immeuble désigné','Ouvrez une fiche depuis <a href="./">la carte</a> : cliquez un immeuble, puis « Fiche complète ».');return;}
+if(!B){att('Aucun immeuble désigné','Ouvrez une fiche depuis <a href="/">la carte</a> : cliquez un immeuble, puis « Fiche complète ».');return;}
 
 /* ---------- lecture du dossier préparé par la carte (IndexedDB, même origine) ---------- */
 function dbGet(k){return new Promise(function(){});}
@@ -373,7 +373,7 @@ function rendre(){
  items=[];P.sec.forEach(function(S){S.items.forEach(function(i){items.push({sec:S.id,t:i.t,s:i.s,u:i.u});});});
  document.title=P.title+' · fiche Paris-graphie';$('btitre').textContent=P.title;$('retour').href=CARTE;
  var G=P.pg,mA=/^(\d+\s?(?:bis|ter|quater|[A-Z])?)\s+(.*)$/i.exec(P.title),NUM=mA?mA[1]:'',VOIE=mA?mA[2]:P.title,QU=kv('Quartier administratif'),img=P.img&&/^data:image\//.test(P.img.url)?P.img.url:'';
- var o='',pied='<p class="pied">'+CONF+' La fiche elle-même n\'interroge qu\'un service public, l\'Open Data de la Ville de Paris pour les loyers de référence, et seulement avec la position de l\'immeuble (ses données lui viennent de la carte Paris-graphie, qui les a préparées), jamais avec vos saisies. <a href="mentions-legales.html">Mentions légales</a></p><p class="pied">Document généré automatiquement à partir de données ouvertes, non relu par un architecte · Paris-graphie, Bouchaud Architectes</p>';
+ var o='',pied='<p class="pied">'+CONF+' La fiche elle-même n\'interroge qu\'un service public, l\'Open Data de la Ville de Paris pour les loyers de référence, et seulement avec la position de l\'immeuble (ses données lui viennent de la carte Paris-graphie, qui les a préparées), jamais avec vos saisies. <a href="/mentions-legales">Mentions légales</a></p><p class="pied">Document généré automatiquement à partir de données ouvertes, non relu par un architecte · Paris-graphie, Bouchaud Architectes</p>';
  /* 1. couverture */
  o+='<section class="pg couv"><div class="g"><div class="mq">PARIS·GRAPHIE</div>'+(NUM?'<div class="num">'+esc(NUM)+'</div>':'<div style="margin-top:38px"></div>')+'<div class="voie">'+esc(VOIE.charAt(0).toUpperCase()+VOIE.slice(1))+'</div><div class="ss">'+esc(P.sub)+(QU?' · '+esc(QU.v.replace(/\s*\(.*$/,'')):'')+'</div><div class="fil"></div>'
   +'<div class="bas">'+(G?'Fiche parcelle':'Fiche immeuble')+' établie le '+esc(P.date)+' à partir des données ouvertes<br><a href="'+esc(web(P.siteUrl))+'">paris-graphie.bouchaudarchitectes.com</a></div></div><div class="d"'+(img?' style="background-image:url('+img+')"':'')+'></div></section>';
