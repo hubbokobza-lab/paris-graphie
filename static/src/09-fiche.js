@@ -10,13 +10,15 @@ function loadCvp(){if(!CVPD)CVPD=getJson('cvp.json').catch(()=>null);return CVPD
 /* architectes : Wikidata (rattachés par leurs coordonnées), notices Mérimée et ACR (par la référence du calque du patrimoine). Voir pipeline/step_archi.py */
 let ARC=null,ARCP=null;function loadArc(){if(!ARCP)ARCP=getJson('archi.json').then(j=>{ARC=j;return j;}).catch(()=>null);return ARCP;}
 const ARCHI_R=/archit|ma[iî]tre d|ing[ée]nieur|agence|urbaniste|paysagiste|atelier/i,POPU=r=>'https://www.pop.culture.gouv.fr/notice/merimee/'+encodeURIComponent(r),WDU=q=>'https://www.wikidata.org/wiki/'+q;
-function archiOf(s,U){const A=ARC,R=[];if(!A)return R;const vu=new Set();
- for(const m of mhUniq(U&&U.mh))if(m[2]&&A.m[m[2]]&&!vu.has(m[2])){vu.add(m[2]);const x=A.m[m[2]];R.push({k:x[3],ref:m[2],t:x[0],au:x[1],d:x[2]});}
- for(const q of (A.b&&A.b[s])||[])if(A.q[q]){const x=A.q[q];R.push({k:'wd',ref:q,t:x[0],au:x[1],d:x[2]?String(x[2]):''});}
+/* fiche de parcelle : tous ses bâtiments (SS), sans doublon */
+function archiOf(SS,D){const A=ARC,R=[];if(!A)return R;const vu=new Set();
+ for(const t of SS){const U=D&&D.u&&D.u[t];
+  for(const m of mhUniq(U&&U.mh))if(m[2]&&A.m[m[2]]&&!vu.has(m[2])){vu.add(m[2]);const x=A.m[m[2]];R.push({k:x[3],ref:m[2],t:x[0],au:x[1],d:x[2]});}}
+ for(const t of SS)for(const q of (A.b&&A.b[t])||[])if(A.q[q]&&!vu.has(q)){vu.add(q);const x=A.q[q];R.push({k:'wd',ref:q,t:x[0],au:x[1],d:x[2]?String(x[2]):''});}
  return R;}
 /* lien vers un autre édifice : sur la carte s'il y est, sinon vers sa notice */
 const arcLk=(t,lo,la,u)=>lo!=null?'<a href="?b='+lo+','+la+'" data-ll="'+lo+','+la+'" title="Voir sur la carte">'+esc(t)+'</a>':'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t)+'</a>';
-function archiHtml(s,U,items,it){const R=archiOf(s,U);if(!R.length)return '';const A=ARC;
+function archiHtml(SS,D,items,it){const R=archiOf(SS,D);if(!R.length)return '';const A=ARC;
  let h='<div class="sub2">Architectes et auteurs</div>';
  const un=e=>{if(e.k==='wd'){
    const n=e.au.map(a=>'<a href="'+WDU(a[1])+'" target="_blank" rel="noopener">'+esc(a[0])+'</a>').join(' · ');
@@ -239,7 +241,7 @@ function cardModel(s,c){
    if(U.pp){h+=row('Périmètres',U.pp.map(esc).join(' · '));items.push(it('Périmètres : '+U.pp.join(' ; '),'pat'));}
    for(const x of (U.fl||[]).filter(x=>!/^(Secteur de risque|Plan de prévention)/.test(x))){h+='<div class="dm">'+esc(x)+'</div>';items.push(it(x,'plu'));}
   }
-  h+=archiHtml(s,U,items,it);
+  h+=archiHtml(c.pg&&c.pg.S&&c.pg.S.length?c.pg.S:[s],D,items,it);
   const L=C&&C.b&&C.b[s];
   if(CN[s]&&L){const ar=L.find(e=>e[7]);if(ar){const t=ar[7]+(ar[8]?' ('+ar[8]+')':'');h+='<div><span class="k">Architecte d\'origine : </span>'+esc(t)+' <span class="k">(d\'après la Commission du Vieux Paris)</span></div>';items.push(it('Architecte d\'origine : '+t+', d\'après la Commission du Vieux Paris','cvp'));}
    h+=sub('Commission du Vieux Paris ('+CN[s]+')')+L.slice(0,20).map(e=>'<div class="dsr"><div class="hd"><span class="ty">'+esc(e[1]||'Sans résolution')+'</span><span class="dtt">'+fdate(e[0])+'</span>'+(e[2]?'<span class="k">'+esc(e[2])+'</span>':'')+'</div>'
@@ -358,7 +360,7 @@ async function showCardB(s,pin,o={}){const ct=++CTOK;
  const A=D?D.a:{},P=D?D.p:{};
  // l'adresse recherchée passe en tête (titre de la fiche et du PDF)
  if(ADPREF&&ADPREF.s===s&&A&&A[s]){const i=A[s].findIndex(a=>nz(a)===nz(ADPREF.t));if(i>0)A[s]=[A[s][i],...A[s].filter((_,k)=>k!==i)];}
- const M=cardModel(s,{A,P,D,C,SR,AT}),ad=A&&A[s]||[];
+ const M=cardModel(s,{A,P,D,C,SR,AT,pg:o.pg||null}),ad=A&&A[s]||[];
  PCTX={s,A,P,D,C,SR,atl:AT,M,pg:o.pg||null};const PG=o.pg,many=PG&&PG.S.length>1;
  const pAd=PG?[...new Set([...ad,...PG.S.flatMap(t=>PG.A[t]||[])])]:[];
  let out=arianeHtml(s,{pg:PG})+(PG?'<div class="t">'+esc(pAd[0]||'Parcelle '+pTxt(PG.id))+'</div>'+(pAd.length>1?'<div class="k adl">'+esc(pAd.slice(1,6).join(' · '))+(pAd.length>6?' …':'')+'</div>':''):(ad.length?'<div class="t">'+esc(ad[0])+'</div>':'<div class="t">Pas d\'adresse rattachée</div><div class="k adl">Annexe, cour ou bâtiment sans numéro dans la Base Adresse Nationale</div>'))

@@ -146,7 +146,7 @@ function extHtml(s,A,U){
   +'<div style="margin:12px 0 2px"><button type="button" class="pdfb fhb">Fiche de la parcelle, avec sources</button> <span id="pdfm" class="k"></span></div>';
 }
 function docModel(s,c){
- const ad=c.A&&c.A[s]||[],M=c.M||cardModel(s,{A:c.A,P:c.P,D:c.D,C:c.C,SR:c.SR,AT:c.atl});
+ const ad=c.A&&c.A[s]||[],M=c.M||cardModel(s,{A:c.A,P:c.P,D:c.D,C:c.C,SR:c.SR,AT:c.atl,pg:c.pg});
  const sec=M.filter(x=>x.items.length).map(x=>({id:x.id,f:x.f,h:x.h+(x.n?' ('+nf.format(x.n)+')':''),items:x.items}));
  sec.push({id:'src',h:'Sources et licences',items:[{t:'Toutes les données proviennent de jeux de données ouverts (licence ODbL ou Licence Ouverte, selon le producteur). Les dossiers d\'urbanisme sont rattachés au bâtiment par leur adresse ou leur localisation : le rattachement est approximatif et ne remplace ni un extrait cadastral, ni une note de renseignements d\'urbanisme.',s:'',u:''},
   ...srcList().map(x=>({t:x[0],s:'',u:x[1]}))]});
