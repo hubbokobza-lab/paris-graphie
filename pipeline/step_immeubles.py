@@ -70,15 +70,15 @@ def page(b, d, kind, adrs, voisins, maj):
     autres = ''
     if len(adrs) > 1: autres = '<p class="k">Autres adresses : %s</p>' % E(', '.join('%s %s' % (n, voie_txt(v)) for n, v in adrs[1:6]))
     vz = ''
-    if voisins: vz = '<h2 style="font-weight:500;font-size:19px">Sur la même voie</h2><ul>%s</ul>' % ''.join('<li><a href="%s.html">%s</a></li>' % (E(s), E(t)) for s, t in voisins)
+    if voisins: vz = '<h2 style="font-weight:500;font-size:19px">Sur la même voie</h2><ul>%s</ul>' % ''.join('<li><a href="/immeubles/%s.html">%s</a></li>' % (E(s), E(t)) for s, t in voisins)
     ld = {'@context': 'https://schema.org', '@type': 'Place', 'name': titre, 'description': desc,
           'address': {'@type': 'PostalAddress', 'streetAddress': '%s %s' % (num, voie), 'addressLocality': 'Paris', 'addressCountry': 'FR'}}
     if lon and lat: ld['geo'] = {'@type': 'GeoCoordinates', 'latitude': lat, 'longitude': lon}
     return ('<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             '<title>%s : %s | Paris-graphie</title><meta name="description" content="%s"><link rel="canonical" href="%s">'
             '<meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:image" content="%spartage.jpg">'
-            '<script type="application/ld+json">%s</script><link rel="stylesheet" href="style.css"></head><body><main>'
-            '<header><a href="%s">Paris-graphie</a> · <a href="index.html">Immeubles de bureaux</a> · <a href="%s.html">%s</a></header>'
+            '<script type="application/ld+json">%s</script><link rel="stylesheet" href="/immeubles/style.css"></head><body><main>'
+            '<header><a href="%s">Paris-graphie</a> · <a href="/immeubles/">Immeubles de bureaux</a> · <a href="/immeubles/%s.html">%s</a></header>'
             '<h1>%s</h1><p class="k">%s</p>%s<dl>%s</dl>'
             '<a class="go" href="%s">Voir l\'immeuble sur la carte</a><a class="go l" href="%s">Demandez une étude de faisabilité</a>'
             '%s<footer>Données ouvertes (Apur, Ville de Paris, BDNB, ADEME, IGN, Insee Sirene…), mise à jour du %s. Valeurs indicatives, à vérifier sur les sources : '
@@ -90,11 +90,11 @@ def page(b, d, kind, adrs, voisins, maj):
 
 def liste(titre, intro, items, maj, retour=True):
     return ('<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>%s | Paris-graphie</title><meta name="description" content="%s"><link rel="stylesheet" href="style.css"></head><body><main>'
+            '<title>%s | Paris-graphie</title><meta name="description" content="%s"><link rel="stylesheet" href="/immeubles/style.css"></head><body><main>'
             '<header><a href="%s">Paris-graphie</a>%s</header><h1>%s</h1><p class="k">%s</p><ul>%s</ul>'
             '<footer>Mise à jour du %s. Paris-graphie est un outil de <a href="https://www.bouchaudarchitectes.com/">Bouchaud Architectes</a>.</footer></main></body></html>') % (
-        E(titre), E(intro), SITE_URL, ' · <a href="index.html">Immeubles de bureaux</a>' if retour else '', E(titre), E(intro),
-        ''.join('<li><a href="%s">%s</a></li>' % (E(h), E(t)) for h, t in items), E(maj))
+        E(titre), E(intro), SITE_URL, ' · <a href="/immeubles/">Immeubles de bureaux</a>' if retour else '', E(titre), E(intro),
+        ''.join('<li><a href="/immeubles/%s">%s</a></li>' % (E(h), E(t)) for h, t in items), E(maj))
 
 def run(site):
     vdir = os.path.join(site, 'api', 'voies')

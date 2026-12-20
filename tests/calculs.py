@@ -51,4 +51,26 @@ with tempfile.TemporaryDirectory() as d:
            and [e[0] for e in H1['suite']] == list(A2) and all(np.array_equal(A0[k], dict(A1, **A2)[k]) for k in A0))
     print('découpage en deux temps :', 'exact' if bon else 'ÉCHEC')
     if not bon: ko += 1
+# liens des pages : absolus, pour qu'une page servie à une autre adresse n'empile pas d'adresses (/__archicad/paris-2e/paris-12e/94/…),
+# et page 404 à la racine du site (sans elle, Cloudflare Pages sert la carte à toute adresse inconnue)
+import liens, step_site
+S = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'static')
+D = []
+if liens.relatifs('<a href="paris-2e/">2e</a><a href="../92/">92</a><link rel="alternate" href="llms.txt"><link rel="icon" href="favicon.svg"><a href="/93/">93</a><a href="https://x.fr/">x</a><a href="#a">a</a><a href="mailto:a@b.fr">m</a><script>x=\'<a href="y/">\'</script>') != ['paris-2e/', '../92/', 'llms.txt']:
+    D.append('détection des liens relatifs')
+for f in ('page.html', 'fiche.html', 'mentions-legales.html'):
+    R = liens.relatifs(open(os.path.join(S, f), encoding='utf-8').read())
+    if R: D.append('static/%s : %s' % (f, R[:3]))
+for nom, h in [('page 404', step_site.PAGE_404), ('carte 93', step_site.seo_carte(step_site.template(), '93')),
+               ('page de territoire', step_site.page_zone('T', 'd', step_site.SITE_URL + 'paris-9e/', 'n', 'h', 'i', '/?z=a9', 'go', [('a', '1')], 's', 'h2', '<a href="/paris-8e/">8e</a>', 'pied'))]:
+    R = liens.relatifs(h)
+    if R: D.append('%s : %s' % (nom, R[:3]))
+with tempfile.TemporaryDirectory() as d:
+    open(os.path.join(d, 'index.html'), 'w').write('<a href="/">x</a>')
+    os.makedirs(os.path.join(d, 'paris-2e')); open(os.path.join(d, 'paris-2e', 'index.html'), 'w').write('<a href="paris-12e/">x</a>')
+    C = liens.controle(d)
+    if len(C) != 2 or '404' not in C[0] or 'paris-12e/' not in C[1]: D.append('contrôle du site : %s' % C)
+for x in D: print('ÉCHEC liens :', x)
+print('liens absolus et page 404 :', 'conformes' if not D else '%d défaut(s)' % len(D))
+ko += len(D)
 sys.exit(1 if ko else 0)

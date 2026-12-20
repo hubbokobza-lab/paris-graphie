@@ -22,6 +22,10 @@ def main(d):
     def ok(cond, what):
         print(('  ok    ' if cond else '  ÉCHEC ') + what, flush=True)
         if not cond: fails.append(what)
+    import liens      # liens absolus et page 404 : sans eux, les moteurs explorent des adresses empilées sans fin
+    L = liens.controle(d)
+    for x in L[:20]: ok(False, x)
+    ok(not L, 'liens absolus et page 404 (%d défaut(s))' % len(L))
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         for vp, name in (({'width': 1400, 'height': 900}, 'ordinateur'), ({'width': 390, 'height': 844}, 'téléphone')):
