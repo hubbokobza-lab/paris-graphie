@@ -17,11 +17,16 @@ def serve(d):
 
 def main(d):
     from playwright.sync_api import sync_playwright
+    import os, re
     srv = serve(d); url = 'http://127.0.0.1:%d/' % srv.server_address[1]
     errs, fails = [], []
     def ok(cond, what):
         print(('  ok    ' if cond else '  ÉCHEC ') + what, flush=True)
         if not cond: fails.append(what)
+    # page 404 présente et liens entre pages en absolu : sinon les robots tournent sans fin dans des adresses inventées
+    ok(os.path.exists(os.path.join(d, '404.html')), 'page 404 présente')
+    rel = re.findall(r'href="(?:paris-\d|9[234]/)[^"]*"', open(os.path.join(d, 'index.html'), encoding='utf-8').read())
+    ok(not rel, 'accueil : liens vers les autres pages en absolu' + (' (%s)' % rel[0] if rel else ''))
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         for vp, name in (({'width': 1400, 'height': 900}, 'ordinateur'), ({'width': 390, 'height': 844}, 'téléphone')):
@@ -40,7 +45,6 @@ def main(d):
                 pg.evaluate("window.parisGraphie.recherche('')")
             pg.close()
         # cartes du Grand Paris présentes dans le site assemblé : chacune doit se charger sans erreur
-        import os
         for c in ('92', '93', '94'):
             if not os.path.exists(os.path.join(d, c, 'data.json')): continue
             pg = b.new_page(viewport={'width': 1400, 'height': 900}); pg.on('pageerror', lambda e, n=c: errs.append('carte %s : %s' % (n, e)))
