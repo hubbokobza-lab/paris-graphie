@@ -73,7 +73,7 @@ STEPS = [
     Step('signaux', lambda st, c: step_contexte.signaux(st), 7, dates=['bodacc'], streams={'bo_n': 'B'}, arr={'bo': 'b'}, label='Procédures collectives des propriétaires (BODACC)'),
     Step('osm', lambda st, c: step_osm_metro.run(st), 'full', dates=['osmm'], files=['ov_osmm.json', 'ov_osms.json'], label='Métro (OpenStreetMap)'),
     Step('culture', lambda st, c: step_culture.run(st, c['done']), 'full', files=['ov_cult.json', 'ov_culte.json', 'cult.json', 'culte.json'], label='Lieux culturels et de culte'),
-    Step('archi', lambda st, c: step_archi.run(st, c['done']), 30, 2, dates=['wd', 'acr'], files=['archi.json'], label='Architectes (Wikidata, Mérimée, ACR)'),
+    Step('archi', lambda st, c: step_archi.run(st, c['done']), 30, 3, dates=['wd', 'acr'], files=['archi.json'], reprise=True, label='Architectes (Wikidata, Mérimée, ACR)'),
     Step('sup', lambda st, c: step_sup.run(st), 30, dates=['sup'], files=['ov_sup.json'], label='Servitudes d\'utilité publique (Géoportail de l\'urbanisme)'),
     Step('iris', lambda st, c: step_iris.run(st), 365, dates=['iris'], files=['iris.json'], label='Contours des IRIS (Insee, IGN)'),
     Step('bouchaud', lambda st, c: step_bouchaud.run(st), 'always', dates=['boa0', 'boa1', 'boa2'], files=['ov_boa0.json', 'ov_boa1.json', 'ov_boa2.json'], label='Projets Bouchaud'),

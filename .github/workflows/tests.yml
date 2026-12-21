@@ -48,6 +48,9 @@ jobs:
       - name: Tests unitaires du pipeline (encodage des flux)
         run: python tests/calculs.py
 
+      - name: Étape Architectes, réponses coupées de Wikidata (sans réseau)
+        run: python tests/architectes.py
+
       - name: Rattachement des prescriptions du PLU sur les destinations
         run: python tests/destinations.py
 

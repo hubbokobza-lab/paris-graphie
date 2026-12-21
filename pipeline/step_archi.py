@@ -19,7 +19,7 @@ détruit », nature « bâtiment détruit » ou « entité qui n'existe plus »)
 bâtiment qui les a remplacés. Ni ceux dont les coordonnées sont données à moins d'une seconde d'arc près (précision déclarée
 supérieure à 0,0003°, soit une trentaine de mètres) : elles désignent souvent un quartier plutôt qu'un édifice.
 """
-import json, re, time, urllib.parse, collections
+import gzip, json, re, time, urllib.parse, collections
 import pandas as pd
 from core import *
 
@@ -111,14 +111,20 @@ def merimee(M, DT):
     return NA
 
 def sparql(q):
-    return get_json(WDQS + urllib.parse.quote(q), timeout=120)['results']['bindings']
+    # au bout d'une minute, le service coupe sa réponse au milieu, avec un code 200 : un JSON illisible se redemande comme une panne
+    for i in range(3):
+        try: return get_json(WDQS + urllib.parse.quote(q), timeout=75, tries=2)['results']['bindings']
+        except ValueError as e:
+            if i == 2: raise RuntimeError('réponse tronquée : %s' % str(e)[:80])
+            log('  Wikidata : réponse tronquée, nouvel essai', i + 1); time.sleep(10 * (i + 1))
 
 def qid(u): return u.rsplit('/', 1)[-1]
 def an(v):
     m = re.match(r'^(-?\d{1,4})-', v or '')
     return int(m.group(1)) if m else 0
 
-def wikidata(st, Q, B):
+LOT = 25          # architectes par requête : au-delà, la réponse approche la minute accordée par le service
+def wikidata(st, Q, B, avant, err):
     g = st.geo()
     if T.PARIS: sw, ne = (2.21, 48.80), (2.48, 48.91)
     else: sw, ne = (T.BBOX[0] - .005, T.BBOX[1] - .005), (T.BBOX[2] + .005, T.BBOX[3] + .005)
@@ -145,14 +151,19 @@ def wikidata(st, Q, B):
     log('  Wikidata : %d éléments avec architecte dans l\'emprise, %d rattachés à un bâtiment' % (len(P), len(Q)))
     if len(P) < (500 if T.PARIS else 30): raise RuntimeError('Wikidata : trop peu d\'éléments (%d)' % len(P))
     # autres réalisations des architectes rattachés
-    archis = sorted({a for v in Q.values() for _, a in v[1]}); WA = {}
-    for i in range(0, len(archis), 80):
+    archis = sorted({a for v in Q.values() for _, a in v[1]}); WA = {}; rates = 0
+    for i in range(0, len(archis), LOT):
         if i: time.sleep(2)          # service public partagé : pas de rafale
-        lot = ' '.join('wd:' + a for a in archis[i:i + 80])
+        lot = ' '.join('wd:' + a for a in archis[i:i + LOT])
         q = ('SELECT ?a ?w ?wLabel ?d ?x ?e ?lLabel WHERE { VALUES ?a { %s } ?w wdt:P84 ?a . OPTIONAL { ?w wdt:P571|wdt:P1619 ?d } '
              'OPTIONAL { ?w wdt:P576 ?x } OPTIONAL { ?w wdt:P5817 ?e } OPTIONAL { ?w wdt:P131 ?l } SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en,mul". } }') % lot
         W = collections.defaultdict(dict)
-        for r in sparql(q):
+        try: R = sparql(q)
+        except Exception as e:      # ces architectes gardent leurs réalisations déjà publiées ; au-delà de trois lots, le service est en panne
+            rates += 1; err.append('Wikidata, architectes %d à %d : %s' % (i + 1, min(i + LOT, len(archis)), str(e)[:120]))
+            if rates > 3: raise
+            WA.update({a: avant[a] for a in archis[i:i + LOT] if a in avant}); continue
+        for r in R:
             a, w = qid(r['a']['value']), qid(r['w']['value'])
             t = r['wLabel']['value']
             if re.match(r'^Q\d+$', t): continue
@@ -173,8 +184,13 @@ def run(st, done=lambda *k: None):
     M, DT, Q, B = {}, {}, {}, {}; NA, WA = {}, {}; err = []
     try: NA = merimee(M, DT); done('acr')
     except Exception as e: err.append('Mérimée et ACR : %s' % str(e)[:200])
-    try: WA = wikidata(st, Q, B); done('wd')
-    except Exception as e: err.append('Wikidata : %s' % str(e)[:200])
+    # dernière version publiée (absente lors d'une reconstruction complète) : reprise pour ce que Wikidata n'a pas rendu
+    P = json.loads(gzip.decompress(st.files['archi.json'])) if 'archi.json' in st.files else {}
+    try:
+        WA = wikidata(st, Q, B, P.get('wa') or {}, err); done('wd')
+    except Exception as e:
+        err.append('Wikidata : %s' % str(e)[:200])
+        if P.get('q'): Q, B, WA = P['q'], P['b'], P.get('wa') or {}
     if not M and not Q: raise RuntimeError(' ; '.join(err) or 'aucun architecte')
     B = {s: list(dict.fromkeys(v)) for s, v in B.items()}
     st.put_file('archi.json', {'m': M, 'd': DT, 'q': Q, 'b': B, 'na': NA, 'wa': WA})

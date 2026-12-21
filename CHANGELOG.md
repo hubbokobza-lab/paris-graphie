@@ -11,6 +11,9 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ### Ajouté
 - **Fiche : datation Mérimée à côté de l'année de l'Apur.** Pour les édifices protégés ou labellisés, la date de construction que donne la notice du ministère de la Culture (années, siècles, campagnes secondaires) s'affiche sous le titre de la fiche et dans la section Bâtiment, avec le lien vers la notice, même quand celle-ci ne nomme pas d'architecte. L'année de l'Apur n'est pas remplacée. Un écart de plus de 25 ans entre les deux est signalé.
 
+### Corrigé
+- **Fiche : « autres réalisations dans Wikidata » disparues à Paris le 21 décembre au matin.** Wikidata avait coupé une réponse et l'étape avait publié une liste vide. Les demandes sont plus petites, et ce que Wikidata ne rend pas est désormais repris de la dernière version publiée, puis redemandé au passage suivant.
+
 ### Modifié
 - **Fiche : « vers 1900 » au lieu de « en 1900 ».** Jusqu'en 1930, les années rondes de l'Apur sont surtout des arrondis : la fiche écrit « vers ». Les données et l'API ne changent pas.
 
