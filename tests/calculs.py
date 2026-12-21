@@ -31,6 +31,16 @@ if p.tolist() != [8, 2, 0, 7, 0]: k2 += 1; print('ÉCHEC répartition, cas d\'é
 m += 1
 print('%d/%d répartitions exactes' % (m - k2, m))
 ko += k2
+# datation des notices Mérimée : siècles écrits en toutes lettres, années, campagnes secondaires
+import step_archi
+for e, r in [(('1546;1549', '2e quart 16e siècle', ''), ['1546 ; 1549', '2e quart 16e siècle', 1525, 1550]),
+             (('', '1ère moitié 17e siècle', '4e quart 19 siècle'), ['', '1ère moitié 17e siècle ; 4e quart 19 siècle', 1600, 1900]),
+             (('', 'limite 19e siècle 20e siècle', ''), ['', 'limite 19e siècle 20e siècle', 1875, 1925]),
+             (('1961-1965', '20e siècle', '20e siècle'), ['1961-1965', '20e siècle', 1900, 2000]),
+             (('', 'milieu 18e siècle', ''), ['', 'milieu 18e siècle', 1725, 1775]), (('', 'fin 1er quart 20e siècle', ''), ['', 'fin 1er quart 20e siècle', 1900, 1925]),
+             (('', 'Moyen Age', ''), ['', 'Moyen Age', 0, 0]), (('', '', ''), None)]:
+    if step_archi.datation(*e) != r: ko += 1; print('ÉCHEC datation', e, step_archi.datation(*e))
+print('datation des notices : vérifiée')
 # chargement en deux temps : d1.json et d2.json redonnent exactement les flux de data.json, deux fois de suite les mêmes octets
 import gzip, json, struct, tempfile, os, hashlib
 def lire(p):

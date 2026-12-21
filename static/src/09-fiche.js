@@ -10,6 +10,22 @@ function loadCvp(){if(!CVPD)CVPD=getJson('cvp.json').catch(()=>null);return CVPD
 /* architectes : Wikidata (rattachés par leurs coordonnées), notices Mérimée et ACR (par la référence du calque du patrimoine). Voir pipeline/step_archi.py */
 let ARC=null,ARCP=null;function loadArc(){if(!ARCP)ARCP=getJson('archi.json').then(j=>{ARC=j;return j;}).catch(()=>null);return ARCP;}
 const ARCHI_R=/archit|ma[iî]tre d|ing[ée]nieur|agence|urbaniste|paysagiste|atelier/i,POPU=r=>'https://www.pop.culture.gouv.fr/notice/merimee/'+encodeURIComponent(r),WDU=q=>'https://www.wikidata.org/wiki/'+q;
+/* année de l'Apur : jusqu'en 1930, les années rondes sont surtout des arrondis (1900 revient 28 fois plus que ses voisines, 1880 48 fois) ;
+   elles s'écrivent « vers 1900 ». Au-delà, l'année ronde n'est pas plus fréquente que les autres. */
+const anRond=y=>y>0&&y<=1930&&y%10===0,anTxt=s=>(anRond(AN[s])?'vers ':'')+AN[s],anPhr=s=>AN[s]?'Construit '+(anRond(AN[s])?'vers ':'en ')+AN[s]:'Date de construction inconnue';
+/* datation des notices Mérimée ou ACR que porte le patrimoine de l'Apur : [réf, titre, années, siècles, début, fin] */
+function datOf(SS,D){const A=ARC&&ARC.d,R=[],vu=new Set();if(!A)return R;
+ for(const t of SS)for(const m of mhUniq(D&&D.u&&D.u[t]&&D.u[t].mh))if(m[2]&&A[m[2]]&&!vu.has(m[2])){vu.add(m[2]);R.push([m[2],m[0],...A[m[2]]]);}
+ return R;}
+/* années de la notice, sinon ses siècles ; tout=1 : les deux */
+const datHtml=(d,tout)=>{const sp=t=>t.split(' ; ').map(x=>'<span>'+esc(x)+'</span>').join(' · ');return d[2]?esc(d[2].replace(/ ; /g,' · '))+(tout&&d[3]?' ('+sp(d[3])+')':''):sp(d[3]);};
+const datTxt=d=>[d[2],d[3]].filter(Boolean).join(', ');
+/* écart en années entre l'Apur et la plus proche des notices datées ; 0 si l'une des deux dates manque */
+function datEcart(y,R){const E=R.filter(d=>d[5]).map(d=>y<d[4]?d[4]-y:y>d[5]?y-d[5]:0);return y&&E.length?Math.min(...E):0;}
+const DAT_ECART=25;
+/* ligne sous le titre de la fiche : ce que la notice dit de la date, à côté de l'année de l'Apur, sans la remplacer */
+function datLigne(SS,D){const R=datOf(SS,D);if(!R.length)return '';
+ return '<div class="k datm">'+R.slice(0,2).map(d=>'<span>Datation Mérimée</span> (<a href="'+POPU(d[0])+'" target="_blank" rel="noopener">'+esc(d[1])+'</a>) : '+datHtml(d)).join('<br>')+(R.length>2?'<br><span>et '+(R.length-2)+' autres notices</span>':'')+'</div>';}
 /* fiche de parcelle : tous ses bâtiments (SS), sans doublon */
 function archiOf(SS,D){const A=ARC,R=[];if(!A)return R;const vu=new Set();
  for(const t of SS){const U=D&&D.u&&D.u[t];
@@ -52,7 +68,7 @@ function baseInfo(s,A,P){
  else if(A===undefined)head='<div class="t">Adresse…</div>';
  else head='<div class="t">Pas d\'adresse rattachée</div><div class="k adl">Annexe, cour ou bâtiment sans numéro dans la Base Adresse Nationale</div>';
  const pl=P&&P[s];
- return head+'<div class="sb">'+(AN[s]?'Construit en '+AN[s]:'Date de construction inconnue')+' · '+unitName(ARR[s])+'</div>'+legendHtml(s)
+ return head+'<div class="sb">'+anPhr(s)+' · '+unitName(ARR[s])+'</div>'+legendHtml(s)
   +row('Période APUR',per)+row('Réhabilitation',RE[s]>=1900?RE[s]:'—')+row('Surélévation',SU[s]?SU[s]:'—')
   +row('Hauteur médiane / max',(HM[s]/10).toFixed(1).replace('.',',')+' m / '+(HX[s]/10).toFixed(1).replace('.',',')+' m')
   +row('Niveaux',niv+(nivFF(s)?' (fichiers fonciers)':' (estimé : hauteur médiane ÷ 3 m)'))
@@ -188,12 +204,14 @@ function cardModel(s,c){
    if(N.length){h+=sub('Desserte en transports en commun (à vol d\'oiseau)');for(const [d,g] of N){const t=g[2]+' : '+(Math.round(d/10)*10)+' m à vol d\'oiseau';h+='<div class="dm">'+esc(t)+'</div>';items.push(it('Station '+t,'tcf'));}}}
   sec('id','Adresse et parcelle',h,items);}
  // 2. Bâtiment
- {const per=PER_LAB[PMAP[PE[s]]??11],toit=SO[s]?'panneaux solaires':VG[s]>=10?'végétalisée':TE[s]?'terrasse':'—',niv=nivOf(s);
-  const h=row('Année de construction',AN[s]||'inconnue')+row('Période (Apur)',per)+row('Réhabilitation',RE[s]>=1900?RE[s]:'—')+row('Surélévation',SU[s]?SU[s]:'—')
+ {const per=PER_LAB[PMAP[PE[s]]??11],toit=SO[s]?'panneaux solaires':VG[s]>=10?'végétalisée':TE[s]?'terrasse':'—',niv=nivOf(s),dt=datOf([s],D),dec=datEcart(AN[s],dt)>DAT_ECART;
+  const h=row('Année de construction',AN[s]?anTxt(s):'inconnue')+dt.map(d=>row('Datation Mérimée',datHtml(d,1)+(dt.length>1?' <span class="k">('+esc(d[1])+')</span>':''))).join('')
+   +(dec?'<div class="k dec">Plus de '+DAT_ECART+' ans d\'écart entre l\'Apur et la notice. La notice date le monument dans son ensemble, pas forcément ce bâtiment : à vérifier.</div>':'')+row('Période (Apur)',per)+row('Réhabilitation',RE[s]>=1900?RE[s]:'—')+row('Surélévation',SU[s]?SU[s]:'—')
    +row('Hauteur médiane / max',dm(HM[s])+' m / '+dm(HX[s])+' m')+row('Niveaux',niv+(nivFF(s)?' (fichiers fonciers)':' (estimé : hauteur médiane ÷ 3 m)'))
    +row('Emprise au sol',nf.format(Math.round(area[s]))+' m²')+row('Surface de plancher estimée',sdpTxt(s))
    +(TYP[s]?row('Typologie (Apur)',TY_LAB[TYP[s]]):'')+(vacOf(s).c?row('Suspicion de vacance',vacTxt(s)):'')+(vacOf(s).c&&vacOf(s).c<6&&occOf(s)?row('Occupation apparente',occTxt(s)):'')+row('Toiture',toit)+(IG[s]?row('Immeuble de grande hauteur','oui'):'');
-  const items=[it('Année de construction : '+(AN[s]||'inconnue')+' (dates parfois approximatives)','apur'),it('Période : '+per,'apur'),
+  const items=[it('Année de construction : '+(AN[s]?anTxt(s):'inconnue')+' (dates parfois approximatives)','apur'),
+   ...dt.map(d=>it('Datation de la notice « '+d[1]+' » : '+datTxt(d)+(dec?'. Plus de '+DAT_ECART+' ans d\'écart avec l\'Apur : la notice date le monument dans son ensemble, pas forcément ce bâtiment':''),/^ACR/.test(d[0])?'acr':'mer',POPU(d[0]))),it('Période : '+per,'apur'),
    it('Réhabilitation : '+(RE[s]>=1900?RE[s]:'—')+' ; surélévation : '+(SU[s]||'—'),'apur'),it('Hauteur médiane / maximale : '+dm(HM[s])+' m / '+dm(HX[s])+' m','apur'),
    it('Emprise au sol : '+nf.format(Math.round(area[s]))+' m²','apur'),
    it('Niveaux : '+niv+(nivFF(s)?' (fichiers fonciers, via la BDNB)':' (estimé : hauteur médiane ÷ 3 m)')+' ; surface de plancher estimée : '+sdpTxt(s),'calc'),
@@ -364,8 +382,8 @@ async function showCardB(s,pin,o={}){const ct=++CTOK;
  PCTX={s,A,P,D,C,SR,atl:AT,M,pg:o.pg||null};const PG=o.pg,many=PG&&PG.S.length>1;
  const pAd=PG?[...new Set([...ad,...PG.S.flatMap(t=>PG.A[t]||[])])]:[];
  let out=arianeHtml(s,{pg:PG})+(PG?'<div class="t">'+esc(pAd[0]||'Parcelle '+pTxt(PG.id))+'</div>'+(pAd.length>1?'<div class="k adl">'+esc(pAd.slice(1,6).join(' · '))+(pAd.length>6?' …':'')+'</div>':''):(ad.length?'<div class="t">'+esc(ad[0])+'</div>':'<div class="t">Pas d\'adresse rattachée</div><div class="k adl">Annexe, cour ou bâtiment sans numéro dans la Base Adresse Nationale</div>'))
-  +(PG?'<div class="sb">'+esc(pLab(PG))+' · '+PG.S.length+' bâtiment'+(PG.S.length>1?'s':'')+' · '+unitName(ARR[s])+'</div>'+parcelHtml(PG,-1)
-   :'<div class="sb">'+(AN[s]?'Construit en '+AN[s]:'Date de construction inconnue')+' · '+unitName(ARR[s])+(ad.length>1?' · '+ad.length+' adresses':'')+'</div>'+legendHtml(s))
+  +(PG?'<div class="sb">'+esc(pLab(PG))+' · '+PG.S.length+' bâtiment'+(PG.S.length>1?'s':'')+' · '+unitName(ARR[s])+'</div>'+datLigne(PG.S,D)+parcelHtml(PG,-1)
+   :'<div class="sb">'+anPhr(s)+' · '+unitName(ARR[s])+(ad.length>1?' · '+ad.length+' adresses':'')+'</div>'+datLigne([s],D)+legendHtml(s))
   +'<div class="pdfrow"><button id="fhb" type="button" class="pdfb fhb" title="Ouvre la fiche dans un nouvel onglet : plan, règles, registres, sources et simulation de rendement. Elle s\'imprime ou s\'enregistre en PDF ; la frise historique et les coupes s\'y calculent d\'un clic.">'+(PG?'Fiche de la parcelle':'Fiche de l\'immeuble')+'</button><button id="shb" type="button" class="shb" title="Copier un lien vers cette fiche">Partager</button><button id="cmpb" type="button" class="shb" title="Ajouter cet immeuble à la comparaison, ou l\'en retirer">'+cmpLab(s)+'</button> <span id="pdfm" class="k"></span></div>'+'<a class="ctaf" href="'+CTA_URL+'&utm_medium=fiche" target="_blank" rel="noopener"><b>'+CTA_TXT+' →</b><span>'+CTA_SUB+'</span></a>';
  if(many)out+='<div class="ffam pgmain">Bâtiment principal'+(ad[0]?' : '+esc(ad[0]):'')+' (le plus grand, n° 1)</div>';
  out+=M.map((x,i)=>(x.f&&x.f!==(M[i-1]||{}).f?'<div class="ffam">'+FAM[x.f]+'</div>':'')+'<details class="fsec" data-id="'+x.id+'"'+(SEC_OPEN.has(x.id)?' open':'')+'><summary><span class="chev"></span>'+esc(x.h)+(x.n?'<span class="gn">'+nf.format(x.n)+'</span>':'')+'</summary><div class="fbody">'+x.html+'</div></details>').join('');

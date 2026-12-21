@@ -8,6 +8,7 @@ archi.json :
   m  {réf. Mérimée ou ACR : [titre, [[nom, rôle, clé]], datation, 'mer' | 'acr']}   notices du territoire de la carte
   q  {QID de l'édifice : [titre, [[nom, QID de l'architecte]], année]}              éléments Wikidata situés sur un bâtiment
   b  {bâtiment : [QID, …]}                                                         éléments Wikidata, rattachés par leurs coordonnées
+  d  {réf. Mérimée ou ACR : [années, siècles, début, fin]}   datation des notices du territoire, avec ou sans auteur (voir datation)
   na {clé du nom : [[titre, commune, réf., lon, lat], …]}   autres notices Mérimée/ACR du même auteur, en France (lon, lat : sur cette carte)
   wa {QID de l'architecte : [[titre, lieu, année, QID, démoli, lon, lat], …]}  ses autres réalisations dans Wikidata
      (démoli : année de démolition, 1 si démoli sans date connue, 0 sinon ; lon, lat : seulement si l'édifice est rattaché sur cette carte)
@@ -44,6 +45,30 @@ def auteurs(s):
         R.append([nom, role, norm(nom)])
     return R
 
+SIECLE = re.compile(r'(\d{1,2})(?:er|e|ème)?\s*si[eè]cle')
+def periode(t):
+    """« 2e quart 18e siècle » -> (1725, 1750) ; None si le texte ne donne pas de siècle (« Moyen Age », « Néolithique »)."""
+    S = [int(x) for x in SIECLE.findall(t)]
+    if not S: return None
+    a, b = (S[0] - 1) * 100, S[-1] * 100
+    if t.startswith('limite'): return S[0] * 100 - 25, S[0] * 100 + 25
+    m = re.search(r'(\d)(?:er|ère|ere|e|ème)?\s*(quart|moiti[ée])', t)
+    if m:
+        pas = 25 if m.group(2) == 'quart' else 50; k = int(m.group(1))
+        return a + pas * (k - 1), a + pas * k
+    if t.startswith('milieu'): return a + 25, a + 75
+    return a, b
+
+def datation(annees, *siecles):
+    """[années, siècles, début, fin] d'une notice, textes de la source ; début et fin (0 si inconnus) englobent tout ce qu'elle cite,
+    campagnes secondaires comprises : l'écart avec l'année de l'Apur n'est signalé que hors de cet intervalle. None si non datée."""
+    A = [x.strip() for x in str(annees or '').split(';') if x.strip()]
+    S = [x.strip() for s in siecles for x in str(s or '').split(';') if x.strip()]
+    A, S = list(dict.fromkeys(A)), list(dict.fromkeys(S))
+    if not A and not S: return None
+    B = [(int(y), int(y)) for x in A for y in re.findall(r'\d{3,4}', x)] + [p for p in map(periode, S) if p]
+    return [' ; '.join(A), ' ; '.join(S), min(b[0] for b in B) if B else 0, max(b[1] for b in B) if B else 0]
+
 def ll(v):
     try:
         a, b = [float(x) for x in str(v).split(',')[:2]]
@@ -54,12 +79,15 @@ def lire(url, nom, mini):
     p = fetch(url, nom, min_size=mini)
     return pd.read_csv(p, sep='|', dtype=str, on_bad_lines='skip').fillna('')
 
-def merimee(M):
-    """Notices du ministère : M (notices de la carte) et, pour leurs auteurs, leurs autres notices en France."""
+def merimee(M, DT):
+    """Notices du ministère : M (notices de la carte avec auteur), DT (datation de toutes celles de la carte) et, pour leurs auteurs, leurs autres notices en France."""
     D = dept(); N = collections.defaultdict(list); ici = {}
     src = [('mer', lire(MER, 'merimee.csv', 50_000_000), 'Reference', 'Departement_format_numerique', 'Titre_editorial_de_la_notice', 'Commune_forme_index', 'coordonnees_au_format_WGS84'),
            ('acr', lire(ACR, 'merimee_acr.csv', 1_000_000), 'Reference_de_la_notice', 'Numero_departement', 'Titre_courant', 'Commune', 'Coordonnees')]
     for k, df, ref, dep, tit, com, co in src:
+        for r in df[df[dep] == D].to_dict('records'):
+            t = datation(r['Datation_de_l_edifice'], r['Siecle_de_la_campagne_principale_de_construction'], r['Siecle_de_campagne_secondaire_de_construction'])
+            if t: DT[r[ref]] = t
         df = df[df.Auteur_de_l_edifice.str.strip() != '']
         for r in df.to_dict('records'):
             A = auteurs(r['Auteur_de_l_edifice'])
@@ -72,6 +100,7 @@ def merimee(M):
                 if c: ici[r[ref]] = c
         log('  %s : %d notices avec auteur sur la carte' % ({'mer': 'Mérimée', 'acr': 'ACR'}[k], sum(1 for v in M.values() if v[3] == k)))
     if sum(1 for v in M.values() if v[3] == 'mer') < (300 if T.PARIS else 20): raise RuntimeError('Mérimée : trop peu de notices avec auteur')
+    log('  datation : %d notices' % len(DT))
     # autres notices des auteurs présents sur la carte
     cles = {a[2] for v in M.values() for a in v[1] if ARCHI.search(a[1]) or not a[1]}
     NA = {}
@@ -141,13 +170,13 @@ def wikidata(st, Q, B):
     return WA
 
 def run(st, done=lambda *k: None):
-    M, Q, B = {}, {}, {}; NA, WA = {}, {}; err = []
-    try: NA = merimee(M); done('acr')
+    M, DT, Q, B = {}, {}, {}, {}; NA, WA = {}, {}; err = []
+    try: NA = merimee(M, DT); done('acr')
     except Exception as e: err.append('Mérimée et ACR : %s' % str(e)[:200])
     try: WA = wikidata(st, Q, B); done('wd')
     except Exception as e: err.append('Wikidata : %s' % str(e)[:200])
     if not M and not Q: raise RuntimeError(' ; '.join(err) or 'aucun architecte')
     B = {s: list(dict.fromkeys(v)) for s, v in B.items()}
-    st.put_file('archi.json', {'m': M, 'q': Q, 'b': B, 'na': NA, 'wa': WA})
+    st.put_file('archi.json', {'m': M, 'd': DT, 'q': Q, 'b': B, 'na': NA, 'wa': WA})
     log('  architectes : %d bâtiments avec un architecte dans Wikidata, %d notices Mérimée ou ACR avec auteur' % (len(B), len(M)))
     return err
