@@ -10,9 +10,7 @@ if(ESSAI){
   const close=()=>{a.classList.add('out');setTimeout(()=>a.remove(),350);};
   const q=$('#accq');if(document.activeElement!==q)setTimeout(()=>q.focus(),50);
   const go=()=>{const v=q.value;close();if(isMob())$('#panel').classList.remove('min');const t=$('#q');t.value=v;t.focus();t.dispatchEvent(new Event('input',{bubbles:true}));};q.addEventListener('input',go);
-  /* tutoriel : à la première visite, quand on choisit d'explorer la carte (pas quand on cherche une adresse : on veut sa fiche) ; toujours proposé sur l'accueil */
-  let seen=false;try{seen=!!localStorage.getItem('pg_tuto');}catch(e){seen=true;}
-  $('#acce').onclick=()=>{close();};   /* le tutoriel ne s'impose plus : il est proposé par le bouton voisin et par le pied de page */
+  $('#acce').onclick=()=>{close();};   /* le tutoriel ne s'impose pas : bouton principal de l'accueil à la première visite (.neuf), puis invitation sous la recherche (tInvite) et lien en pied de page */
   $('#acct').onclick=()=>{close();setTimeout(()=>{if(!$('#tuw'))tuto();},400);};a.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
   /* saisie ou clic pendant le chargement : repris maintenant */if(q.value.trim())go();else if(a.dataset.want)$('#'+a.dataset.want).click();
  });

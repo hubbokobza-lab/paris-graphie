@@ -124,7 +124,7 @@ function tuto(i0){if($('#tuw'))return;
  let i=0,g=0,fait=false,busy=false,timer=null;try{const v=+localStorage.getItem('pg_tuto_i');if(i0==null&&v>0&&v<TUTO.length)i=v;}catch(e){}if(i0!=null)i=i0;
  const hl=document.createElement('div'),w=document.createElement('div'),ga=document.createElement('div'),gb=document.createElement('div');hl.id='tuhl';w.id='tuw';ga.className=gb.className='tugp';const fl=document.createElement('div');fl.id='tufl';document.body.append(fl);ga.textContent='A';gb.textContent='A\'';document.body.append(ga,gb);w.setAttribute('role','dialog');w.setAttribute('aria-label','Tutoriel');document.body.append(hl,w);document.body.classList.add('tuon');TS.tok++;tBoa(false);
  const kd=e=>{if(e.key==='Escape'&&!tCutVue()&&$('#rchw').hidden)end();};addEventListener('keydown',kd);
- const garde=fini=>{try{localStorage.setItem('pg_tuto','1');localStorage.setItem('pg_tuto_i',String(fini?0:i));}catch(e){}};
+ const garde=fini=>{try{localStorage.setItem('pg_tuto','1');localStorage.setItem('pg_tuto_i',String(fini?0:i));}catch(e){}$('#tuinv').hidden=true;};
  function end(fini){TS.tok++;clearInterval(timer);removeEventListener('resize',place);removeEventListener('keydown',kd);w.remove();hl.remove();fl.remove();tBoa(true);ga.remove();gb.remove();document.body.classList.remove('tuon');if(TCUR)TCUR.style.opacity=0;tCleanStep();if(TS.ld!=null){LDg=TS.ld;TS.ld=null;}garde(fini===true);}
  const G_=()=>TUTO[i].G&&TUTO[i].G[g];
  /* cible hors de vue dans une zone qui défile (fiche, volet des calques) : -1 s'il faut remonter, 1 s'il faut descendre, avec la zone visible */
@@ -177,6 +177,13 @@ function tuto(i0){if($('#tuw'))return;
   rendu();veille();const f=w.querySelector('.tuo');if(f&&!isMob())f.focus({preventScroll:true});}
  TS.place=place;addEventListener('resize',place);aller(i);}
 $('#tutob').onclick=e=>{e.preventDefault();if(!$('#tuw'))tuto();};
+/* invitation sous la recherche, tant que le tutoriel n'a été ni ouvert ni refusé : elle rattrape ceux qui arrivent par un lien direct ou qui ont choisi d'explorer.
+   Robots de contrôle : sans invitation, sauf ?accueil=1 */
+function tInvite(){const e=$('#tuinv');let vu=true;try{vu=!!localStorage.getItem('pg_tuto');}catch(x){}
+ e.hidden=vu||/[?&]embed=/.test(location.search)||(navigator.webdriver&&!/[?&]accueil=1/.test(location.search));}
+$('#tuinvo').onclick=()=>{if(!$('#tuw'))tuto();};
+$('#tuinvx').onclick=()=>{try{localStorage.setItem('pg_tuto','1');}catch(e){}$('#tuinv').hidden=true;};
+tInvite();
 {let seen=false;try{seen=!!localStorage.getItem('pg_tuto');}catch(e){seen=true;}
  if(/[?&]tuto=1/.test(location.search))apres2(()=>setTimeout(()=>{if(!$('#tuw'))tuto(0);},900));
  else if(!seen&&!ESSAI&&!/[?&](adresses|embed|z|r|rv)=/.test(location.search)&&!navigator.webdriver)apres2(()=>setTimeout(()=>{if(!$('#tuw'))tuto();},900));}
