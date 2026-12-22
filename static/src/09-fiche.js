@@ -1,5 +1,5 @@
 /* appel à l'action : page « réhabilitation » du site de l'agence (bouton « Demander une étude de faisabilité ») */
-const CTA_URL='https://www.bouchaudarchitectes.com/welcome/architecte-rehabilitation-paris?utm_source=paris-graphie',CTA_TXT='Demandez-nous une étude',CTA_SUB='Un projet sur cet immeuble ? Bouchaud Architectes, réhabilitation et restructuration à Paris et dans le Grand Paris.';
+const CTA_URL='https://www.bouchaudarchitectes.com/expertises/architecte-rehabilitation-paris?utm_source=paris-graphie',CTA_TXT='Demandez-nous une étude',CTA_SUB='Un projet sur cet immeuble ? Bouchaud Architectes, réhabilitation et restructuration à Paris et dans le Grand Paris.';
 const TNAME={PC:'Permis de construire',PD:'Permis de démolir',PA:"Permis d'aménager",DP:'Déclaration préalable',DT:'Déclaration de travaux',RV:'Ravalement'};
 const fdate=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
 const NAFD={"01": "Culture et production animale", "02": "Sylviculture", "03": "Pêche et aquaculture", "05": "Extraction de houille", "06": "Extraction d'hydrocarbures", "07": "Extraction de minerais métalliques", "08": "Autres industries extractives", "09": "Soutien aux industries extractives", "10": "Industries alimentaires", "11": "Fabrication de boissons", "12": "Produits à base de tabac", "13": "Fabrication de textiles", "14": "Industrie de l'habillement", "15": "Cuir et chaussure", "16": "Travail du bois", "17": "Papier et carton", "18": "Imprimerie", "19": "Cokéfaction et raffinage", "20": "Industrie chimique", "21": "Industrie pharmaceutique", "22": "Caoutchouc et plastiques", "23": "Produits minéraux non métalliques", "24": "Métallurgie", "25": "Produits métalliques", "26": "Informatique, électronique, optique", "27": "Équipements électriques", "28": "Machines et équipements", "29": "Industrie automobile", "30": "Autres matériels de transport", "31": "Fabrication de meubles", "32": "Autres industries manufacturières", "33": "Réparation et installation de machines", "35": "Électricité, gaz, vapeur", "36": "Eau", "37": "Eaux usées", "38": "Déchets", "39": "Dépollution", "41": "Construction de bâtiments", "42": "Génie civil", "43": "Travaux de construction spécialisés", "45": "Commerce et réparation automobile", "46": "Commerce de gros", "47": "Commerce de détail", "49": "Transports terrestres", "50": "Transports par eau", "51": "Transports aériens", "52": "Entreposage et auxiliaires de transport", "53": "Poste et courrier", "55": "Hébergement", "56": "Restauration", "58": "Édition", "59": "Cinéma, vidéo, télévision, musique", "60": "Programmation et diffusion", "61": "Télécommunications", "62": "Programmation et conseil informatique", "63": "Services d'information", "64": "Services financiers", "65": "Assurance", "66": "Auxiliaires financiers et d'assurance", "68": "Activités immobilières", "69": "Juridique et comptable", "70": "Sièges sociaux, conseil de gestion", "71": "Architecture et ingénierie", "72": "Recherche-développement", "73": "Publicité et études de marché", "74": "Autres activités spécialisées et techniques", "75": "Vétérinaires", "77": "Location et location-bail", "78": "Activités liées à l'emploi", "79": "Agences de voyage", "80": "Enquêtes et sécurité", "81": "Services aux bâtiments, paysagisme", "82": "Soutien administratif aux entreprises", "84": "Administration publique", "85": "Enseignement", "86": "Santé humaine", "87": "Hébergement médico-social", "88": "Action sociale sans hébergement", "90": "Arts et spectacle", "91": "Bibliothèques, musées", "92": "Jeux d'argent", "93": "Sport, loisirs", "94": "Organisations associatives", "95": "Réparation d'ordinateurs et biens personnels", "96": "Autres services personnels", "97": "Ménages employeurs", "98": "Ménages, activités indifférenciées", "99": "Extra-territoriales"},TRN={"NN": "effectif non renseigné", "00": "0 salarié", "01": "1 à 2 salariés", "02": "3 à 5 salariés", "03": "6 à 9 salariés", "11": "10 à 19 salariés", "12": "20 à 49 salariés", "21": "50 à 99 salariés", "22": "100 à 199 salariés", "31": "200 à 249 salariés", "32": "250 à 499 salariés", "41": "500 à 999 salariés", "42": "1 000 à 1 999 salariés", "51": "2 000 à 4 999 salariés", "52": "5 000 à 9 999 salariés", "53": "10 000 salariés et plus"},GNM=["Autre", "Bureaux, conseil, finance, numérique", "Immobilier", "Commerce", "Hôtellerie, restauration", "Santé et social", "Enseignement", "Administration, associations, culture, loisirs", "Construction, industrie, transport, services aux bâtiments", "Services personnels et autres"];
@@ -7,6 +7,52 @@ const SIRD={};function loadSir(a){if(PUB)return Promise.resolve(null);if(!SIRD[a
 const ARRD={};let CVPD=null;
 function loadArr(a){if(!ARRD[a])ARRD[a]=getJson('arr_'+String(a).padStart(2,'0')+'.json').catch(()=>null);return ARRD[a];}
 function loadCvp(){if(!CVPD)CVPD=getJson('cvp.json').catch(()=>null);return CVPD;}
+/* architectes : Wikidata (rattachés par leurs coordonnées), notices Mérimée et ACR (par la référence du calque du patrimoine). Voir pipeline/step_archi.py */
+let ARC=null,ARCP=null;function loadArc(){if(!ARCP)ARCP=getJson('archi.json').then(j=>{ARC=j;return j;}).catch(()=>null);return ARCP;}
+const ARCHI_R=/archit|ma[iî]tre d|ing[ée]nieur|agence|urbaniste|paysagiste|atelier/i,POPU=r=>'https://www.pop.culture.gouv.fr/notice/merimee/'+encodeURIComponent(r),WDU=q=>'https://www.wikidata.org/wiki/'+q;
+/* année de l'Apur : jusqu'en 1930, les années rondes sont surtout des arrondis (1900 revient 28 fois plus que ses voisines, 1880 48 fois) ;
+   elles s'écrivent « vers 1900 ». Au-delà, l'année ronde n'est pas plus fréquente que les autres. */
+const anRond=y=>y>0&&y<=1930&&y%10===0,anTxt=s=>(anRond(AN[s])?'vers ':'')+AN[s],anPhr=s=>AN[s]?'Construit '+(anRond(AN[s])?'vers ':'en ')+AN[s]:'Date de construction inconnue';
+/* datation des notices Mérimée ou ACR que porte le patrimoine de l'Apur : [réf, titre, années, siècles, début, fin] */
+function datOf(SS,D){const A=ARC&&ARC.d,R=[],vu=new Set();if(!A)return R;
+ for(const t of SS)for(const m of mhUniq(D&&D.u&&D.u[t]&&D.u[t].mh))if(m[2]&&A[m[2]]&&!vu.has(m[2])){vu.add(m[2]);R.push([m[2],m[0],...A[m[2]]]);}
+ return R;}
+/* années de la notice, sinon ses siècles ; tout=1 : les deux */
+const datHtml=(d,tout)=>{const sp=t=>t.split(' ; ').map(x=>'<span>'+esc(x)+'</span>').join(' · ');return d[2]?esc(d[2].replace(/ ; /g,' · '))+(tout&&d[3]?' ('+sp(d[3])+')':''):sp(d[3]);};
+const datTxt=d=>[d[2],d[3]].filter(Boolean).join(', ');
+/* écart en années entre l'Apur et la plus proche des notices datées ; 0 si l'une des deux dates manque */
+function datEcart(y,R){const E=R.filter(d=>d[5]).map(d=>y<d[4]?d[4]-y:y>d[5]?y-d[5]:0);return y&&E.length?Math.min(...E):0;}
+const DAT_ECART=25;
+/* ligne sous le titre de la fiche : ce que la notice dit de la date, à côté de l'année de l'Apur, sans la remplacer */
+function datLigne(SS,D){const R=datOf(SS,D);if(!R.length)return '';
+ return '<div class="k datm">'+R.slice(0,2).map(d=>'<span>Datation Mérimée</span> (<a href="'+POPU(d[0])+'" target="_blank" rel="noopener">'+esc(d[1])+'</a>) : '+datHtml(d)).join('<br>')+(R.length>2?'<br><span>et '+(R.length-2)+' autres notices</span>':'')+'</div>';}
+/* fiche de parcelle : tous ses bâtiments (SS), sans doublon */
+function archiOf(SS,D){const A=ARC,R=[];if(!A)return R;const vu=new Set();
+ for(const t of SS){const U=D&&D.u&&D.u[t];
+  for(const m of mhUniq(U&&U.mh))if(m[2]&&A.m[m[2]]&&!vu.has(m[2])){vu.add(m[2]);const x=A.m[m[2]];R.push({k:x[3],ref:m[2],t:x[0],au:x[1],d:x[2]});}}
+ for(const t of SS)for(const q of (A.b&&A.b[t])||[])if(A.q[q]&&!vu.has(q)){vu.add(q);const x=A.q[q];R.push({k:'wd',ref:q,t:x[0],au:x[1],d:x[2]?String(x[2]):''});}
+ return R;}
+/* lien vers un autre édifice : sur la carte s'il y est, sinon vers sa notice */
+const arcLk=(t,lo,la,u)=>lo!=null?'<a href="?b='+lo+','+la+'" data-ll="'+lo+','+la+'" title="Voir sur la carte">'+esc(t)+'</a>':'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t)+'</a>';
+function archiHtml(SS,D,items,it){const R=archiOf(SS,D);if(!R.length)return '';const A=ARC;
+ let h='<div class="sub2">Architectes et auteurs</div>';
+ const un=e=>{if(e.k==='wd'){
+   const n=e.au.map(a=>'<a href="'+WDU(a[1])+'" target="_blank" rel="noopener">'+esc(a[0])+'</a>').join(' · ');
+   let o='';for(const a of e.au){const L=(A.wa[a[1]]||[]).filter(w=>w[3]!==e.ref);if(!L.length)continue;
+    o+='<details class="hist"><summary>'+esc(a[0])+' : autres réalisations dans Wikidata ('+L.length+')</summary><div class="dm">'
+     +L.map(w=>arcLk(w[0],w[5],w[6],WDU(w[3]))+(w[1]||w[2]?' <span class="k">('+esc([w[1],w[2]||''].filter(Boolean).join(', '))+')</span>':'')+(w[4]?' <span class="k">'+(w[4]>1?'démoli en '+w[4]:'démoli')+'</span>':'')).join(' · ')+'</div></details>';}
+   items.push(it('Architecte'+(e.au.length>1?'s':'')+' de « '+e.t+' » : '+e.au.map(a=>a[0]).join(', ')+' (Wikidata)','wd',WDU(e.ref)));
+   return '<div class="dsr"><div class="hd"><span class="ty"><a href="'+WDU(e.ref)+'" target="_blank" rel="noopener">'+esc(e.t)+'</a></span>'+(e.d?'<span class="dtt">'+esc(e.d)+'</span>':'')+'<span class="k">Wikidata</span></div><div class="dm">'+n+'</div>'+o+'</div>';}
+  const n=e.au.map(a=>esc(a[0])+(a[1]?' <span class="k">(<span>'+esc(a[1])+'</span>)</span>':'')).join(' · ');
+  let o='';for(const a of e.au){if(a[1]&&!ARCHI_R.test(a[1]))continue;const L=(A.na[a[2]]||[]).filter(w=>w[2]!==e.ref);if(!L.length)continue;
+   o+='<details class="hist"><summary>'+esc(a[0])+' : autres notices Mérimée ('+L.length+')</summary><div class="dm">'
+    +L.map(w=>arcLk(w[0],w[3],w[4],POPU(w[2]))+(w[1]?' <span class="k">('+esc(w[1])+')</span>':'')).join(' · ')+'</div></details>';}
+  items.push(it('Auteurs de « '+e.t+' » : '+e.au.map(a=>a[0]+(a[1]?' ('+a[1]+')':'')).join(', ')+' (notice '+e.ref+')',e.k,POPU(e.ref)));
+  return '<div class="dsr"><div class="hd"><span class="ty"><a href="'+POPU(e.ref)+'" target="_blank" rel="noopener">'+esc(e.t)+'</a></span>'+(e.d?'<span class="dtt">'+esc(e.d.replace(/;/g,' · '))+'</span>':'')+'<span class="k">'+(e.k==='acr'?'Architecture contemporaine remarquable':'Mérimée')+'</span></div><div class="dm">'+n+'</div>'+o+'</div>';};
+ h+=R.slice(0,6).map(un).join('');
+ if(R.length>6)h+='<details class="hist"><summary>'+(R.length-6)+' autres éléments sur ce bâtiment</summary>'+R.slice(6).map(un).join('')+'</details>';
+ h+='<div class="k" style="margin-top:4px">Noms tels que chaque source les donne pour cet édifice, sans rapprochement entre sources.'+(R.some(e=>e.k==='wd')?' Wikidata est une base collaborative : à vérifier avant tout usage.':'')+'</div>';
+ return h;}
 const card=$('#card'),cb=$('#cb');let cardFor=-1;
 const eur=v=>nf.format(Math.round(v))+' €';
 const dur=d=>d<60?d+' jours':(Math.round(d/30.44*10)/10).toString().replace('.',',')+' mois';
@@ -22,7 +68,7 @@ function baseInfo(s,A,P){
  else if(A===undefined)head='<div class="t">Adresse…</div>';
  else head='<div class="t">Pas d\'adresse rattachée</div><div class="k adl">Annexe, cour ou bâtiment sans numéro dans la Base Adresse Nationale</div>';
  const pl=P&&P[s];
- return head+'<div class="sb">'+(AN[s]?'Construit en '+AN[s]:'Date de construction inconnue')+' · '+unitName(ARR[s])+'</div>'+legendHtml(s)
+ return head+'<div class="sb">'+anPhr(s)+' · '+unitName(ARR[s])+'</div>'+legendHtml(s)
   +row('Période APUR',per)+row('Réhabilitation',RE[s]>=1900?RE[s]:'—')+row('Surélévation',SU[s]?SU[s]:'—')
   +row('Hauteur médiane / max',(HM[s]/10).toFixed(1).replace('.',',')+' m / '+(HX[s]/10).toFixed(1).replace('.',',')+' m')
   +row('Niveaux',niv+(nivFF(s)?' (fichiers fonciers)':' (estimé : hauteur médiane ÷ 3 m)'))
@@ -158,12 +204,14 @@ function cardModel(s,c){
    if(N.length){h+=sub('Desserte en transports en commun (à vol d\'oiseau)');for(const [d,g] of N){const t=g[2]+' : '+(Math.round(d/10)*10)+' m à vol d\'oiseau';h+='<div class="dm">'+esc(t)+'</div>';items.push(it('Station '+t,'tcf'));}}}
   sec('id','Adresse et parcelle',h,items);}
  // 2. Bâtiment
- {const per=PER_LAB[PMAP[PE[s]]??11],toit=SO[s]?'panneaux solaires':VG[s]>=10?'végétalisée':TE[s]?'terrasse':'—',niv=nivOf(s);
-  const h=row('Année de construction',AN[s]||'inconnue')+row('Période (Apur)',per)+row('Réhabilitation',RE[s]>=1900?RE[s]:'—')+row('Surélévation',SU[s]?SU[s]:'—')
+ {const per=PER_LAB[PMAP[PE[s]]??11],toit=SO[s]?'panneaux solaires':VG[s]>=10?'végétalisée':TE[s]?'terrasse':'—',niv=nivOf(s),dt=datOf([s],D),dec=datEcart(AN[s],dt)>DAT_ECART;
+  const h=row('Année de construction',AN[s]?anTxt(s):'inconnue')+dt.map(d=>row('Datation Mérimée',datHtml(d,1)+(dt.length>1?' <span class="k">('+esc(d[1])+')</span>':''))).join('')
+   +(dec?'<div class="k dec">Plus de '+DAT_ECART+' ans d\'écart entre l\'Apur et la notice. La notice date le monument dans son ensemble, pas forcément ce bâtiment : à vérifier.</div>':'')+row('Période (Apur)',per)+row('Réhabilitation',RE[s]>=1900?RE[s]:'—')+row('Surélévation',SU[s]?SU[s]:'—')
    +row('Hauteur médiane / max',dm(HM[s])+' m / '+dm(HX[s])+' m')+row('Niveaux',niv+(nivFF(s)?' (fichiers fonciers)':' (estimé : hauteur médiane ÷ 3 m)'))
    +row('Emprise au sol',nf.format(Math.round(area[s]))+' m²')+row('Surface de plancher estimée',sdpTxt(s))
    +(TYP[s]?row('Typologie (Apur)',TY_LAB[TYP[s]]):'')+(vacOf(s).c?row('Suspicion de vacance',vacTxt(s)):'')+(vacOf(s).c&&vacOf(s).c<6&&occOf(s)?row('Occupation apparente',occTxt(s)):'')+row('Toiture',toit)+(IG[s]?row('Immeuble de grande hauteur','oui'):'');
-  const items=[it('Année de construction : '+(AN[s]||'inconnue')+' (dates parfois approximatives)','apur'),it('Période : '+per,'apur'),
+  const items=[it('Année de construction : '+(AN[s]?anTxt(s):'inconnue')+' (dates parfois approximatives)','apur'),
+   ...dt.map(d=>it('Datation de la notice « '+d[1]+' » : '+datTxt(d)+(dec?'. Plus de '+DAT_ECART+' ans d\'écart avec l\'Apur : la notice date le monument dans son ensemble, pas forcément ce bâtiment':''),/^ACR/.test(d[0])?'acr':'mer',POPU(d[0]))),it('Période : '+per,'apur'),
    it('Réhabilitation : '+(RE[s]>=1900?RE[s]:'—')+' ; surélévation : '+(SU[s]||'—'),'apur'),it('Hauteur médiane / maximale : '+dm(HM[s])+' m / '+dm(HX[s])+' m','apur'),
    it('Emprise au sol : '+nf.format(Math.round(area[s]))+' m²','apur'),
    it('Niveaux : '+niv+(nivFF(s)?' (fichiers fonciers, via la BDNB)':' (estimé : hauteur médiane ÷ 3 m)')+' ; surface de plancher estimée : '+sdpTxt(s),'calc'),
@@ -211,6 +259,7 @@ function cardModel(s,c){
    if(U.pp){h+=row('Périmètres',U.pp.map(esc).join(' · '));items.push(it('Périmètres : '+U.pp.join(' ; '),'pat'));}
    for(const x of (U.fl||[]).filter(x=>!/^(Secteur de risque|Plan de prévention)/.test(x))){h+='<div class="dm">'+esc(x)+'</div>';items.push(it(x,'plu'));}
   }
+  h+=archiHtml(c.pg&&c.pg.S&&c.pg.S.length?c.pg.S:[s],D,items,it);
   const L=C&&C.b&&C.b[s];
   if(CN[s]&&L){const ar=L.find(e=>e[7]);if(ar){const t=ar[7]+(ar[8]?' ('+ar[8]+')':'');h+='<div><span class="k">Architecte d\'origine : </span>'+esc(t)+' <span class="k">(d\'après la Commission du Vieux Paris)</span></div>';items.push(it('Architecte d\'origine : '+t+', d\'après la Commission du Vieux Paris','cvp'));}
    h+=sub('Commission du Vieux Paris ('+CN[s]+')')+L.slice(0,20).map(e=>'<div class="dsr"><div class="hd"><span class="ty">'+esc(e[1]||'Sans résolution')+'</span><span class="dtt">'+fdate(e[0])+'</span>'+(e[2]?'<span class="k">'+esc(e[2])+'</span>':'')+'</div>'
@@ -324,17 +373,17 @@ async function showCardB(s,pin,o={}){const ct=++CTOK;
  const lim=pin?60:3;
  const body=h=>{if(cardFor!==s||ct!==CTOK)return;cb.innerHTML=h;};
  body(baseInfo(s,undefined,null)+'<div class="k" style="margin-top:8px">Chargement…</div>');
- const [D,C,SR,,AT]=await Promise.all([loadArr(ARR[s]),CN[s]?loadCvp():null,(SNE[s]||SCL[s])?loadSir(ARR[s]):null,(PF[s]&3)?loadMhd():null,loadAtl(),Promise.race([walkFor(s),new Promise(r=>setTimeout(r,3500))])]);
+ const [D,C,SR,,AT,,]=await Promise.all([loadArr(ARR[s]),CN[s]?loadCvp():null,(SNE[s]||SCL[s])?loadSir(ARR[s]):null,(PF[s]&3)?loadMhd():null,loadAtl(),loadArc(),Promise.race([walkFor(s),new Promise(r=>setTimeout(r,3500))])]);
  if(cardFor!==s||ct!==CTOK)return;
  const A=D?D.a:{},P=D?D.p:{};
  // l'adresse recherchée passe en tête (titre de la fiche et du PDF)
  if(ADPREF&&ADPREF.s===s&&A&&A[s]){const i=A[s].findIndex(a=>nz(a)===nz(ADPREF.t));if(i>0)A[s]=[A[s][i],...A[s].filter((_,k)=>k!==i)];}
- const M=cardModel(s,{A,P,D,C,SR,AT}),ad=A&&A[s]||[];
+ const M=cardModel(s,{A,P,D,C,SR,AT,pg:o.pg||null}),ad=A&&A[s]||[];
  PCTX={s,A,P,D,C,SR,atl:AT,M,pg:o.pg||null};const PG=o.pg,many=PG&&PG.S.length>1;
  const pAd=PG?[...new Set([...ad,...PG.S.flatMap(t=>PG.A[t]||[])])]:[];
  let out=arianeHtml(s,{pg:PG})+(PG?'<div class="t">'+esc(pAd[0]||'Parcelle '+pTxt(PG.id))+'</div>'+(pAd.length>1?'<div class="k adl">'+esc(pAd.slice(1,6).join(' · '))+(pAd.length>6?' …':'')+'</div>':''):(ad.length?'<div class="t">'+esc(ad[0])+'</div>':'<div class="t">Pas d\'adresse rattachée</div><div class="k adl">Annexe, cour ou bâtiment sans numéro dans la Base Adresse Nationale</div>'))
-  +(PG?'<div class="sb">'+esc(pLab(PG))+' · '+PG.S.length+' bâtiment'+(PG.S.length>1?'s':'')+' · '+unitName(ARR[s])+'</div>'+parcelHtml(PG,-1)
-   :'<div class="sb">'+(AN[s]?'Construit en '+AN[s]:'Date de construction inconnue')+' · '+unitName(ARR[s])+(ad.length>1?' · '+ad.length+' adresses':'')+'</div>'+legendHtml(s))
+  +(PG?'<div class="sb">'+esc(pLab(PG))+' · '+PG.S.length+' bâtiment'+(PG.S.length>1?'s':'')+' · '+unitName(ARR[s])+'</div>'+datLigne(PG.S,D)+parcelHtml(PG,-1)
+   :'<div class="sb">'+anPhr(s)+' · '+unitName(ARR[s])+(ad.length>1?' · '+ad.length+' adresses':'')+'</div>'+datLigne([s],D)+legendHtml(s))
   +'<div class="pdfrow"><button id="fhb" type="button" class="pdfb fhb" title="Ouvre la fiche dans un nouvel onglet : plan, règles, registres, sources et simulation de rendement. Elle s\'imprime ou s\'enregistre en PDF ; la frise historique et les coupes s\'y calculent d\'un clic.">'+(PG?'Fiche de la parcelle':'Fiche de l\'immeuble')+'</button><button id="shb" type="button" class="shb" title="Copier un lien vers cette fiche">Partager</button><button id="cmpb" type="button" class="shb" title="Ajouter cet immeuble à la comparaison, ou l\'en retirer">'+cmpLab(s)+'</button> <span id="pdfm" class="k"></span></div>'+'<a class="ctaf" href="'+CTA_URL+'&utm_medium=fiche" target="_blank" rel="noopener"><b>'+CTA_TXT+' →</b><span>'+CTA_SUB+'</span></a>';
  if(many)out+='<div class="ffam pgmain">Bâtiment principal'+(ad[0]?' : '+esc(ad[0]):'')+' (le plus grand, n° 1)</div>';
  out+=M.map((x,i)=>(x.f&&x.f!==(M[i-1]||{}).f?'<div class="ffam">'+FAM[x.f]+'</div>':'')+'<details class="fsec" data-id="'+x.id+'"'+(SEC_OPEN.has(x.id)?' open':'')+'><summary><span class="chev"></span>'+esc(x.h)+(x.n?'<span class="gn">'+nf.format(x.n)+'</span>':'')+'</summary><div class="fbody">'+x.html+'</div></details>').join('');
@@ -343,3 +392,6 @@ async function showCardB(s,pin,o={}){const ct=++CTOK;
  cb.querySelectorAll('details.fsec').forEach(d=>d.addEventListener('toggle',()=>{d.open?SEC_OPEN.add(d.dataset.id):SEC_OPEN.delete(d.dataset.id);}));
  covBind(cb,s);facBind(cb,s);
 }
+/* liens « voir sur la carte » des autres réalisations d'un architecte : on se déplace dans la page au lieu de la recharger */
+cb.addEventListener('click',e=>{const a=e.target.closest('a[data-ll]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();
+ const [lo,la]=a.dataset.ll.split(',').map(Number);if(!isFinite(lo)||!isFinite(la))return;const [x,y]=llToW(lo,la);goTo({t:'',x:x*2,y:y*2,k:7});});

@@ -13,7 +13,8 @@ puis republie le tout chez Cloudflare, qui n'envoie que les fichiers modifiés."
 import concurrent.futures as cf, hashlib, json, os, sys, time, urllib.request
 
 URL = 'https://paris-graphie.pages.dev/'
-SKIP = {'manifest.json', 'manifest-md5.json', '.nojekyll', 'CNAME', '_headers'}
+# 404.html : réécrite à chaque publication ; Cloudflare peut la servir avec un code 404, ce qui ferait échouer la récupération
+SKIP = {'manifest.json', 'manifest-md5.json', '.nojekyll', 'CNAME', '_headers', '404.html'}
 
 def inventaire(d):
     L = []

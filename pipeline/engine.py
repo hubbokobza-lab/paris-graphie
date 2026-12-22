@@ -24,11 +24,12 @@ import numpy as np
 from core import log, NARR
 
 class Step:
-    def __init__(self, id, run, cadence='full', version=1, dates=(), critical=False, streams=None, arr=None, files=(), force=None, label=None, rebuild=False):
+    def __init__(self, id, run, cadence='full', version=1, dates=(), critical=False, streams=None, arr=None, files=(), force=None, label=None, rebuild=False, reprise=False):
         self.id, self.run, self.cadence, self.version = id, run, cadence, version
         self.dates, self.critical = list(dates), critical
         self.streams, self.arr, self.files = dict(streams or {}), dict(arr or {}), list(files)
         self.force, self.label, self.rebuild = force, label or id, rebuild
+        self.reprise = reprise      # une étape incomplète est refaite à la prochaine exécution, sans attendre sa cadence
 
 def warn(title, msg):
     print('::warning title=%s::%s' % (title, str(msg)[:300].replace('\n', ' ')), flush=True)
@@ -96,4 +97,5 @@ class Engine:
                 warn('%s non mis à jour' % s.label, e); self.restore(s); continue
             for e in (r if isinstance(r, list) else []): warn('%s incomplet' % s.label, e)
             self.restore_files(s)        # parties en échec d'une étape à plusieurs sources
+            if r and isinstance(r, list) and s.reprise: self.V[s.id] = s.version - 1; continue
             self.done(*s.dates); self.V[s.id] = s.version
