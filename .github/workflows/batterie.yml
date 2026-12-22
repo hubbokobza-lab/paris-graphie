@@ -1,0 +1,45 @@
+name: Batterie
+
+# Batterie de bout en bout (calques, fiche, PDF, plan, coupe, tutoriel, téléphone), en parallèle de tests.yml.
+# Elle dépend de services en ligne (IGN, Ville de Paris) : un échec s'affiche en rouge sur la demande de fusion
+# mais n'est pas une condition de mise en ligne. Relancer, puis lire le journal avant de conclure.
+on:
+  pull_request:
+    paths: ['static/**', 'pipeline/**', 'tests/batterie.py', 'requirements*.txt', '.github/scripts/navigateur.sh', '.github/workflows/batterie.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: batterie-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  batterie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - run: pip install -r requirements.txt -r requirements-controle.txt && bash .github/scripts/navigateur.sh
+
+      - name: Lecture des PDF produits (pdftotext)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+
+      - name: Données en ligne
+        run: python pipeline/site_publie.py recuperer ../site_actuel
+
+      - name: Outil de réduction du JavaScript (esbuild), pour tester la page telle qu'elle est publiée
+        run: npm install -g esbuild@0.24.2
+
+      - name: Page de la branche sur les données en ligne
+        run: python pipeline/run.py site --site ../site_actuel --out ../site_essai
+
+      - name: Batterie de bout en bout (calques, fiche, PDF, plan, coupe, téléphone)
+        run: python tests/batterie.py ../site_essai

@@ -2,6 +2,7 @@ name: Tests
 
 # Avant toute fusion dans main (qui republie le site) : la page de la branche est montée sur les données en ligne,
 # puis contrôlée dans un navigateur. Rien n'est publié ici.
+# La batterie de bout en bout tourne à part, en parallèle (batterie.yml) : elle ne retarde pas la mise en ligne.
 on:
   pull_request:
     paths: ['static/**', 'pipeline/**', 'gp/scripts/**', 'archicad/**', 'revit/**', 'api-worker/**', 'tests/**', 'requirements*.txt', '.github/workflows/tests.yml']
@@ -54,9 +55,6 @@ jobs:
       - name: Rattachement des prescriptions du PLU sur les destinations
         run: python tests/destinations.py
 
-      - name: Lecture des PDF produits (pdftotext)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
-
       - name: Données en ligne
         run: python pipeline/site_publie.py recuperer ../site_actuel
 
@@ -68,7 +66,3 @@ jobs:
 
       - name: Contrôle du site (le même qu'avant chaque publication)
         run: python pipeline/smoke.py ../site_essai
-
-      - name: Batterie de bout en bout (calques, fiche, PDF, plan, coupe, téléphone)
-        continue-on-error: true      # dépend de services en ligne (IGN, Ville de Paris) : un échec est signalé sans bloquer
-        run: python tests/batterie.py ../site_essai
