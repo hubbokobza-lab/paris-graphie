@@ -89,6 +89,7 @@ if not T.PARIS:
     STEPS = [s for s in STEPS if s.id not in SANS_GP]
     for s in STEPS:
         if s.id in GP: s.run = GP[s.id]
+        if s.id == 'relief': s.version = 2      # RGE ALTI de l'IGN au lieu des altitudes de l'Apur
         if s.id == 'urba': s.label = 'Autorisations d\'urbanisme (Sitadel)'
         if s.id == 'plu': s.label = 'Zonage PLU (GPU) et patrimoine (Apur)'
     STEPS += [Step('trot', lambda st, c: step_gp.trot(st), 'full', files=['ov_trot.json'], label='Trottoirs estimés (cadastre et BD TOPO)'),

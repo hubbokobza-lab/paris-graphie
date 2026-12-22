@@ -57,6 +57,9 @@ jobs:
       - name: Tests de l'import Blender, sans Blender ni réseau
         run: python tests/import_blender.py
 
+      - name: Relief des cartes du Grand Paris (sans réseau)
+        run: python tests/relief.py
+
       - name: Lecture des PDF produits (pdftotext)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
 
