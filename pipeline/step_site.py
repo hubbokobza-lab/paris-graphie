@@ -75,15 +75,22 @@ def write_page(out):
     open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(t)
     shutil.copy(os.path.join(STATIC, 'fiche.html'), out)   # fiche HTML d'un immeuble : remplie dans le navigateur par la carte, jamais indexée (elle montre des ventes DVF)
     shutil.copy(os.path.join(STATIC, 'mentions-legales.html'), out)
+    # sans ce fichier, Cloudflare Pages renvoie la carte avec un code 200 pour n'importe quelle adresse (piège à robots)
+    shutil.copy(os.path.join(STATIC, '404.html'), out)
     shutil.copy(os.path.join(STATIC, 'src', '22-anglais.js'), os.path.join(out, 'lang.js'))   # bouton EN / FR de la fiche et des mentions légales : le même script que celui de la carte   # hors ASSETS : la retoucher ne change pas la version des données
     open(os.path.join(out, '.nojekyll'), 'w').write('')      # carte du Grand Paris : publiée dans un sous-dossier du site, sans domaine ni plan du site propres
     open(os.path.join(out, 'CNAME'), 'w').write('paris-graphie.bouchaudarchitectes.com\n')   # domaine propre (alias CNAME dans la zone DNS de bouchaudarchitectes.com, gérée chez Wix)
     # référencement : robots.txt et plan du site (la carte, les mentions légales, les pages par arrondissement ; api/ sert la page d'accueil et n'y figure pas)
-    open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nAllow: /\nDisallow: /arr_\nDisallow: /fiche\nSitemap: %ssitemap.xml\n' % SITE_URL)
+    open(os.path.join(out, 'robots.txt'), 'w').write(ROBOTS + 'Sitemap: %ssitemap.xml\n' % SITE_URL)
     today = time.strftime('%Y-%m-%d')
     urls = [SITE_URL, SITE_URL + 'mentions-legales']
     urls += [SITE_URL + d + '/' for d in pages_arr(out)]
     open(os.path.join(out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join('<url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (u, today) for u in urls) + '</urlset>\n')
+
+# Googlebot n'explore pas les fichiers d'api/ (plusieurs milliers, déjà en noindex) ; les autres robots y ont accès, llms.txt les y envoie.
+# Un robot ne lit que le groupe qui le nomme : celui de Googlebot reprend donc toutes les règles communes.
+_REGLES = 'Allow: /\nDisallow: /arr_\nDisallow: /fiche\nDisallow: /__archicad/\n'
+ROBOTS = 'User-agent: *\n' + _REGLES + '\nUser-agent: Googlebot\n' + _REGLES + 'Disallow: /api/\nDisallow: /*/api/\n\n'
 
 def arr_nom(k): return '%d%s' % (k, 'er' if k == 1 else 'e')
 
@@ -281,7 +288,7 @@ def seo_carte(t, code):
     un(r"<p>Les immeubles de Paris, un par un : ", '<p>Les immeubles du Grand Paris, un par un : ')
     un(r'des immeubles de Paris\. Cherchez une adresse', 'des immeubles de la carte %s. Cherchez une adresse' % esc(CARTES_NOM[code]))
     # liens vers les pages par commune (pied du panneau et texte sans JavaScript)
-    lc = ' · '.join('<a href="%s/">%s</a>' % (c[2], esc(c[1])) for c in communes_carte(code))
+    lc = ' · '.join('<a href="/%s/%s/">%s</a>' % (code, c[2], esc(c[1])) for c in communes_carte(code))
     un(r'<details id="ftz">.*?</details>', '<details id="ftz"><summary>Pages par commune</summary><div>%s</div></details>' % lc if lc else '')
     un(r'<p>Paris par arrondissement : .*?</p>\n', '')
     # texte lisible sans JavaScript
@@ -289,7 +296,7 @@ def seo_carte(t, code):
           '<h1>Paris-graphie : immeubles %s</h1>'
           '<p>Un outil de Bouchaud Architectes, construit à partir de données ouvertes : pour chaque immeuble de la carte (%s), l\'âge du bâti, la hauteur, les usages, le DPE, le patrimoine protégé, le zonage du PLU, les servitudes d\'utilité publique, les autorisations d\'urbanisme (Sitadel) et les transactions DVF. Synthèses par commune et par IRIS de l\'Insee. Fiche PDF par immeuble, export de plans DXF et PDF, coupes et nuage LiDAR HD de l\'IGN.</p>'
           '<p>Par commune : %s.</p>'
-          '<p><a href="../">Paris</a> · <a href="../92/">Hauts-de-Seine</a> · <a href="../93/">Seine-Saint-Denis</a> · <a href="../94/">Val-de-Marne</a></p>'
+          '<p><a href="/">Paris</a> · <a href="/92/">Hauts-de-Seine</a> · <a href="/93/">Seine-Saint-Denis</a> · <a href="/94/">Val-de-Marne</a></p>'
           '<p>La carte nécessite JavaScript. <a href="https://www.bouchaudarchitectes.com/hors-piste/paris-graphie">Présentation</a> · <a href="llms.txt">Notice pour les IA</a></p>'
           '</div></noscript>') % (esc(de), esc(communes), lc)
     un(r'<noscript>.*?</noscript>', ns)

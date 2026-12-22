@@ -6,6 +6,34 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
+## 2026-12-22
+
+### Ajouté
+- **Import dans Blender.** Un add-on (dossier `blender/`, Blender 4.2 et plus) importe le contexte bâti autour d'une adresse de Paris ou du Grand Paris : bâtiments extrudés à la hauteur médiane, parcelles et terrain de l'IGN. Chaque bâtiment porte ses indicateurs, avec leur source. Tout est en mètres, dans un repère local dont l'origine Lambert 93 est gardée dans la scène.
+
+### Modifié
+- **Tutoriel proposé aux nouveaux arrivants.** À la première visite, « Prendre l'outil en main (2 minutes) » est le bouton principal de l'accueil. Une invitation s'affiche aussi sous la recherche, y compris quand on arrive par un lien direct vers une adresse ; elle disparaît dès que le tutoriel est ouvert ou l'invitation fermée. Le tutoriel reste accessible en pied de panneau.
+
+## 2026-12-21
+
+### Ajouté
+- **Fiche : datation Mérimée à côté de l'année de l'Apur.** Pour les édifices protégés ou labellisés, la date de construction que donne la notice du ministère de la Culture (années, siècles, campagnes secondaires) s'affiche sous le titre de la fiche et dans la section Bâtiment, avec le lien vers la notice, même quand celle-ci ne nomme pas d'architecte. L'année de l'Apur n'est pas remplacée. Un écart de plus de 25 ans entre les deux est signalé.
+
+### Corrigé
+- **Fiche : « autres réalisations dans Wikidata » disparues à Paris le 21 décembre au matin.** Wikidata avait coupé une réponse et l'étape avait publié une liste vide. Les demandes sont plus petites, et ce que Wikidata ne rend pas est désormais repris de la dernière version publiée, puis redemandé au passage suivant.
+
+### Modifié
+- **« Demandez-nous une étude » : lien direct vers la page réhabilitation du nouveau site de l'agence.** Le bouton passait encore par l'ancienne adresse, redirigée depuis la migration.
+- **Fiche : « vers 1900 » au lieu de « en 1900 ».** Jusqu'en 1930, les années rondes de l'Apur sont surtout des arrondis : la fiche écrit « vers ». Les données et l'API ne changent pas.
+
+## 2026-12-19
+
+### Modifié
+- **Calque « Projets Bouchaud » : lu sur le nouveau site de l'agence.** Depuis la migration de bouchaudarchitectes.com, la liste des projets vient de l'adresse `/api/projets.json` du site (titre, programme, livraison, adresse publique, image de couverture) ; les liens ouvrent les nouvelles fiches `/projets/…`. Les appartements de clients particuliers ne sont plus placés sur la carte, même au niveau de la rue. Si le site ne répond pas, le calque de la semaine précédente est conservé.
+
+### Ajouté
+- **Fiche : architectes et auteurs des édifices.** Section Patrimoine, rubrique « Architectes et auteurs » : les architectes que donne Wikidata (propriété P84, environ 900 édifices rattachés à Paris), et les auteurs des notices Mérimée (monuments historiques) et du label Architecture contemporaine remarquable, avec leur rôle tel que la notice l'écrit (environ 820 notices à Paris). Pour chaque architecte, ses autres réalisations selon la même source ; celles qui sont sur la carte s'ouvrent d'un clic. Les sources ne sont pas fusionnées entre elles. Les éléments Wikidata démolis ou mal localisés ne sont pas rattachés. Rien n'est affiché quand aucune source ne nomme l'architecte. Fichier `archi.json`, mis à jour tous les 30 jours.
+
 ## 2026-12-16
 
 ### Modifié

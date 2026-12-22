@@ -1,4 +1,5 @@
-"""Projets de Bouchaud Architectes à Paris, lus chaque semaine sur bouchaudarchitectes.com (CMS Wix, pages portfolio-general)."""
+"""Projets de Bouchaud Architectes, lus chaque semaine sur l'API du site (bouchaudarchitectes.com/api/projets.json).
+Les appartements ne sont pas localisés. Les anciennes fonctions (pages portfolio-general du site Wix) restent pour mémoire."""
 import html as H, json, re, time, urllib.parse, urllib.request
 from core import *
 from shapely.geometry import Point
@@ -117,26 +118,63 @@ def place(it, t):
     r = geocode('%s %s' % (voie, CTX['suf']), 'street', cp) or geocode('%s %s' % (voie, CTX['suf']), 'street')
     return (r[0], r[1], r[2].get('street') or r[2].get('name')) if r else None
 
+API = SITE + '/api/projets.json'   # liste publiée par le site de l'agence depuis la migration (décembre 2026)
+
+def projets_api():
+    """Projets lus sur l'API JSON du site. Les appartements (clients particuliers) n'y ont ni rue ni coordonnées."""
+    d = json.loads(get(API))
+    return d.get('projets') or []
+
+def locate_api(p):
+    """Adresse publique géocodée (BAN), sinon coordonnées du CMS, sinon centre de la commune hors Paris."""
+    commune = (p.get('commune') or '').strip(); cp = p.get('cp')
+    CTX['paris'] = commune.lower() == 'paris' or 'Paris intra-muros' in (p.get('etiquettes') or []) or str(cp or '').startswith('75')
+    CTX['suf'] = 'Paris' if CTX['paris'] else (commune or p.get('ville') or '')
+    adr = p.get('adresse')
+    if adr:
+        rue = adr.split(',')[0]
+        if rue.lower().startswith('tour '):
+            rue = ','.join(adr.split(',')[1:2]).strip() or rue
+        r = geocode('%s %s' % (rue, CTX['suf']), 'housenumber', cp) or geocode('%s %s' % (rue, CTX['suf']), 'housenumber')
+        if r: return r[0], r[1], r[2].get('label')
+    loc = p.get('localisation') or {}
+    if loc.get('lat'): return loc['lng'], loc['lat'], 'adresse du site'
+    if CTX['paris'] or not CTX['suf']: return None
+    if CTX['suf'].lower() in LIEUX: return LIEUX[CTX['suf'].lower()] + (CTX['suf'],)
+    m = geocode(CTX['suf'], 'municipality')
+    return (m[0], m[1], m[2].get('city')) if m else None
+
+def vignette(u):
+    """Image de couverture en 200 × 300 (format attendu par le survol de la carte)."""
+    if not u: return None
+    k = re.search(r'/media/([0-9a-z_]+~mv2(?:_[0-9a-z_]+)?\.(?:jpe?g|png|webp|gif))', u, re.I)
+    if not k: return u
+    mid = k.group(1)
+    return 'https://static.wixstatic.com/media/%s/v1/fill/w_200,h_300,al_c,q_80,enc_auto/%s' % (mid, mid)
+
 def run(st):
-    P = pages(); out = []; nok = []; hors = []
+    try: P = projets_api()
+    except Exception as e:
+        # API indisponible : on garde le calque publié la semaine précédente plutôt que de faire échouer la mise à jour
+        log('  Bouchaud Architectes : API %s indisponible (%s) : calque précédent conservé' % (API, str(e)[:80])); return
+    out = []; nok = []; hors = []; prives = 0
     an = int(time.strftime('%Y'))
-    for u in P:
-        try: page = get(u); it = item(page, u)
-        except Exception as e: nok.append(u + ' : ' + str(e)[:60]); continue
-        if not it: nok.append(u + ' : fiche introuvable'); continue
-        tags = it.get('arraystring') or []
-        title = (it.get('title') or '').strip()
+    for p in P:
+        title = (p.get('titre') or '').strip()
         if title.lower().startswith('étude'): continue
-        g = locate(it)
+        if p.get('prive'): prives += 1; continue      # appartements : jamais localisés (choix de l'agence)
+        g = locate_api(p)
         if not g:
-            if CTX['paris'] or re.search(r'\b(7[578]|9[1-5])\d{3}\b|hauts-de-seine|seine-saint-denis|val-de-marne|essonne|yvelines|val-d.oise|seine-et-marne', CTX['suf'], re.I): nok.append(title + ' : non localisé')
-            else: hors.append('%s (%s)' % (title, CTX['suf'] or '?'))
-            continue
-        liv = str(it.get('livraison') or '').strip()
+            (nok if CTX['paris'] else hors).append('%s (%s)' % (title, CTX['suf'] or '?')); continue
+        if not (1.44 < g[0] < 3.56 and 48.12 < g[1] < 49.24): hors.append('%s (%s)' % (title, CTX['suf'] or '?')); continue
+        liv = str(p.get('livraison') or '').strip()
         enc = liv.isdigit() and int(liv) > an - 1
-        prog = re.sub(r'\s+', ' ', str(it.get('programme1') or '')).strip()
+        prog = p.get('programme') or ''
         lab = '%s%s' % (prog, (' (livraison %s)' % liv) if liv else '')
-        out.append((proj(Point(g[0], g[1])), {'c': 2 if enc else (0 if liv.isdigit() and int(liv) < an - 3 else 1), 'l': lab or title, 'u': u, 't': title, 'im': cover(page, it), 'par': CTX['paris'], 'po': ', '.join(x.strip() for x in str(it.get('archiAiPaysageMoex') or '').split('\n') if x.strip())}))
+        out.append((proj(Point(g[0], g[1])), {'c': 2 if enc else (0 if liv.isdigit() and int(liv) < an - 3 else 1), 'l': lab or title, 'u': p.get('url'), 't': title, 'im': vignette(p.get('image')), 'par': CTX['paris'], 'po': ', '.join(x.strip() for x in (p.get('poles') or []) if x.strip())}))
+    if len(out) < (10 if T.PARIS else 0):
+        log('  Bouchaud Architectes : seulement %d projets localisés via l\'API : calque précédent conservé' % len(out)); return
+    log('  Bouchaud Architectes : %d appartements non localisés (clients particuliers)' % prives)
     bad = []
     for _, p in out:                       # vérifie que chaque vignette s'affiche
         if not p['im']: continue
@@ -145,7 +183,6 @@ def run(st):
         except Exception: bad.append(p['t']); p['im'] = None
     if bad: log('  Bouchaud Architectes : vignettes inaccessibles : ' + '; '.join(bad))
     log('  Bouchaud Architectes : %d projets en Île-de-France dont %d à Paris (%d avec image) ; hors Île-de-France ou commune inconnue : %s ; non localisés : %s' % (len(out), sum(1 for _, p in out if p['par']), sum(1 for _, p in out if p['im']), '; '.join(hors) or 'aucun', '; '.join(nok) or 'aucun'))
-    if len(out) < (10 if T.PARIS else 0): raise RuntimeError('trop peu de projets Bouchaud localisés')
     if not T.PARIS:                            # carte du Grand Paris : ses projets seulement (Paris a sa propre carte)
         Z = proj(T.zone_ll(0.002)); out = [f for f in out if Z.contains(f[0])]
         log('  Bouchaud Architectes : %d projets sur la carte %s' % (len(out), T.NOM))
