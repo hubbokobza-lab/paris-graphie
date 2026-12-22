@@ -1,0 +1,16 @@
+schema_version = "1.0.0"
+id = "paris_graphie"
+version = "0.1.0"
+name = "Paris-graphie"
+tagline = "Contexte bâti autour d'une adresse de Paris et du Grand Paris"
+maintainer = "Bouchaud Architectes <h.bokobza@bouchaudarchitectes.com>"
+type = "add-on"
+website = "https://paris-graphie.bouchaudarchitectes.com/"
+tags = ["Import-Export", "Scene"]
+blender_version_min = "4.2.0"
+license = ["SPDX:LicenseRef-Bouchaud-Architectes"]        # tous droits réservés, voir LICENCE.md à la racine du dépôt
+copyright = ["2026 Bouchaud Architectes"]
+
+[permissions]
+network = "Lire les données de Paris-graphie et de l'IGN"
+files = "Garder une copie locale des données téléchargées"
