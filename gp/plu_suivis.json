@@ -7,7 +7,7 @@
  {"partition": "DU_200057974", "document": "200057974_PLUi_20251202", "id_gpu": "da0d24dad863b8b32a2323bc49cd389e", "territoire": "Grand Paris Seine Ouest", "regles": "gp/regles/regles_gpso_zones.json"},
  {"partition": "DU_200057990", "document": "200057990_PLUi_20260217", "id_gpu": "35b89739df91562887f9e4623801ace5", "territoire": "Boucle Nord de Seine"},
  {"partition": "DU_200058006", "document": "200058006_PLUi_20261023", "id_gpu": "48bb652f5b5cb705e290937219555b4e", "territoire": "Grand Paris Sud Est Avenir"},
- {"partition": "DU_200058014", "document": "200058014_PLUi_20251216", "id_gpu": "2e018aad7e25effb980f4d34d2d7829c", "territoire": "Grand-Orly Seine Bièvre"},
+ {"partition": "DU_200058014", "document": "200058014_PLUi_20261124", "id_gpu": "c3ec6d364b3389840f43ec5a95f6f6af", "territoire": "Grand-Orly Seine Bièvre"},
  {"partition": "DU_200058097", "document": "200058097_PLUi_20250707", "id_gpu": "5614d44e272a25b8a30391b37cf71798", "territoire": "Paris Terres d'Envol"},
  {"partition": "DU_200058790", "document": "200058790_PLUi_20260930", "id_gpu": "1e91a9ffdb4cf43667905010b77437ab", "territoire": "Grand Paris Grand Est"},
  {"partition": "DU_92026", "document": "92026_PLU_20241211", "id_gpu": "ce5554c2aa8e2f4e996843c44b317bda", "territoire": "Courbevoie"},
