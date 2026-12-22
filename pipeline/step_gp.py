@@ -7,7 +7,7 @@ Les sources brutes viennent de Grand-Paris/sources/ (voir territoire.py).
   plu     zonage des PLU et PLUi en vigueur (Géoportail de l'urbanisme) et patrimoine protégé (Apur)
   usage   typologie du bâti (Apur)
 """
-import glob, gzip, struct
+import glob, gzip, re, struct
 import numpy as np, pandas as pd, shapely
 from shapely.geometry import shape, Point, box
 from core import *
@@ -563,6 +563,18 @@ def trot(st):
     st.put_file('ov_trot.json', {'k': 'poly', 'f': trot_objets()})
 
 
+GPU_PAR_ID = re.compile(r'(https://www\.geoportail-urbanisme\.gouv\.fr/api/document)/[0-9a-f]{32}/files/((\d+)_[^/?#]+\.pdf)$')
+
+
+def url_reglement(u):
+    """Adresse stable du règlement sur le Géoportail de l'urbanisme. L'identifiant de « /api/document/<id>/files/<fichier> »
+    change à chaque republication du document, même sous le même nom, et l'ancienne adresse finit en 404 (GPSO, 12/2026).
+    « /download-by-partition/DU_<siren ou insee>/file/<fichier> » sert le fichier du document en vigueur de ce territoire :
+    elle reste valable tant que le document garde son nom (un nouveau nom est signalé par la veille des PLU)."""
+    m = GPU_PAR_ID.match(u or '')
+    return '%s/download-by-partition/DU_%s/file/%s' % (m.group(1), m.group(3), m.group(2)) if m else u
+
+
 def regh_fichier():
     """ov_regh.json : règles de hauteur des PLU et PLUi transcrites (PLU-Grand-Paris/<document>/regles_hauteur/regles_*_zones.json),
     pour les gabarits de l'outil Coupe. Une règle qui porte « nt » (réserve sur sa valeur) n'est pas tracée : la coupe en donne le texte et le lien. « r » : les règles ; « f » : [indice de règle, '', contours] par secteur du zonage, les
@@ -575,7 +587,7 @@ def regh_fichier():
     L.update({os.path.basename(f): f for f in glob.glob(os.path.join(os.path.dirname(T.SRC), '..', 'PLU-Grand-Paris', '*', 'regles_hauteur', 'regles_*_zones.json'))})
     for f in sorted(L.values()):
         J = json.load(open(f)); n0 = len(R); n = 0; per = []
-        u = {'u': J['url']} if J.get('url') else {}      # règlement écrit sur le Géoportail de l'urbanisme : la coupe y renvoie, à la page de la règle
+        u = {'u': url_reglement(J['url'])} if J.get('url') else {}      # règlement écrit sur le Géoportail de l'urbanisme : la coupe y renvoie, à la page de la règle
         for r in J['regles']: R.append(dict(r, d=J['nom'], **u))
         for q in J.get('perimetres', []):
             g = shape(q['g'])
