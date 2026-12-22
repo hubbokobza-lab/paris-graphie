@@ -416,3 +416,9 @@ footer #ftb button[hidden]{display:none}
 .lng:hover,.lng:focus-visible{border-color:var(--ink2)}
 #acc .accb{position:relative}
 #acc .accb>.lng{position:absolute;right:0;top:0;margin:0;color:#f4f7f9;border-color:rgba(255,255,255,.45)}
+/* tutoriel proposé aux nouveaux arrivants : bouton principal de l'accueil, puis invitation sous la recherche */
+#acc.neuf .accl{align-items:center}
+#acc.neuf #acct{order:-1;box-sizing:border-box;padding:13px 20px;border:0;border-radius:6px;background:var(--hl);color:#0f1a24;font-size:16px;font-weight:600}#acc.neuf #acct:hover{background:#ffdf9f;color:#0f1a24}#acc.neuf #acct:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#tuinv{display:flex;align-items:stretch;margin-top:10px;border-radius:4px;background:var(--hl);color:#0f1a24;font-size:var(--fs-s)}#tuinv[hidden]{display:none}
+#tuinv button{all:unset;box-sizing:border-box;cursor:pointer}#tuinv #tuinvo{flex:1;padding:9px 0 9px 11px;line-height:1.35}#tuinvo span{text-decoration:underline;text-underline-offset:2px}#tuinv #tuinvx{flex:none;width:38px;text-align:center;font-size:17px}
+#tuinv button:hover{background:rgba(15,26,36,.08)}#tuinv button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}

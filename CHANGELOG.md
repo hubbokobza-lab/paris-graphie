@@ -6,6 +6,11 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
+## 2026-12-22
+
+### Modifié
+- **Tutoriel proposé aux nouveaux arrivants.** À la première visite, « Prendre l'outil en main (2 minutes) » est le bouton principal de l'accueil. Une invitation s'affiche aussi sous la recherche, y compris quand on arrive par un lien direct vers une adresse ; elle disparaît dès que le tutoriel est ouvert ou l'invitation fermée. Le tutoriel reste accessible en pied de panneau.
+
 ## 2026-12-21
 
 ### Ajouté
