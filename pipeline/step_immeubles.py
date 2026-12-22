@@ -12,7 +12,7 @@ import json, os, re, sys, glob, time, html, unicodedata
 from collections import defaultdict
 
 SITE_URL = 'https://paris-graphie.bouchaudarchitectes.com/'
-CTA = 'https://www.bouchaudarchitectes.com/welcome/architecte-rehabilitation-paris?utm_source=paris-graphie&utm_medium=page-immeuble'
+CTA = 'https://www.bouchaudarchitectes.com/expertises/architecte-rehabilitation-paris?utm_source=paris-graphie&utm_medium=page-immeuble'
 MIX_ETAB = {'6 à 15', '16 à 40', '41 à 100', 'Plus de 100 (domiciliations probables)'}
 # champs affichés (libellé de l'API -> libellé de la page) ; tout le reste est écarté
 SHOW = [('Année de construction', 'Construction'), ('Typologie du bâti (Apur)', 'Typologie'), ('Usage principal (BDNB)', 'Usage principal'),

@@ -20,6 +20,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 - **Fiche : « autres réalisations dans Wikidata » disparues à Paris le 21 décembre au matin.** Wikidata avait coupé une réponse et l'étape avait publié une liste vide. Les demandes sont plus petites, et ce que Wikidata ne rend pas est désormais repris de la dernière version publiée, puis redemandé au passage suivant.
 
 ### Modifié
+- **« Demandez-nous une étude » : lien direct vers la page réhabilitation du nouveau site de l'agence.** Le bouton passait encore par l'ancienne adresse, redirigée depuis la migration.
 - **Fiche : « vers 1900 » au lieu de « en 1900 ».** Jusqu'en 1930, les années rondes de l'Apur sont surtout des arrondis : la fiche écrit « vers ». Les données et l'API ne changent pas.
 
 ## 2026-12-19
