@@ -4,7 +4,7 @@
  {"partition": "DU_200057875", "document": "200057875_PLUi_20260223", "id_gpu": "0e161f20de055afa3646fd6ae246118a", "territoire": "Est Ensemble"},
  {"partition": "DU_200057941", "document": "200057941_PLUi_20261015", "id_gpu": "1989b25c9689a63beb7b9b0f06a78b9b", "territoire": "Paris-Est-Marne et Bois"},
  {"partition": "DU_200057966", "document": "200057966_PLUi_20261030", "id_gpu": "38bec705dd5c2154f95fd062a340323f", "territoire": "Vallée Sud Grand Paris", "regles": "gp/regles/regles_vsgp_zones.json"},
- {"partition": "DU_200057974", "document": "200057974_PLUi_20251202", "id_gpu": "da0d24dad863b8b32a2323bc49cd389e", "territoire": "Grand Paris Seine Ouest", "regles": "gp/regles/regles_gpso_zones.json"},
+ {"partition": "DU_200057974", "document": "200057974_PLUi_20261021", "id_gpu": "1620ce49f454efdc5c4c63ae22c68314", "territoire": "Grand Paris Seine Ouest", "regles": "gp/regles/regles_gpso_zones.json"},
  {"partition": "DU_200057990", "document": "200057990_PLUi_20260217", "id_gpu": "35b89739df91562887f9e4623801ace5", "territoire": "Boucle Nord de Seine"},
  {"partition": "DU_200058006", "document": "200058006_PLUi_20261023", "id_gpu": "48bb652f5b5cb705e290937219555b4e", "territoire": "Grand Paris Sud Est Avenir"},
  {"partition": "DU_200058014", "document": "200058014_PLUi_20251216", "id_gpu": "2e018aad7e25effb980f4d34d2d7829c", "territoire": "Grand-Orly Seine Bièvre"},
