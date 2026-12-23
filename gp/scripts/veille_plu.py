@@ -20,20 +20,22 @@ from pathlib import Path
 API = 'https://www.geoportail-urbanisme.gouv.fr/api/document'
 SUIVIS = Path(__file__).resolve().parents[1] / 'plu_suivis.json'
 ETIQUETTE = 'plu'
+PANNES_MAX = 3      # territoires de suite sans réponse : le Géoportail est en panne, on arrête là
 
 
 def en_vigueur(partition):
     """Documents en production pour ce territoire (en principe un seul)."""
     err = None
-    for essai in range(4):
+    for essai in range(3):
         try:
             rq = urllib.request.Request(f'{API}?partition={partition}', headers={'User-Agent': 'veille-plu'})
-            with urllib.request.urlopen(rq, timeout=60) as r:
+            with urllib.request.urlopen(rq, timeout=25) as r:
                 docs = json.load(r)
             return [d for d in docs if d.get('status') == 'document.production']
         except Exception as e:  # réseau, réponse illisible : on réessaie
             err = e
-            time.sleep(10 * (essai + 1))
+            if essai < 2:
+                time.sleep(5 * (essai + 1))
     raise RuntimeError(f'{partition} : le Géoportail de l\'urbanisme ne répond pas ({err})')
 
 
@@ -92,7 +94,8 @@ def main():
         sys.exit(f'essai : {essai} n\'est pas dans la liste')
     if tickets:
         gh('label', 'create', ETIQUETTE, '--force', '--color', 'B60205', '--description', 'Un document d\'urbanisme suivi a changé')
-    changes, pannes = 0, []
+    changes, pannes, suite, controles = 0, [], 0, 0
+    arret = False
     for s in suivis:
         if essai and s['partition'] != essai:
             continue
@@ -100,18 +103,30 @@ def main():
             prod = en_vigueur(s['partition'])
         except RuntimeError as e:
             pannes.append(str(e))
+            print(f'{s["partition"]:14} {s["territoire"]:28} sans réponse', flush=True)
+            suite += 1
+            if suite >= PANNES_MAX:
+                arret = True
+                break
             continue
+        suite = 0
+        controles += 1
         c = comparer(s, prod, essai=bool(essai))
-        print(f'{s["partition"]:14} {s["territoire"]:28} {"CHANGÉ" if c else "inchangé"}')
+        print(f'{s["partition"]:14} {s["territoire"]:28} {"CHANGÉ" if c else "inchangé"}', flush=True)
         if c:
             changes += 1
             if tickets:
                 ouvrir_ticket(c[0], c[1], s['partition'])
             else:
                 print(c[1])
-    print(f'{len(suivis)} documents suivis, {changes} changement(s), {len(pannes)} sans réponse')
+    total = 1 if essai else len(suivis)
+    print(f'{total} documents suivis, {controles} contrôlés, {changes} changement(s), {len(pannes)} sans réponse', flush=True)
     if pannes:  # l'échec de la tâche prévient aussi par courriel
-        sys.exit('\n'.join(pannes))
+        cause = 'Géoportail de l\'urbanisme en panne, contrôle arrêté' if arret else 'Géoportail de l\'urbanisme : réponses manquantes'
+        if os.environ.get('GITHUB_ACTIONS'):
+            print(f'::error title=Veille des PLU incomplète::{cause}. {total - controles} document(s) sur {total} non contrôlés aujourd\'hui ; '
+                  'relancer la tâche plus tard.', flush=True)
+        sys.exit('\n'.join([cause] + pannes))
 
 
 if __name__ == '__main__':
