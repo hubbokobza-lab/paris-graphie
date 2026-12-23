@@ -210,7 +210,7 @@ Hors de Paris, certaines couches propres à la Ville de Paris n'existent pas (PL
 
 - Export pour QGIS et autres logiciels de cartographie (GeoPackage, contours et attributs de chaque bâtiment) et export CSV, une version par semaine :
   https://github.com/hubbokobza-lab/paris-graphie/releases/latest (paris-graphie-75.gpkg.zip, -92, -93, -94).
-- Extensions pour ArchiCAD et Revit (volumes, terrain et cadastre autour d'une adresse) : dossiers archicad/ et revit/ du dépôt de code.
+- Extensions pour ArchiCAD, Revit et Blender (volumes, terrain et cadastre autour d'une adresse) : dossiers archicad/, revit/ et blender/ du dépôt de code.
 - Serveur MCP inscrit au registre officiel sous le nom io.github.hubbokobza-lab/paris-graphie.
 
 ## Pages par territoire

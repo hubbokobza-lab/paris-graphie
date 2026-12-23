@@ -86,13 +86,19 @@ with sync_playwright() as p:
  ok("L'ouvrage" in t or "L’ouvrage" in t,'fiche HTML : intertitres');ok(fp.evaluate("document.querySelector('meta[name=robots]').content").startswith('noindex'),'fiche HTML : non indexée')
  ok(fp.evaluate("!!document.querySelector('#lourdb')&&!document.querySelector('.coupe svg')"),'fiche HTML : ouverte sans la frise ni les coupes')
  fp.click('#lourdb');fp.wait_for_selector('.coupe svg',timeout=300000);ok(fp.evaluate("document.querySelectorAll('.frise img').length")>0,'fiche HTML : frise et coupes calculées à la demande')
- fp.fill('#f-pm2','10000');fp.fill('#f-loy','25');fp.dispatch_event('#f-loy','change');ok(fp.evaluate("document.querySelectorAll('#res div').length")==4,'fiche HTML : simulation de rendement')
+ # les sections de la fiche sont repliables, et la plupart repliées à l'ouverture : on déplie celle du champ avant d'y écrire
+ def deplie(sel):
+  fp.evaluate("s=>{const S=document.querySelector(s).closest('section.pg');if(S&&S.classList.contains('ferme'))S.querySelector('.plb').click();}",sel)
+ def saisit(sel,v):
+  deplie(sel);fp.fill(sel,v);fp.dispatch_event(sel,'change')
+ ok(fp.evaluate("document.querySelector('.pg[data-s=rend]').classList.contains('ferme')&&!document.querySelector('.pg[data-s=imm]').classList.contains('ferme')"),'fiche HTML : rendement replié à l\'ouverture, immeuble déplié')
+ saisit('#f-pm2','10000');saisit('#f-loy','25');ok(fp.evaluate("document.querySelectorAll('#res div').length")==4,'fiche HTML : simulation de rendement')
  ok(fp.evaluate("(()=>{const r=[...document.querySelectorAll('#obl tbody tr:not(.og)')];return r.length>0&&r.every(x=>x.querySelector('a[href^=\"https://\"]'));})()"),'fiche HTML : obligations et taxes, une source par ligne')
- fp.fill('#f-usage','Tertiaire');fp.dispatch_event('#f-usage','change');fp.fill('#f-surf','2000');fp.dispatch_event('#f-surf','change')
+ deplie('#pg_et');fp.select_option('#pg_et','bur');saisit('#f-surf','2000')
  ok(fp.evaluate("!document.querySelector('#ener').hidden&&!document.querySelector('.ch[data-id=tsb]').hidden"),'fiche HTML : taxe sur les bureaux et énergie affichées pour un immeuble tertiaire')
- fp.fill('#f-eref','400000');fp.dispatch_event('#f-eref','change');fp.fill('#f-eel','300000');fp.dispatch_event('#f-eel','change');ok(fp.evaluate("document.querySelectorAll('#etab tbody tr').length")==3,'fiche HTML : trajectoire énergie 2030, 2040, 2050')
- fp.evaluate("(()=>{const c=document.querySelector('#secl input[data-sec=dos]');c.checked=false;c.dispatchEvent(new Event('change',{bubbles:true}));})()");ok(fp.evaluate("[...document.querySelectorAll('.pg[data-s=dos]')].every(x=>getComputedStyle(x).display==='none')"),'fiche HTML : une section décochée disparaît')
- fp.evaluate("localStorage.removeItem('pg-fiche-sections')")
+ saisit('#f-eref','400000');saisit('#f-eel','300000');ok(fp.evaluate("document.querySelectorAll('#etab tbody tr').length")==3,'fiche HTML : trajectoire énergie 2030, 2040, 2050')
+ fp.click('.pg[data-s=rend] .plb');ok(fp.evaluate("document.querySelector('.pg[data-s=rend]').classList.contains('ferme')") and not fp.is_visible('#f-pm2'),'fiche HTML : une section repliée cache son contenu')
+ fp.evaluate("localStorage.removeItem('pg-fiche-plie')")
  fp.close()
  pg.click('#cx') if pg.is_visible('#cx') else None
  # plan : DXF puis PDF

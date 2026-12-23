@@ -2,12 +2,12 @@
 Les sources brutes viennent de Grand-Paris/sources/ (voir territoire.py).
 
   base    emprise bâtie Apur petite couronne (et, à Argenteuil et en Essonne, le bâti cadastral que l'Apur n'a pas)
-  relief  altitude du sol par bâtiment (al_med_mnt Apur) et grille mnt.json interpolée
+  relief  altitude du sol par bâtiment et grille mnt.json (RGE ALTI de l'IGN, gp/relief/)
   urba    permis de construire, d'aménager et de démolir (Sitadel, SDES) : le registre détaillé de la Ville de Paris n'existe pas ailleurs
   plu     zonage des PLU et PLUi en vigueur (Géoportail de l'urbanisme) et patrimoine protégé (Apur)
   usage   typologie du bâti (Apur)
 """
-import glob, gzip, struct
+import glob, gzip, re, struct
 import numpy as np, pandas as pd, shapely
 from shapely.geometry import shape, Point, box
 from core import *
@@ -133,8 +133,6 @@ def base(st):
     st.put('igh', (v('b_igh', lambda x: x or '') == 'O').astype(np.uint8)); st.zero('ter', 'B'); st.zero('sol', 'B')
     st.put('arr', np.array(ar, np.uint8))
     st.arr = {a: {} for a in range(NARR)}
-    # altitude médiane du sol (Apur), pour l'étape relief
-    st._alt = v('al_med_mnt').astype(float)
     st._sp = np.clip(np.round(v('m2_planchers').astype(float)), 0, 4e9)
     log('base Grand Paris (%s) : %d bâtiments, dont %d du cadastre (communes hors Apur), %d datés'
         % (T.NOM, N, sum(1 for a in keep if a.get('source_bati') == 'cadastre'), int((an > 0).sum())))
@@ -142,30 +140,20 @@ def base(st):
 
 # ---------------------------------------------------------------- relief
 def relief(st):
-    """zg (dm NGF) par bâtiment depuis l'altitude médiane au sol de l'Apur ; mnt.json : grille de 10 m interpolée
-    (plus proches voisins pondérés) à partir de ces mêmes points. Les bâtiments sans altitude Apur reçoivent la valeur de la grille."""
-    from scipy.spatial import cKDTree
-    g = st.geo(); rp = g.rp; px = shapely.get_x(rp); py = shapely.get_y(rp)
-    alt = getattr(st, '_alt', None)
-    if alt is None or len(alt) != st.N: raise RuntimeError('altitudes Apur absentes (étape base non exécutée)')
-    ok = alt > 0
-    P = np.c_[px[ok], py[ok]]; Z = alt[ok]; tr = cKDTree(P)
-    x0, y0, x1, y1 = shapely.total_bounds(g.polys); r = 10.0
-    x0 -= 200; y0 -= 200; nx = int((x1 + 200 - x0) / r) + 1; ny = int((y1 + 200 - y0) / r) + 1
-    gx, gy = np.meshgrid(x0 + np.arange(nx) * r, y0 + np.arange(ny) * r)
-    Gp = np.c_[gx.ravel(), gy.ravel()]
-    q = np.zeros(len(Gp))
-    for i in range(0, len(Gp), 500_000):
-        d, j = tr.query(Gp[i:i + 500_000], k=8); w = 1 / np.maximum(d, 1) ** 2
-        q[i:i + 500_000] = (Z[j] * w).sum(1) / w.sum(1)
-    q = np.clip(np.round(q * 10), 0, 65535).astype('<u2').reshape(ny, nx)
-    h = json.dumps({'x0': float(x0), 'y0': float(y0), 'r': r, 'nx': nx, 'ny': ny}).encode()
-    st.files['mnt.json'] = gzip.compress(struct.pack('<I', len(h)) + h + q.tobytes(), 9)
-    zg = np.where(ok, np.round(alt * 10), 0)
-    ix = np.clip(((px - x0) / r).astype(int), 0, nx - 1); iy = np.clip(((py - y0) / r).astype(int), 0, ny - 1)
-    zg[~ok] = q[iy[~ok], ix[~ok]]
-    st.put('zg', zg.astype(np.uint16))
-    log('relief : %d bâtiments avec altitude Apur, grille %d x %d au pas de %d m' % (ok.sum(), nx, ny, r))
+    """mnt.json : grille de 10 m du RGE ALTI de l'IGN, figée dans gp/relief/ (gp/scripts/relief.py) ; zg (dm NGF) : sol lu dans
+    cette grille au point intérieur de chaque bâtiment. Jusqu'en décembre 2026, zg venait de l'altitude médiane au sol de l'Apur
+    (al_med_mnt), fausse de plus de 10 m pour environ 3 % des bâtiments hors de Paris, et la grille en était interpolée."""
+    b = open(os.path.join(T.ROOT, 'gp', 'relief', 'mnt_%s.json' % T.CODE), 'rb').read()
+    raw = gzip.decompress(b); hl = struct.unpack('<I', raw[:4])[0]; h = json.loads(raw[4:4 + hl]); nx, ny = h['nx'], h['ny']
+    q = np.frombuffer(raw[4 + hl:], '<u2').reshape(ny, nx).astype(float)
+    rp = st.geo().rp; fx = (shapely.get_x(rp) - h['x0']) / h['r']; fy = (shapely.get_y(rp) - h['y0']) / h['r']
+    hors = (fx < 0) | (fy < 0) | (fx > nx - 1) | (fy > ny - 1)
+    if hors.any(): raise RuntimeError('%d bâtiments hors de la grille du relief : relancer gp/scripts/relief.py' % hors.sum())
+    i = np.minimum(fx.astype(int), nx - 2); j = np.minimum(fy.astype(int), ny - 2); u, v = fx - i, fy - j
+    zg = (q[j, i] * (1 - u) + q[j, i + 1] * u) * (1 - v) + (q[j + 1, i] * (1 - u) + q[j + 1, i + 1] * u) * v
+    st.files['mnt.json'] = b
+    st.put('zg', np.round(zg).astype(np.uint16))
+    log('relief : %d bâtiments, grille %d x %d au pas de %d m' % (st.N, nx, ny, h['r']))
 
 
 def parcelles_points():
@@ -575,6 +563,18 @@ def trot(st):
     st.put_file('ov_trot.json', {'k': 'poly', 'f': trot_objets()})
 
 
+GPU_PAR_ID = re.compile(r'(https://www\.geoportail-urbanisme\.gouv\.fr/api/document)/[0-9a-f]{32}/files/((\d+)_[^/?#]+\.pdf)$')
+
+
+def url_reglement(u):
+    """Adresse stable du règlement sur le Géoportail de l'urbanisme. L'identifiant de « /api/document/<id>/files/<fichier> »
+    change à chaque republication du document, même sous le même nom, et l'ancienne adresse finit en 404 (GPSO, 12/2026).
+    « /download-by-partition/DU_<siren ou insee>/file/<fichier> » sert le fichier du document en vigueur de ce territoire :
+    elle reste valable tant que le document garde son nom (un nouveau nom est signalé par la veille des PLU)."""
+    m = GPU_PAR_ID.match(u or '')
+    return '%s/download-by-partition/DU_%s/file/%s' % (m.group(1), m.group(3), m.group(2)) if m else u
+
+
 def regh_fichier():
     """ov_regh.json : règles de hauteur des PLU et PLUi transcrites (PLU-Grand-Paris/<document>/regles_hauteur/regles_*_zones.json),
     pour les gabarits de l'outil Coupe. Une règle qui porte « nt » (réserve sur sa valeur) n'est pas tracée : la coupe en donne le texte et le lien. « r » : les règles ; « f » : [indice de règle, '', contours] par secteur du zonage, les
@@ -587,7 +587,7 @@ def regh_fichier():
     L.update({os.path.basename(f): f for f in glob.glob(os.path.join(os.path.dirname(T.SRC), '..', 'PLU-Grand-Paris', '*', 'regles_hauteur', 'regles_*_zones.json'))})
     for f in sorted(L.values()):
         J = json.load(open(f)); n0 = len(R); n = 0; per = []
-        u = {'u': J['url']} if J.get('url') else {}      # règlement écrit sur le Géoportail de l'urbanisme : la coupe y renvoie, à la page de la règle
+        u = {'u': url_reglement(J['url'])} if J.get('url') else {}      # règlement écrit sur le Géoportail de l'urbanisme : la coupe y renvoie, à la page de la règle
         for r in J['regles']: R.append(dict(r, d=J['nom'], **u))
         for q in J.get('perimetres', []):
             g = shape(q['g'])

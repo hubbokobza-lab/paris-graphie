@@ -6,6 +6,17 @@ Les mises à jour automatiques des données (chaque semaine, mois ou trimestre) 
 
 Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 
+## 2026-12-22
+
+### Ajouté
+- **Import dans Blender.** Un add-on (dossier `blender/`, Blender 4.2 et plus) importe le contexte bâti autour d'une adresse de Paris ou du Grand Paris : bâtiments extrudés à la hauteur médiane, parcelles et terrain de l'IGN. Chaque bâtiment porte ses indicateurs, avec leur source. Tout est en mètres, dans un repère local dont l'origine Lambert 93 est gardée dans la scène.
+
+### Corrigé
+- **Altitude du sol hors de Paris (92, 93, 94).** Environ 3 % des bâtiments étaient placés à plus de 10 m de leur vraie altitude, à cause de valeurs aberrantes dans la source, et le terrain autour d'eux était déformé. Le sol vient désormais du RGE ALTI de l'IGN. Les ombres de l'héliodon et l'export vers ArchiCAD en profitent à partir de la mise à jour des données qui suit.
+
+### Modifié
+- **Tutoriel proposé aux nouveaux arrivants.** À la première visite, « Prendre l'outil en main (2 minutes) » est le bouton principal de l'accueil. Une invitation s'affiche aussi sous la recherche, y compris quand on arrive par un lien direct vers une adresse ; elle disparaît dès que le tutoriel est ouvert ou l'invitation fermée. Le tutoriel reste accessible en pied de panneau.
+
 ## 2026-12-21
 
 ### Ajouté
@@ -15,6 +26,7 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 - **Fiche : « autres réalisations dans Wikidata » disparues à Paris le 21 décembre au matin.** Wikidata avait coupé une réponse et l'étape avait publié une liste vide. Les demandes sont plus petites, et ce que Wikidata ne rend pas est désormais repris de la dernière version publiée, puis redemandé au passage suivant.
 
 ### Modifié
+- **« Demandez-nous une étude » : lien direct vers la page réhabilitation du nouveau site de l'agence.** Le bouton passait encore par l'ancienne adresse, redirigée depuis la migration.
 - **Fiche : « vers 1900 » au lieu de « en 1900 ».** Jusqu'en 1930, les années rondes de l'Apur sont surtout des arrondis : la fiche écrit « vers ». Les données et l'API ne changent pas.
 
 ## 2026-12-19
