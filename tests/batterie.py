@@ -5,7 +5,8 @@
 
 Couvre : calques, recherche, fiche et PDF, export de plan DXF/PDF, mesure (Maj), coupe (calques, profondeur,
 exports, poignées A/B, mesure, eau), tutoriel, mise en page téléphone. Les échecs de requêtes vers les
-services en ligne (arbres, voies d'eau) peuvent venir du réseau : relancer avant de conclure.
+services en ligne sont rejouées (tests/reseau.py) : une panne passagère s'affiche « PANNE » avec son adresse et ne fait
+pas échouer la batterie ; une adresse introuvable, elle, est un échec.
 """
 import sys, os, functools, http.server, threading
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pipeline'))
@@ -18,13 +19,20 @@ _srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(_Q, d
 threading.Thread(target=_srv.serve_forever, daemon=True).start()
 import time,json
 from playwright.sync_api import sync_playwright
+from reseau import suivre,trier,bruit
 URL='http://127.0.0.1:%d/' % _srv.server_address[1]
-R=[];ERR=[]
+R=[];ERR=[];PAN=[]
 
 def ok(c,w):
   [print('   erreur :',e[:250],flush=True) for e in ERR[ok.n:]];ok.n=len(ERR)
   R.append((bool(c),w));print(('ok    ' if c else 'ÉCHEC ')+w,flush=True)
 ok.n=0
+def panne(w):   # contrôle impossible, service en ligne muet : affiché, compté à part, sans faire échouer la batterie
+  PAN.append(w);print('PANNE  '+w,flush=True)
+def sans_erreur(pg,n0,m0,w):
+  """Aucune erreur de script depuis n0, aucune requête en défaut depuis m0 ; les pannes passagères sont seulement affichées."""
+  D,P=trier(pg,NET[m0:]);[panne(x) for x in P];[print('   défaut :',x,flush=True) for x in D]
+  ok(len(ERR)==n0 and not D,w)
 def dl(pg,action,name,timeout=180000):
   try:
     with pg.expect_download(timeout=timeout) as d: action()
@@ -59,15 +67,15 @@ with sync_playwright() as p:
  b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'])
  # ---------------- ordinateur
  pg=b.new_page(viewport={'width':1400,'height':900},accept_downloads=True)
- pg.on('pageerror',lambda e:ERR.append('desk: '+str(e)));pg.on('console',lambda m:m.type=='error' and ERR.append('console: '+m.text[:200]))
+ pg.on('pageerror',lambda e:ERR.append('desk: '+str(e)));NET=suivre(pg);pg.on('console',lambda m:m.type=='error' and not bruit(m.text) and ERR.append('console: '+m.text[:200]))
  pg.add_init_script("try{localStorage.setItem('pg_tuto','1')}catch(e){}")
  pg.goto(URL);pg.wait_for_function("!!(window.parisGraphie&&document.querySelector('#crit details.lsec'))",timeout=90000);pg.wait_for_timeout(1500)
  ok(pg.evaluate("document.querySelectorAll('#crit .lfam').length")==2,'deux familles de calques')
  ok(pg.evaluate("[...document.querySelectorAll('#crit details.lsec')].some(d=>/DVF/.test(d.dataset.g||''))"),'DVF présent sur le site public')
  # tous les calques (critères)
- n0=len(ERR);ids=pg.evaluate("[...document.querySelectorAll('#crit input, #scroll > details input')].map((e,i)=>i)")
+ n0=len(ERR);m0=len(NET);ids=pg.evaluate("[...document.querySelectorAll('#crit input, #scroll > details input')].map((e,i)=>i)")
  cnt=pg.evaluate("""(async()=>{const ins=[...document.querySelectorAll('#scroll input[type=radio], #scroll input[type=checkbox]:not(.nvpck)')];let n=0;for(const i of ins){const d=i.closest('details');if(d)d.open=true;i.click();n++;await new Promise(r=>setTimeout(r,120));}return n})()""")
- pg.wait_for_timeout(3000);ok(len(ERR)==n0,'%d calques activés un par un sans erreur'%cnt)
+ pg.wait_for_timeout(3000);sans_erreur(pg,n0,m0,'%d calques activés un par un sans erreur'%cnt)
  pg.evaluate("document.querySelector('#reset')&&document.querySelector('#reset').click()");pg.wait_for_timeout(500)
  pg.fill('#lq','métro');pg.wait_for_timeout(600);ok(pg.evaluate("document.querySelectorAll('#scroll details.lsec:not([hidden])').length")>0,'recherche de calque');pg.fill('#lq','');pg.wait_for_timeout(300)
  pg.click('#methb');pg.wait_for_timeout(400);ok(pg.evaluate("document.querySelector('#metht').textContent.length>3000"),'méthodologie affichée')
@@ -116,8 +124,8 @@ with sync_playwright() as p:
  pg.click('#zc');pg.wait_for_timeout(300);pg.mouse.move(500,450);pg.mouse.down();pg.mouse.move(800,460,steps=8);pg.mouse.up()
  pg.wait_for_function("document.querySelector('#cutw')&&!document.querySelector('#cutw').hidden&&document.querySelector('#cutw .cutsvg svg')",timeout=90000);pg.wait_for_timeout(8000)
  ok(True,'coupe tracée à la souris')
- n0=len(ERR);pg.evaluate("(async()=>{for(const c of document.querySelectorAll('#cutw .cutside input[data-k]')){c.click();await new Promise(r=>setTimeout(r,80));c.click();await new Promise(r=>setTimeout(r,80));}})()");pg.wait_for_timeout(2500)
- ok(len(ERR)==n0,'coupe : tous les calques basculés sans erreur')
+ n0=len(ERR);m0=len(NET);pg.evaluate("(async()=>{for(const c of document.querySelectorAll('#cutw .cutside input[data-k]')){c.click();await new Promise(r=>setTimeout(r,80));c.click();await new Promise(r=>setTimeout(r,80));}})()");pg.wait_for_timeout(2500)
+ sans_erreur(pg,n0,m0,'coupe : tous les calques basculés sans erreur')
  ok(pg.evaluate("document.querySelector('#cutw input[data-k=ppri]').checked")==False,'coupe : PPRI masqué par défaut')
  pg.evaluate("const s=document.querySelector('#lidd');s.value=500;s.dispatchEvent(new Event('input'));s.dispatchEvent(new Event('change'))");pg.wait_for_timeout(6000)
  ok(pg.evaluate("!!document.querySelector('#cutw .cutsvg svg')"),'coupe : curseur de profondeur')
@@ -136,8 +144,16 @@ with sync_playwright() as p:
  pg.click('#cutw .cutnvp input');pg.wait_for_function("document.querySelector('#cutw .cutsvg svg')&&!/m NVP/.test(document.querySelector('#cutw .cutsvg svg').textContent)",timeout=90000)
  pg.click('#cutx');pg.wait_for_timeout(300)
  # coupe sur la Seine (eau)
- pg.evaluate("__cut(2.3375,48.8612,2.3325,48.8565)");pg.wait_for_timeout(12000)
- ok(pg.evaluate("document.querySelectorAll('#cutw [data-ly=eau] rect').length")>0,'coupe : eau sur la Seine');pg.click('#cutx')
+ # La Ville répond parfois en plus de 4 s : la page affiche alors la coupe sans eau, exprès. On relance la coupe, puis on interroge la Ville.
+ OD='https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/plan-de-voirie-voies-deau/records?limit=1&select=geo_shape'
+ for essai in range(3):
+  pg.evaluate("__cut(2.3375,48.8612,2.3325,48.8565)")
+  try:pg.wait_for_function("document.querySelectorAll('#cutw [data-ly=eau] rect').length>0",timeout=20000);eau=True;break
+  except Exception:eau=False;pg.click('#cutx');pg.wait_for_timeout(3000)
+ ville=eau or pg.evaluate("u=>fetch(u,{signal:AbortSignal.timeout(4000)}).then(r=>r.ok,()=>false)",OD)
+ if ville:ok(eau,'coupe : eau sur la Seine')
+ else:panne("coupe : eau sur la Seine non contrôlée, opendata.paris.fr ne répond pas en 4 s")
+ if eau:pg.click('#cutx')
  # zoom de la coupe
  pg.evaluate("__cut(2.3300,48.8728,2.3312,48.8745)");pg.wait_for_timeout(9000)
  v0=pg.evaluate("document.querySelector('#cutw .cutsvg svg').getAttribute('viewBox')");bb=pg.locator('#cutw .cutsvg').bounding_box();pg.mouse.move(bb['x']+bb['width']/2,bb['y']+bb['height']/3);pg.keyboard.down('Control');pg.mouse.wheel(0,-300);pg.keyboard.up('Control');pg.wait_for_timeout(300)
@@ -189,7 +205,7 @@ with sync_playwright() as p:
  pg.click('#cutx');pg.set_viewport_size({'width':390,'height':844});pg.wait_for_timeout(500)
  tuto(pg,'téléphone')
  pg.close();b.close()
-print('\n%d/%d contrôles OK'%(sum(c for c,_ in R),len(R)))
+print('\n%d/%d contrôles OK%s'%(sum(c for c,_ in R),len(R),', %d panne(s) de services en ligne'%len(PAN) if PAN else ''))
 for e in ERR[:30]: print('ERREUR',e[:300])
 
 

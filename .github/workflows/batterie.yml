@@ -5,7 +5,7 @@ name: Batterie
 # mais n'est pas une condition de mise en ligne. Relancer, puis lire le journal avant de conclure.
 on:
   pull_request:
-    paths: ['static/**', 'pipeline/**', 'tests/batterie.py', 'requirements*.txt', '.github/scripts/navigateur.sh', '.github/workflows/batterie.yml']
+    paths: ['static/**', 'pipeline/**', 'tests/batterie.py', 'tests/reseau.py', 'requirements*.txt', '.github/scripts/navigateur.sh', '.github/workflows/batterie.yml']
   workflow_dispatch:
 
 permissions:
