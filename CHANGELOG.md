@@ -11,6 +11,9 @@ Pour signaler une anomalie : h.bokobza@bouchaudarchitectes.com
 ### Ajouté
 - **Import dans Blender.** Un add-on (dossier `blender/`, Blender 4.2 et plus) importe le contexte bâti autour d'une adresse de Paris ou du Grand Paris : bâtiments extrudés à la hauteur médiane, parcelles et terrain de l'IGN. Chaque bâtiment porte ses indicateurs, avec leur source. Tout est en mètres, dans un repère local dont l'origine Lambert 93 est gardée dans la scène.
 
+### Corrigé
+- **Altitude du sol hors de Paris (92, 93, 94).** Environ 3 % des bâtiments étaient placés à plus de 10 m de leur vraie altitude, à cause de valeurs aberrantes dans la source, et le terrain autour d'eux était déformé. Le sol vient désormais du RGE ALTI de l'IGN. Les ombres de l'héliodon et l'export vers ArchiCAD en profitent à partir de la mise à jour des données qui suit.
+
 ### Modifié
 - **Tutoriel proposé aux nouveaux arrivants.** À la première visite, « Prendre l'outil en main (2 minutes) » est le bouton principal de l'accueil. Une invitation s'affiche aussi sous la recherche, y compris quand on arrive par un lien direct vers une adresse ; elle disparaît dès que le tutoriel est ouvert ou l'invitation fermée. Le tutoriel reste accessible en pied de panneau.
 

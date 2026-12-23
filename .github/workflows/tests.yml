@@ -58,6 +58,9 @@ jobs:
       - name: Tests de l'import Blender, sans Blender ni réseau
         run: python tests/import_blender.py
 
+      - name: Relief des cartes du Grand Paris (sans réseau)
+        run: python tests/relief.py
+
       - name: Données en ligne
         run: python pipeline/site_publie.py recuperer ../site_actuel
 
