@@ -1,5 +1,7 @@
 # Paris-graphie
 
+<a href="https://paris-graphie.bouchaudarchitectes.com/"><img src="https://raw.githubusercontent.com/hubbokobza-lab/paris-graphie/film-presentation/film/apercu.webp" alt="Film de présentation de Paris-graphie, 47 secondes : une porte fermée, les données d'un immeuble, sa coupe, puis les immeubles similaires dans Paris" width="100%"></a>
+
 <img src="static/logo-paris-graphie.svg" alt="Logo Paris-graphie : un îlot du 6e arrondissement coupé par un trait de coupe" width="120">
 
 **Paris-graphie est un outil conçu, développé et édité par [Bouchaud Architectes](https://www.bouchaudarchitectes.com/), agence d'architecture parisienne, dans le cadre de son pôle de recherche Hors-Piste.**
